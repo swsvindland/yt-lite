@@ -24,6 +24,7 @@ pub struct Api<'a> {
 pub struct Subscription {
     pub channel_id: String,
     pub title: String,
+    pub avatar: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -64,6 +65,17 @@ impl Api<'_> {
         struct Snippet {
             title: String,
             resource_id: ResourceId,
+            #[serde(default)]
+            thumbnails: Thumbnails,
+        }
+        #[derive(Deserialize, Default)]
+        struct Thumbnails {
+            medium: Option<Thumbnail>,
+            default: Option<Thumbnail>,
+        }
+        #[derive(Deserialize)]
+        struct Thumbnail {
+            url: String,
         }
         #[derive(Deserialize)]
         #[serde(rename_all = "camelCase")]
@@ -76,16 +88,20 @@ impl Api<'_> {
         loop {
             let mut url = format!(
                 "{BASE}/subscriptions?part=snippet&mine=true&maxResults=50&order=alphabetical\
-                 &fields=nextPageToken,items(snippet(title,resourceId/channelId))"
+                 &fields=nextPageToken,items(snippet(title,resourceId/channelId,thumbnails(default/url,medium/url)))"
             );
             if let Some(t) = &page_token {
                 url.push_str("&pageToken=");
                 url.push_str(t);
             }
             let page: Page = self.get(&url)?;
-            out.extend(page.items.into_iter().map(|i| Subscription {
-                channel_id: i.snippet.resource_id.channel_id,
-                title: i.snippet.title,
+            out.extend(page.items.into_iter().map(|i| {
+                let t = i.snippet.thumbnails;
+                Subscription {
+                    channel_id: i.snippet.resource_id.channel_id,
+                    title: i.snippet.title,
+                    avatar: t.medium.or(t.default).map(|t| t.url),
+                }
             }));
             match page.next_page_token {
                 Some(t) if !t.is_empty() => page_token = Some(t),

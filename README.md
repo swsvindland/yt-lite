@@ -16,8 +16,14 @@ never loads YouTube's web player or a web view.
 
 - Sidebar with **Subscriptions** (chronological), **For you** (recommendations), **Explore**
   (popular this week by topic), **Search**, **History** (everything you've played or marked
-  watched, most recent first; remove videos or clear it) and **Settings**. Everything except
-  Subscriptions works without signing in.
+  watched, most recent first; remove videos or clear it) and **Settings**. Everything works
+  without signing in; signing in brings over the channels you subscribe to on YouTube.
+- **Your subscriptions are yt-lite's.** The phone apps subscribe and unsubscribe locally, from
+  channel pages and channel search; YouTube's list is merged in when you're signed in, and
+  nothing is ever changed on your YouTube account.
+- **Mass-produced channels stay out** of For you, Explore and Search: young channels uploading
+  at a pace few people keep up (often AI-generated) are hidden, and For you favors channels that
+  are older and have more subscribers. See [Channels](#channels-and-subscriptions-cratescoresrcfeedchannelsrs).
 - Responsive grid: thumbnail, title, channel, duration, age
 - **No Shorts, anywhere.** Filtered centrally for every feed source; the filter fails closed
 - Click a video to play it in a native player window (1080p max by default). It resumes where
@@ -160,6 +166,7 @@ max_age_days = 60               # hide uploads older than this
 max_items = 1000                # rows loaded into the grid
 rss_concurrency = 8             # parallel RSS requests
 hide_watched = false
+hide_low_effort = true          # leave mass-produced channels out of For you / Explore / Search
 extra_channels = []             # channel ids (UC...) followed via RSS, no sign-in needed
 
 [cache]
@@ -175,7 +182,7 @@ Other locations:
 
 | What | Where |
 |---|---|
-| SQLite cache (videos, durations, Shorts verdicts, watched, resume points) | `%LOCALAPPDATA%\yt-lite\data\cache.sqlite3` |
+| SQLite cache (videos, durations, Shorts verdicts, watched, resume points, subscriptions, channel stats) | `%LOCALAPPDATA%\yt-lite\data\cache.sqlite3` |
 | Thumbnail disk cache | `%LOCALAPPDATA%\yt-lite\cache\thumbs\` |
 
 Environment variables:
@@ -203,8 +210,12 @@ will autoload it regardless of this setting.
 
 ### Subscriptions feed
 
-1. `subscriptions.list` (50 per page, 1 unit/page) gives the channel list. It's cached, so a
-   failed call (offline, quota) falls back to the last list.
+1. The channel list is yt-lite's own (the `channels` table). Signed in, `subscriptions.list`
+   (50 per page, 1 unit/page) is merged into it on each refresh: channels new on YouTube are
+   added, ones imported earlier that are gone from YouTube's list are dropped, and channels you
+   subscribed to or unsubscribed from in yt-lite stay that way (`Db::import_subscriptions`). A
+   failed call (offline, quota) just leaves the list as it was. Not signed in, the local list
+   (and `feed.extra_channels`) is all there is.
 2. Each channel's uploads come from the free RSS feed
    `https://www.youtube.com/feeds/videos.xml?channel_id=…` (latest 15, no quota), 8 at a time.
    If RSS fails for a channel, its uploads playlist (`UC…` → `UU…`) is read via
@@ -319,6 +330,45 @@ On one phone's history (288 videos played), the channels watched in the followin
 1, 2, 3, 5 and 6.
 
 It refreshes when stale (15 min) and whenever you open the tab after playing something.
+
+### Channels and subscriptions (`crates/core/src/feed/channels.rs`)
+
+Logged-out InnerTube again (`youtube/channel.rs`):
+
+- **Channel page**: `browse` on the channel's Videos tab gives its header (title, avatar, handle,
+  subscribers, video count) and about 30 videos, newest first, with a continuation token for
+  the next page. The **About panel** (when it joined, subscribers, videos, views) is a `browse`
+  continuation whose token youtube.com takes from the header; yt-lite builds it (a small
+  protobuf), so it's one request on its own.
+- **Channel search**: `search` with the channels-only filter.
+- **Subscribe / unsubscribe** happen in yt-lite only. Subscribing puts the channel's videos
+  already loaded (its page) into Subscriptions at once; the next refresh fetches the rest by RSS.
+
+**Vetting.** For you, Explore and Search show channels YouTube picked, so yt-lite reads each new
+channel's About panel (once a month per channel, at most 120 a refresh, 8 at a time):
+
+- **Mass-produced** (`low_effort`): younger than two years, 40 or more uploads, averaging two or
+  more a week since it joined (over at least four weeks). That's what AI-generated channels look
+  like ("started this year, already 100 videos"); people rarely keep up that pace from the start.
+  With `feed.hide_low_effort` (on by default; a switch in Settings on every app) their videos are
+  left out of For you, Explore and Search, never Subscriptions or a channel's page, and never
+  channels you subscribe to. Smart downloads always skip them. A channel's page says why it was
+  flagged.
+- **Trust** in For you's ranking: about 0.5 for a channel under six months old with under a
+  thousand subscribers, up to 1.1 for one over five years old with a million or more;
+  mass-produced ones get 0.2. The more you finish a channel's videos, the less this counts, so a
+  small channel you like isn't held back.
+
+Dislikes aren't public any more (YouTube hid them in 2021), so like/dislike ratios can't be
+used. To see how the rules judge real channels:
+
+```sh
+cargo run -p yt-lite-core --example channels -- "<search query>" <UC… id>…
+```
+
+On 2026-10-27, For you on a test phone vetted 60 channels and flagged 5, among them one that
+started in April 2026 with 105 videos and one with 1,961 videos in two years; they had ranked
+62nd and 75th–78th of 79.
 
 ### Search and Explore (`crates/core/src/feed/query.rs`)
 
@@ -467,10 +517,12 @@ crates/core/         yt-lite-core: no UI; also builds for iOS (aarch64-apple-ios
   src/offline/         downloads: resumable range fetches, MP4 remuxer, smart-download planning
   src/lru.rs           byte-capped LRU
   src/youtube/         Data API, RSS, durations, URL parsing
-  src/feed/            FeedSource trait, pipeline, subscriptions and For you sources, interest ranking
+  src/feed/            FeedSource trait, pipeline, subscriptions and For you sources, interest ranking,
+                       channel vetting (channels.rs)
   examples/resolve.rs  CLI for the native resolver
   examples/download.rs downloads and remuxes a video like the phone apps (no database)
   examples/foryou.rs   For you's ranking against your own history (holdout)
+  examples/channels.rs vets channels (About panel) like the feeds do
   tests/fixtures/      RSS feeds and player responses captured 2026-10-07 (URLs scrubbed)
 crates/desktop/      yt-lite: GPUI app
   src/main.rs          bootstrap, menus, shortcuts, logging, window
@@ -494,7 +546,7 @@ docs/ios.md, docs/android.md
 
 - **Real YouTube home feed** (cookie-authenticated InnerTube), as another `FeedSource` next to
   For you.
-- Search pagination (continuations) and channel pages.
+- Search pagination (continuations), and channel pages on the desktop (the phone apps have them).
 - **Embedded libmpv** inside the GPUI window.
 
 - **Search.**

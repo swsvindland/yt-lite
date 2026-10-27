@@ -8,8 +8,10 @@
 //! - **Channel affinity** comes from your history with the channel: a
 //!   finished video counts 1, one stopped partway the share you watched, one
 //!   left within seconds −½, each fading with a 45-day half-life.
-//! - Smaller factors: subscribed channels, freshness, and whether the length
-//!   is like what you usually finish.
+//! - Smaller factors: subscribed channels, freshness, whether the length is
+//!   like what you usually finish, and how established a channel you don't
+//!   subscribe to is (`channels::trust`: older, more subscribers; mass-produced
+//!   ones sink). The more you watch a channel, the less that last one counts.
 //! - Then **variety**: each further video from a channel already picked
 //!   counts for less, so one channel can't fill the top.
 
@@ -63,6 +65,7 @@ impl Watched {
 }
 
 /// A related list to rank from: a seed's weight and what YouTube listed.
+#[derive(Clone)]
 pub struct Related {
     pub weight: f64,
     pub items: Vec<FeedItem>,
@@ -76,6 +79,8 @@ pub struct Taste {
     subscribed: HashSet<String>,
     /// The longest videos you usually watch (90th percentile, seconds).
     usual_max_secs: Option<f64>,
+    /// `channels::trust` by channel id, for the vetted ones.
+    trust: HashMap<String, f64>,
 }
 
 impl Taste {
@@ -113,7 +118,14 @@ impl Taste {
             affinity,
             subscribed,
             usual_max_secs,
+            trust: HashMap::new(),
         }
+    }
+
+    /// With how established channels are (`channels::trust`, by id).
+    pub fn with_trust(mut self, trust: HashMap<String, f64>) -> Self {
+        self.trust = trust;
+        self
     }
 
     fn affinity(&self, item: &FeedItem) -> f64 {
@@ -131,10 +143,12 @@ impl Taste {
         } else {
             1.0 + 0.8 * affinity
         };
-        let subscribed = if self.subscribed.contains(&item.channel_id) {
-            SUBSCRIBED
+        let (subscribed, trust) = if self.subscribed.contains(&item.channel_id) {
+            (SUBSCRIBED, 1.0)
         } else {
-            1.0
+            // A channel you keep finishing is trusted whatever its size.
+            let t = self.trust.get(&item.channel_id).copied().unwrap_or(1.0);
+            (1.0, t + (1.0 - t) * affinity.max(0.0))
         };
         // Listings say "3 years ago", so this is rough; old favorites still rank.
         let age_days = ((now - item.published.timestamp()) as f64 / DAY).max(0.0);
@@ -143,7 +157,7 @@ impl Taste {
             (Some(usual), Some(d)) if f64::from(d.secs) > 1.5 * usual => 0.6,
             _ => 1.0,
         };
-        channel * subscribed * fresh * length
+        channel * subscribed * trust * fresh * length
     }
 }
 
@@ -399,6 +413,28 @@ mod tests {
         old.published = Utc.timestamp_opt(NOW - 5 * 365 * 86_400, 0).unwrap();
         let list = one_list(vec![long, old, item("fit", "c3")]);
         assert_eq!(ids(&rank(list, &HashSet::new(), &taste, NOW, 10))[0], "fit");
+    }
+
+    #[test]
+    fn established_channels_rank_higher_unless_you_watch_the_new_one() {
+        let list = || one_list(vec![item("new", "fresh"), item("est", "old")]);
+        let trust: HashMap<String, f64> =
+            [("fresh".to_string(), 0.5), ("old".to_string(), 1.1)].into();
+        let taste = Taste::new(&[], HashSet::new(), NOW).with_trust(trust.clone());
+        assert_eq!(
+            ids(&rank(list(), &HashSet::new(), &taste, NOW, 10))[0],
+            "est"
+        );
+
+        // You finish the new channel's videos: its size doesn't hold it back.
+        let history: Vec<Watched> = (0..4)
+            .map(|i| watched(&format!("w{i}"), "fresh", 1.0, true, true, None))
+            .collect();
+        let taste = Taste::new(&history, HashSet::new(), NOW).with_trust(trust);
+        assert_eq!(
+            ids(&rank(list(), &HashSet::new(), &taste, NOW, 10))[0],
+            "new"
+        );
     }
 
     #[test]

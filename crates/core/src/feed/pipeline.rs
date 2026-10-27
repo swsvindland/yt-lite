@@ -1,5 +1,6 @@
 //! Refresh pipeline shared by every [`FeedSource`]:
-//! fetch → cache → enrich durations (`videos.list`, 50 ids per call) →
+//! fetch → cache → vet the channels of feeds YouTube picks
+//! ([`channels::vet`]) → enrich durations (`videos.list`, 50 ids per call) →
 //! classify Shorts (duration first, `/shorts/<id>` probe for borderline cases).
 //!
 //! All of it is blocking and runs off the UI thread.
@@ -8,7 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use anyhow::Result;
 
-use super::{FeedSource, Progress};
+use super::{FeedKind, FeedSource, Fetched, Progress, channels};
 use crate::auth::{Auth, NotSignedIn};
 use crate::config::Config;
 use crate::db::{Db, MAX_ENRICH_ATTEMPTS};
@@ -54,16 +55,38 @@ impl std::fmt::Display for RefreshStats {
 }
 
 pub fn refresh(source: &dyn FeedSource, s: &Services, progress: Progress) -> Result<RefreshStats> {
-    let mut stats = RefreshStats::default();
     let fetched = source.fetch(s, progress)?;
-    stats.fetched = fetched.items.len();
+    process(source.kind(), fetched, s, progress)
+}
+
+/// Everything after the fetch, for what a `kind` feed just fetched (a
+/// channel's page goes through here too).
+pub fn process(
+    kind: FeedKind,
+    fetched: Fetched,
+    s: &Services,
+    progress: Progress,
+) -> Result<RefreshStats> {
+    let mut stats = RefreshStats {
+        fetched: fetched.items.len(),
+        ..RefreshStats::default()
+    };
     let linked_shorts = fetched
         .items
         .iter()
         .filter(|i| i.link_hint == LinkHint::ShortsLink)
         .count();
-    stats.new =
-        s.db.upsert_items(source.kind(), &fetched.items, &fetched.retain)?;
+    stats.new = s.db.upsert_items(kind, &fetched.items, &fetched.retain)?;
+    if kind.vets_channels() {
+        let shown: Vec<(String, String)> = fetched
+            .items
+            .iter()
+            .map(|i| (i.channel_id.clone(), i.channel_title.clone()))
+            .collect();
+        if let Err(e) = channels::vet(s, &shown, progress) {
+            log::warn!("vetting channels: {e:#}");
+        }
+    }
     drop(fetched);
 
     let signed_in = match enrich(s, progress) {
@@ -83,13 +106,13 @@ pub fn refresh(source: &dyn FeedSource, s: &Services, progress: Progress) -> Res
     // `/shorts/` links are marked at insert time; count them too.
     stats.shorts += linked_shorts;
     s.db.meta_set(
-        &format!("last_refresh.{}", source.kind().as_str()),
+        &format!("last_refresh.{}", kind.as_str()),
         &chrono::Utc::now().timestamp().to_string(),
     )?;
     if let Err(e) = prune_daily(&s.db) {
         log::warn!("pruning the cache: {e:#}");
     }
-    log::info!("refresh {}: {stats}", source.kind().as_str());
+    log::info!("refresh {}: {stats}", kind.as_str());
     Ok(stats)
 }
 

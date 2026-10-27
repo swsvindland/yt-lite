@@ -109,9 +109,11 @@ fn parse_lockup(l: &Value, now: DateTime<Utc>) -> Option<FeedItem> {
             .unwrap_or_default()
     };
     let channel_title = parts(0).first().copied().unwrap_or_default().to_string();
-    let published = parts(1)
-        .iter()
-        .find_map(|p| parse_age(p))
+    // Usually the second row ("1.2M views • 3 years ago"); a channel's own
+    // Videos tab has no channel row, so it's the first.
+    let published = (0..rows.map_or(0, Vec::len))
+        .flat_map(parts)
+        .find_map(parse_age)
         .map(|age| now - age)
         .unwrap_or(now);
     let channel_id = find_channel_id(&md["image"]).unwrap_or_default();
@@ -201,7 +203,7 @@ fn parse_video_renderer(v: &Value, now: DateTime<Utc>) -> Option<FeedItem> {
 }
 
 /// `{"simpleText": ..}` or `{"runs": [{"text": ..}, ..]}`.
-fn text(v: &Value) -> Option<String> {
+pub(crate) fn text(v: &Value) -> Option<String> {
     if let Some(s) = v["simpleText"].as_str() {
         return Some(s.to_string());
     }

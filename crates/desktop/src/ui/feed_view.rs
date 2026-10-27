@@ -316,6 +316,7 @@ impl FeedView {
             max_age_days: f.max_age_days,
             limit: f.max_items,
             hide_watched: f.hide_watched,
+            hide_low_effort: kind.vets_channels() && f.hide_low_effort,
         }
     }
 

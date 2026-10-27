@@ -1,4 +1,5 @@
 pub mod api;
+pub mod channel;
 pub mod duration;
 pub mod listing;
 pub mod related;

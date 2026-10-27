@@ -1071,6 +1071,7 @@ mod tests {
                         max_age_days: 60,
                         limit: 100,
                         hide_watched: false,
+                        hide_low_effort: false,
                     })
                     .unwrap()
             };

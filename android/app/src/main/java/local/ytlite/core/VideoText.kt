@@ -23,7 +23,8 @@ val Video.ageText: String get() = relativeTime(published)
 /** "watched 2 hours ago" (History). */
 val Video.watchedText: String? get() = lastPlayed?.let { "watched ${relativeTime(it)}" }
 
-private fun relativeTime(unix: Long): String {
+/** "3 days ago", "2 weeks ago" (localized). */
+fun relativeTime(unix: Long): String {
     val secs = (System.currentTimeMillis() / 1000 - unix).coerceAtLeast(0).toDouble()
     val (amount, unit) = when {
         secs < 3600 -> secs / 60 to RelativeUnit.MINUTES

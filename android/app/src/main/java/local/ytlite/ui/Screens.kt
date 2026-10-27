@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.StarOutline
@@ -41,6 +43,9 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -77,6 +82,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import local.ytlite.core.AppModel
 import local.ytlite.core.describe
+import uniffi.yt_lite_ffi.Channel
 import uniffi.yt_lite_ffi.Feed
 import uniffi.yt_lite_ffi.FfiException
 import uniffi.yt_lite_ffi.Video
@@ -136,6 +142,9 @@ class FeedViewModel(private val model: AppModel, private val feed: Feed) : ViewM
         private set
     var failure by mutableStateOf<String?>(null)
         private set
+    /** Subscribed to a channel since the last refresh: fetch its uploads
+     *  when this shows again. */
+    private var needsRefresh = false
 
     init {
         // The cache again whenever watched state, progress or "hide watched" change.
@@ -147,16 +156,23 @@ class FeedViewModel(private val model: AppModel, private val feed: Feed) : ViewM
         }
         if (feed == Feed.SUBSCRIPTIONS) {
             viewModelScope.launch { model.signedIn.drop(1).filter { it }.collect { refresh() } }
+            viewModelScope.launch {
+                model.subscriptionsVersion.drop(1).collect {
+                    needsRefresh = true
+                    reload()
+                }
+            }
         }
     }
 
     fun onShown() {
-        if (model.isStale(feed)) refresh()
+        if (needsRefresh || model.isStale(feed)) refresh()
     }
 
     fun refresh() {
         if (refreshing) return
         refreshing = true
+        needsRefresh = false
         viewModelScope.launch {
             failure = try {
                 model.refresh(feed)
@@ -183,9 +199,17 @@ fun FeedScreen(model: AppModel, feed: Feed, title: String, onOpenSettings: () ->
     val signedIn by model.signedIn.collectAsStateWithLifecycle()
     val signingIn by model.signingIn.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val navigate = LocalNavigate.current
     LaunchedEffect(vm) { vm.onShown() }
 
-    ScreenScaffold(title) { modifier ->
+    ScreenScaffold(
+        title,
+        actions = {
+            if (feed == Feed.SUBSCRIPTIONS) {
+                IconButton(onClick = { navigate(Route.Subscriptions) }) { Icon(Icons.Outlined.People, "Channels") }
+            }
+        },
+    ) { modifier ->
         PullToRefreshBox(isRefreshing = vm.refreshing, onRefresh = vm::refresh, modifier = modifier) {
             VideoGrid(model, vm.videos, empty = {
                 val failure = vm.failure
@@ -194,8 +218,9 @@ fun FeedScreen(model: AppModel, feed: Feed, title: String, onOpenSettings: () ->
                     vm.refreshing || !vm.loaded -> {}
                     feed == Feed.SUBSCRIPTIONS && !signedIn -> EmptyState(
                         Icons.Outlined.AccountCircle,
-                        "Connect your YouTube account",
-                        "Sign in to load the channels you subscribe to.",
+                        "No subscriptions yet",
+                        "Sign in to bring over the channels you subscribe to on YouTube, or find channels in " +
+                            "Search and subscribe right here.",
                     ) {
                         if (model.hasGoogleClient) {
                             Button(onClick = { model.signIn(context) }, enabled = !signingIn) {
@@ -294,14 +319,21 @@ fun ExploreScreen(model: AppModel) {
 // Search
 
 class SearchViewModel(private val model: AppModel) : ViewModel() {
+    enum class Scope(val label: String) { VIDEOS("Videos"), CHANNELS("Channels") }
+
     var query by mutableStateOf("")
+    var scope by mutableStateOf(Scope.VIDEOS)
+        private set
     var videos by mutableStateOf(emptyList<Video>())
+        private set
+    var channels by mutableStateOf(emptyList<Channel>())
         private set
     var loading by mutableStateOf(false)
         private set
     var failure by mutableStateOf<String?>(null)
         private set
-    var searched by mutableStateOf(false)
+    /** The query each scope's results are for. */
+    var searched by mutableStateOf(emptyMap<Scope, String>())
         private set
     private var job: Job? = null
 
@@ -309,35 +341,54 @@ class SearchViewModel(private val model: AppModel) : ViewModel() {
         viewModelScope.launch {
             model.visibleLibraryVersion.drop(1).collect { videos = model.refreshed(videos, Feed.SEARCH) }
         }
+        viewModelScope.launch {
+            // Subscribed from a channel's page: update the checkmarks.
+            model.subscriptionsVersion.drop(1).collect {
+                searched[Scope.CHANNELS]?.let { q -> runCatching { model.searchChannels(q) }.onSuccess { channels = it } }
+            }
+        }
+    }
+
+    fun select(scope: Scope) {
+        this.scope = scope
+        failure = null
+        if (query.isNotBlank() && searched[scope] != query.trim()) run()
     }
 
     fun run() {
         val q = query.trim()
         if (q.isEmpty()) return
+        val scope = scope
         job?.cancel()
         loading = true
         job = viewModelScope.launch {
             try {
-                videos = model.search(q)
+                when (scope) {
+                    Scope.VIDEOS -> videos = model.search(q)
+                    Scope.CHANNELS -> channels = model.searchChannels(q)
+                }
                 failure = null
             } catch (e: Exception) {
                 failure = describe(e)
             } finally {
-                searched = true
+                searched = searched + (scope to q)
                 loading = false
             }
         }
     }
 }
 
+/** Videos or channels. */
 @Composable
 fun SearchScreen(model: AppModel) {
     val vm = viewModel { SearchViewModel(model) }
     val focus = LocalFocusManager.current
+    val navigate = LocalNavigate.current
+    val channelScope = vm.scope == SearchViewModel.Scope.CHANNELS
     ScreenScaffold("Search", large = false) { modifier ->
         VideoGrid(
             model,
-            vm.videos,
+            if (channelScope) emptyList() else vm.videos,
             modifier = modifier,
             header = {
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -361,6 +412,28 @@ fun SearchScreen(model: AppModel) {
                         }),
                     )
                 }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    val scopes = SearchViewModel.Scope.entries
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        scopes.forEachIndexed { index, scope ->
+                            SegmentedButton(
+                                selected = vm.scope == scope,
+                                onClick = { vm.select(scope) },
+                                shape = SegmentedButtonDefaults.itemShape(index, scopes.size),
+                            ) { Text(scope.label) }
+                        }
+                    }
+                }
+                if (channelScope && !vm.loading) {
+                    items(vm.channels, key = { "channel:${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { channel ->
+                        ChannelListRow(
+                            channel,
+                            Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { navigate(Route.ChannelPage(channel.id, channel.title)) },
+                        )
+                    }
+                }
             },
             empty = {
                 val failure = vm.failure
@@ -369,9 +442,15 @@ fun SearchScreen(model: AppModel) {
                         CircularProgressIndicator()
                     }
                     failure != null -> EmptyState(Icons.Outlined.Warning, "Search failed", failure)
+                    channelScope && vm.channels.isNotEmpty() -> {}
+                    channelScope -> EmptyState(
+                        Icons.Outlined.People,
+                        if (vm.searched.containsKey(SearchViewModel.Scope.CHANNELS)) "No channels found" else "Find channels",
+                        "Open a channel to see its videos and subscribe.",
+                    )
                     else -> EmptyState(
                         Icons.Outlined.Search,
-                        if (vm.searched) "No results" else "Search YouTube",
+                        if (vm.searched.containsKey(SearchViewModel.Scope.VIDEOS)) "No results" else "Search YouTube",
                         "Results never include Shorts.",
                     )
                 }

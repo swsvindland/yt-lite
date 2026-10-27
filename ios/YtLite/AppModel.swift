@@ -55,6 +55,18 @@ final class AppModel {
         }
     }
 
+    /// Leave mass-produced channels out of For you, Explore and Search.
+    var hideLowEffort: Bool = UserDefaults.standard.object(forKey: "hideLowEffort") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(hideLowEffort, forKey: "hideLowEffort")
+            core?.setHideLowEffort(hide: hideLowEffort)
+            watchedVersion += 1
+        }
+    }
+
+    /// Bumped when you subscribe to or unsubscribe from a channel.
+    private(set) var subscriptionsVersion = 0
+
     init() {
         do {
             let root = try FileManager.default.url(
@@ -66,6 +78,7 @@ final class AppModel {
                 clientId: Secrets.googleClientId,
                 clientSecret: Secrets.googleClientSecret
             )
+            core.setHideLowEffort(hide: hideLowEffort)
             self.core = core
             Task { await checkSignIn() }
         } catch {
@@ -142,6 +155,58 @@ final class AppModel {
     }
 
     var exploreTopics: [String] { core?.exploreTopics() ?? [] }
+
+    /// `ids` as they are now (watched, progress), for lists kept here.
+    func videos(ids: [String]) async -> [Video]? {
+        guard let core, !ids.isEmpty else { return nil }
+        return try? await background { try core.videosById(ids: ids) }
+    }
+
+    // MARK: Channels
+
+    /// A channel's header, About panel and newest videos.
+    func channel(_ id: String) async throws -> ChannelPage {
+        guard let core else { throw FfiError.Failed(reason: errorMessage ?? "yt-lite didn't start") }
+        return try await background { try core.channel(id: id) }
+    }
+
+    func channelVideos(_ channel: Channel, after continuation: String) async throws -> ChannelVideos {
+        guard let core else { return ChannelVideos(videos: [], continuation: nil) }
+        let id = channel.id, title = channel.title
+        return try await background {
+            try core.channelVideos(id: id, title: title, continuation: continuation)
+        }
+    }
+
+    func searchChannels(_ query: String) async throws -> [Channel] {
+        guard let core else { return [] }
+        return try await background { try core.searchChannels(query: query) }
+    }
+
+    /// The channels you subscribe to (kept in yt-lite), by name.
+    func subscriptions() async throws -> [Channel] {
+        guard let core else { return [] }
+        return try await background { try core.subscriptions() }
+    }
+
+    /// Subscribes or unsubscribes in yt-lite (never on your YouTube account).
+    func setSubscribed(_ channel: Channel, _ subscribed: Bool) {
+        guard let core else { return }
+        Task {
+            do {
+                try await background {
+                    if subscribed {
+                        try core.subscribe(channel: channel)
+                    } else {
+                        try core.unsubscribe(id: channel.id)
+                    }
+                }
+            } catch {
+                errorMessage = describe(error)
+            }
+            subscriptionsVersion += 1
+        }
+    }
 
     func setWatched(_ video: Video, _ watched: Bool) {
         guard let core else { return }

@@ -81,6 +81,9 @@ pub struct FeedConfig {
     /// Parallel RSS requests.
     pub rss_concurrency: usize,
     pub hide_watched: bool,
+    /// Leave mass-produced channels (young, two or more uploads a week) out
+    /// of For you, Explore and Search. See `feed::channels`.
+    pub hide_low_effort: bool,
     /// Channel ids (UC...) to follow via RSS even without signing in.
     pub extra_channels: Vec<String>,
 }
@@ -93,6 +96,7 @@ impl Default for FeedConfig {
             max_items: 1000,
             rss_concurrency: 8,
             hide_watched: false,
+            hide_low_effort: true,
             extra_channels: Vec::new(),
         }
     }
@@ -277,6 +281,7 @@ impl Config {
             i64::from(self.feed.max_age_days).into(),
         );
         set("feed", "hide_watched", self.feed.hide_watched.into());
+        set("feed", "hide_low_effort", self.feed.hide_low_effort.into());
         set(
             "cache",
             "thumb_memory_mb",

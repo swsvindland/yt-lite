@@ -27,6 +27,9 @@ max_age_days = 60
 max_items = 1000
 rss_concurrency = 8
 hide_watched = false
+# Leave mass-produced channels (under two years old, averaging two or more
+# uploads a week) out of For you, Explore and Search. Never Subscriptions.
+hide_low_effort = true
 # Channels to follow via RSS without signing in, e.g. ["UCBJycsmduvYEL83R_U4JriQ"]
 extra_channels = []
 

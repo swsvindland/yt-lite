@@ -61,6 +61,20 @@ fn general() -> SettingPage {
                     ),
                 ),
                 SettingItem::new(
+                    "Hide mass-produced channels",
+                    SettingField::switch(
+                        |cx: &App| AppConfig::get(cx).feed.hide_low_effort,
+                        |v: bool, cx: &mut App| {
+                            AppConfig::update(cx, |c| c.feed.hide_low_effort = v)
+                        },
+                    ),
+                )
+                .description(
+                    "For you, Explore and Search leave out channels under two years old that \
+                     average two or more uploads a week, which is what AI-generated channels \
+                     tend to look like. Never Subscriptions.",
+                ),
+                SettingItem::new(
                     "Show uploads from the last",
                     SettingField::dropdown(
                         choices(&[

@@ -10,9 +10,12 @@ struct FeedScreen: View {
     @State private var loading = false
     @State private var failure: String?
     @State private var lastRefresh: Date?
+    /// Subscribed to a channel since the last refresh: fetch its uploads
+    /// when this tab shows again.
+    @State private var needsRefresh = false
 
     var body: some View {
-        NavigationStack {
+        ChannelNavigation {
             ScrollView {
                 if videos.isEmpty {
                     emptyState
@@ -25,6 +28,15 @@ struct FeedScreen: View {
             .overlay(alignment: .top) {
                 if loading && videos.isEmpty { ProgressView().padding(.top, 120) }
             }
+            .toolbar {
+                if feed == .subscriptions {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        NavigationLink(value: SubscriptionsRoute()) {
+                            Label("Channels", systemImage: "person.2")
+                        }
+                    }
+                }
+            }
         }
         .task {
             await reload()
@@ -32,7 +44,15 @@ struct FeedScreen: View {
                 await refresh()
             }
         }
+        .onAppear {
+            if needsRefresh { Task { await refresh() } }
+        }
         .onChange(of: model.listsVersion) { Task { await reload() } }
+        .onChange(of: model.subscriptionsVersion) {
+            guard feed == .subscriptions else { return }
+            needsRefresh = true
+            Task { await reload() }
+        }
         .onChange(of: model.signedIn) { _, signedIn in
             if signedIn && feed == .subscriptions { Task { await refresh() } }
         }
@@ -47,8 +67,8 @@ struct FeedScreen: View {
             VStack(spacing: 16) {
                 EmptyState(
                     icon: "person.crop.circle",
-                    title: "Connect your YouTube account",
-                    message: "Sign in to load the channels you subscribe to."
+                    title: "No subscriptions yet",
+                    message: "Sign in to bring over the channels you subscribe to on YouTube, or find channels in Search and subscribe right here."
                 )
                 if model.hasGoogleClient {
                     Button {
@@ -73,6 +93,7 @@ struct FeedScreen: View {
 
     private func refresh() async {
         loading = true
+        needsRefresh = false
         defer { loading = false }
         do {
             try await model.refresh(feed)
@@ -96,7 +117,7 @@ struct ExploreScreen: View {
     @State private var failure: String?
 
     var body: some View {
-        NavigationStack {
+        ChannelNavigation {
             ScrollView {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -141,37 +162,81 @@ struct ExploreScreen: View {
     }
 }
 
+/// Videos or channels.
 struct SearchScreen: View {
+    enum Scope: String, CaseIterable {
+        case videos = "Videos"
+        case channels = "Channels"
+    }
+
     @Environment(AppModel.self) private var model
     @State private var query = ""
+    @State private var scope = Scope.videos
     @State private var videos: [Video] = []
+    @State private var channels: [Channel] = []
     @State private var loading = false
     @State private var failure: String?
-    @State private var searched = false
+    /// The query each scope's results are for.
+    @State private var searched: [Scope: String] = [:]
 
     var body: some View {
-        NavigationStack {
+        ChannelNavigation {
             ScrollView {
+                Picker("Search for", selection: $scope) {
+                    ForEach(Scope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                .padding(.top, 8)
                 if loading {
                     ProgressView().padding(.top, 80)
                 } else if let failure {
                     EmptyState(icon: "exclamationmark.triangle", title: "Search failed", message: failure)
-                } else if videos.isEmpty {
+                } else if scope == .videos {
+                    if videos.isEmpty {
+                        EmptyState(
+                            icon: "magnifyingglass",
+                            title: searched[.videos] != nil ? "No results" : "Search YouTube",
+                            message: "Results never include Shorts."
+                        )
+                    } else {
+                        VideoGrid(videos: videos).padding(.top, 8)
+                    }
+                } else if channels.isEmpty {
                     EmptyState(
-                        icon: "magnifyingglass",
-                        title: searched ? "No results" : "Search YouTube",
-                        message: "Results never include Shorts."
+                        icon: "person.2",
+                        title: searched[.channels] != nil ? "No channels found" : "Find channels",
+                        message: "Open a channel to see its videos and subscribe."
                     )
                 } else {
-                    VideoGrid(videos: videos).padding(.top, 8)
+                    LazyVStack(spacing: 14) {
+                        ForEach(channels, id: \.id) { channel in
+                            NavigationLink(value: ChannelRoute(id: channel.id, title: channel.title)) {
+                                ChannelListRow(channel: channel)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding()
                 }
             }
             .navigationTitle("Search")
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search YouTube")
             .onSubmit(of: .search) { Task { await run() } }
         }
+        .onChange(of: scope) {
+            failure = nil
+            if !query.isEmpty && searched[scope] != query.trimmingCharacters(in: .whitespaces) {
+                Task { await run() }
+            }
+        }
         .onChange(of: model.listsVersion) {
             Task { videos = await model.refreshed(videos, from: .search) }
+        }
+        .onChange(of: model.subscriptionsVersion) {
+            // Subscribed from a channel's page: update the checkmarks.
+            guard scope == .channels, let q = searched[.channels] else { return }
+            Task { if let fresh = try? await model.searchChannels(q) { channels = fresh } }
         }
     }
 
@@ -181,12 +246,15 @@ struct SearchScreen: View {
         loading = true
         defer { loading = false }
         do {
-            videos = try await model.search(q)
+            switch scope {
+            case .videos: videos = try await model.search(q)
+            case .channels: channels = try await model.searchChannels(q)
+            }
             failure = nil
         } catch {
             failure = describe(error)
         }
-        searched = true
+        searched[scope] = q
     }
 }
 
@@ -236,8 +304,13 @@ struct SettingsScreen: View {
             } footer: {
                 Text("Background: videos keep playing as audio when you lock the phone or switch apps, with controls on the Lock Screen. Audio only: plays just the sound (great for podcasts), using far less data and battery. Long-press any video to choose per video.")
             }
-            Section("Feeds") {
+            Section {
                 Toggle("Hide watched videos", isOn: $model.hideWatched)
+                Toggle("Hide mass-produced channels", isOn: $model.hideLowEffort)
+            } header: {
+                Text("Feeds")
+            } footer: {
+                Text("For you, Explore and Search leave out channels under two years old that already average two or more uploads a week, which is what AI-generated channels tend to look like. For you also favors older channels with more subscribers. Subscriptions always show everything.")
             }
             Section {
                 Picker("Download quality", selection: $downloads.quality) {
@@ -281,7 +354,7 @@ struct YouScreen: View {
     @State private var confirmClear = false
 
     var body: some View {
-        NavigationStack {
+        ChannelNavigation {
             ScrollView {
                 NavigationLink {
                     DownloadsScreen()

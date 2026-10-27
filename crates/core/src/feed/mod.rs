@@ -4,6 +4,7 @@
 //! Shorts filter are applied centrally in [`pipeline`], so no source — including
 //! the Phase 2 InnerTube "home" source — can put a Short in front of the UI.
 
+pub mod channels;
 pub mod foryou;
 pub mod interest;
 pub mod pipeline;
@@ -39,6 +40,8 @@ pub enum FeedKind {
     Search,
     /// Popular this week, by topic.
     Explore,
+    /// The channel page open last (its pages are listed by id).
+    Channel,
 }
 
 impl FeedKind {
@@ -48,7 +51,14 @@ impl FeedKind {
             FeedKind::Home => "home",
             FeedKind::Search => "search",
             FeedKind::Explore => "explore",
+            FeedKind::Channel => "channel",
         }
+    }
+
+    /// Feeds of channels YouTube picked rather than you: their channels are
+    /// vetted ([`channels::vet`]) and mass-produced ones can be hidden.
+    pub fn vets_channels(self) -> bool {
+        matches!(self, FeedKind::Home | FeedKind::Search | FeedKind::Explore)
     }
 }
 

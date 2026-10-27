@@ -31,12 +31,17 @@ a loopback port the Rust core listens on, so there's nothing new to set up in Go
 
 ## What's in it
 
-- Tabs: **Subscriptions** (sign in), **For you**, **Explore** (topic chips), **Search**, **You**:
-  your **History** (everything played or marked watched, most recent first, with progress;
-  remove videos or clear it) and, behind the gear, **Settings** (account, max quality, hide
-  watched).
-- Pull to refresh; long-press a video to mark it watched/unwatched, start it over, share it, or
-  (in History) remove it.
+- Tabs: **Subscriptions** (kept in yt-lite; sign in to bring over YouTube's), **For you**,
+  **Explore** (topic chips), **Search** (videos or channels), **You**: your **History**
+  (everything played or marked watched, most recent first, with progress; remove videos or clear
+  it) and, behind the gear, **Settings** (account, max quality, hide watched, hide mass-produced
+  channels).
+- Pull to refresh; long-press a video to mark it watched/unwatched, start it over, go to its
+  channel, share it, or (in History) remove it.
+- **Channel pages** (`ChannelScreens.swift`): picture, handle, subscribers, videos, when it
+  joined, Subscribe, and its videos newest first, more as you scroll. Open one from Search →
+  Channels, from a video's long-press menu, or from Subscriptions → the people button (your
+  channels; swipe to unsubscribe). `ChannelNavigation` gives every tab a stack they push onto.
 - **Progress:** videos resume where you stopped them, and count as watched only once they've
   played to the end (within the last 5%, 10 s to 1 min). A red bar on the thumbnail shows how far
   you got. `PlaybackProgress.swift` saves the position on pause, stop and backgrounding, and every
@@ -116,16 +121,28 @@ ios/CarPlay.entitlements    com.apple.developer.carplay-audio (see Config.xcconf
 
 ## CarPlay
 
-CarPlay only lists apps that have the `com.apple.developer.carplay-audio` entitlement.
+CarPlay only lists apps that have the `com.apple.developer.carplay-audio` entitlement, and
+TestFlight builds are no exception: a build without it never shows up on the car's screen
+(only yt-lite's audio on Now Playing does).
 
 - **Simulator:** always included. Run the app, then attach a CarPlay display to the simulator
   (Simulator.app: I/O → External Displays → CarPlay).
-- **Your iPhone:** the provisioning profile has to include the entitlement, and Apple grants it
-  only on request: <https://developer.apple.com/carplay> (needs the paid developer program; a
-  free Personal Team can't get it). Once your team has it, put `YTLITE_CARPLAY = YES` in
-  `ios/Local.xcconfig`. Until then, device builds leave it out so signing keeps working. CarPlay
-  then still shows yt-lite's audio on its Now Playing screen with play/pause/skip, but not the
-  app's own lists.
+- **Your iPhone (Xcode or TestFlight):** Apple grants the entitlement only on request, to a paid
+  developer team.
+  1. Request it at <https://developer.apple.com/contact/carplay/> (sign in as the team's Account
+     Holder or an Admin; category **Audio**) and accept the CarPlay Entitlement Addendum.
+     Approval takes days to a few weeks.
+  2. Once approved, it shows up as a managed capability: Certificates, Identifiers & Profiles →
+     Identifiers → `local.ytlite.ios` (or your bundle id) → **Additional Capabilities** → enable
+     **CarPlay Audio** and save.
+  3. Put `YTLITE_CARPLAY = YES` in `ios/Local.xcconfig`, so the build includes
+     `CarPlay.entitlements`. Until then device builds leave it out so signing keeps working.
+  4. Archive again. Automatic signing (Xcode 15+) picks the capability up. If Xcode says the
+     profile lacks `com.apple.developer.carplay-audio`, create the App Store profile by hand in
+     the portal (it offers the entitlement under Additional Entitlements), download it, and
+     select it with automatic signing off.
+  5. Check before uploading: `codesign -d --entitlements :- <archive>/Products/Applications/YtLite.app`
+     must list `com.apple.developer.carplay-audio`.
 
 With the phone locked, the Keychain can't be read, so Subscriptions refreshes from the cached
 channel list (RSS needs no sign-in) and the subscription list itself updates the next time the

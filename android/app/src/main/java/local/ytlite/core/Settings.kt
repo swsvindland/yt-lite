@@ -17,6 +17,8 @@ data class Settings(
     /** Play just the sound by default (podcasts). */
     val audioOnly: Boolean = false,
     val hideWatched: Boolean = false,
+    /** Leave mass-produced channels out of For you, Explore and Search. */
+    val hideLowEffort: Boolean = true,
     /** Material You colors from the wallpaper instead of yt-lite red. */
     val dynamicColor: Boolean = false,
     /** Video quality of new downloads (H.264 tops out at 1080p). */
@@ -41,6 +43,7 @@ class SettingsStore(context: Context) {
             p[BACKGROUND_PLAYBACK] = new.backgroundPlayback
             p[AUDIO_ONLY] = new.audioOnly
             p[HIDE_WATCHED] = new.hideWatched
+            p[HIDE_LOW_EFFORT] = new.hideLowEffort
             p[DYNAMIC_COLOR] = new.dynamicColor
             p[DOWNLOAD_QUALITY] = new.downloadQuality
             p[SMART_DOWNLOADS] = new.smartDownloads
@@ -55,6 +58,7 @@ class SettingsStore(context: Context) {
             backgroundPlayback = this[BACKGROUND_PLAYBACK] ?: defaults.backgroundPlayback,
             audioOnly = this[AUDIO_ONLY] ?: defaults.audioOnly,
             hideWatched = this[HIDE_WATCHED] ?: defaults.hideWatched,
+            hideLowEffort = this[HIDE_LOW_EFFORT] ?: defaults.hideLowEffort,
             dynamicColor = this[DYNAMIC_COLOR] ?: defaults.dynamicColor,
             downloadQuality = this[DOWNLOAD_QUALITY] ?: defaults.downloadQuality,
             smartDownloads = this[SMART_DOWNLOADS] ?: defaults.smartDownloads,
@@ -67,6 +71,7 @@ class SettingsStore(context: Context) {
         val BACKGROUND_PLAYBACK = booleanPreferencesKey("backgroundPlayback")
         val AUDIO_ONLY = booleanPreferencesKey("audioOnly")
         val HIDE_WATCHED = booleanPreferencesKey("hideWatched")
+        val HIDE_LOW_EFFORT = booleanPreferencesKey("hideLowEffort")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamicColor")
         val DOWNLOAD_QUALITY = intPreferencesKey("downloadQuality")
         val SMART_DOWNLOADS = booleanPreferencesKey("smartDownloads")

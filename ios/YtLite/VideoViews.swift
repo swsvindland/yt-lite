@@ -2,16 +2,22 @@ import SwiftUI
 
 /// Adaptive grid of video cards: one column on iPhone, more on iPad.
 /// `inHistory`: cards say when they were watched and can be removed.
+/// `channelId`: the grid is that channel's page. `onReachEnd`: the last card
+/// came on screen (load more).
 struct VideoGrid: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openChannel) private var openChannel
     let videos: [Video]
     var inHistory = false
+    var channelId: String?
+    var onReachEnd: (() -> Void)?
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 16)], spacing: 20) {
             ForEach(videos) { video in
                 VideoCard(video: video, inHistory: inHistory)
                     .onTapGesture { model.play(video) }
+                    .onAppear { if video.id == videos.last?.id { onReachEnd?() } }
                     .contextMenu {
                         Button {
                             model.play(video, audioOnly: false)
@@ -39,6 +45,13 @@ struct VideoGrid: View {
                             )
                         }
                         DownloadActions(video: video)
+                        if !video.channelId.isEmpty && video.channelId != channelId {
+                            Button {
+                                openChannel(ChannelRoute(id: video.channelId, title: video.channel))
+                            } label: {
+                                Label("Go to \(video.channel)", systemImage: "person.crop.square")
+                            }
+                        }
                         ShareLink(item: URL(string: "https://www.youtube.com/watch?v=\(video.id)")!)
                         if inHistory {
                             Button(role: .destructive) {

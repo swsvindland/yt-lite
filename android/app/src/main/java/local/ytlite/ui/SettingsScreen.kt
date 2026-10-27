@@ -78,7 +78,7 @@ fun SettingsScreen(model: AppModel, onBack: () -> Unit) {
                     )
                     model.hasGoogleClient -> ListItem(
                         headlineContent = { Text("Sign in with Google") },
-                        supportingContent = { Text("Loads the channels you subscribe to.") },
+                        supportingContent = { Text("Brings over the channels you subscribe to on YouTube.") },
                         leadingContent = { Icon(Icons.Outlined.AccountCircle, null) },
                         modifier = Modifier.clickable { model.signIn(context) },
                     )
@@ -138,6 +138,16 @@ fun SettingsScreen(model: AppModel, onBack: () -> Unit) {
                 SwitchItem("Hide watched videos", null, settings.hideWatched) { on ->
                     update { it.copy(hideWatched = on) }
                 }
+            }
+            item {
+                SwitchItem(
+                    "Hide mass-produced channels",
+                    "For you, Explore and Search leave out channels under two years old that already average " +
+                        "two or more uploads a week, which is what AI-generated channels tend to look like. " +
+                        "For you also favors older channels with more subscribers. Subscriptions always show " +
+                        "everything.",
+                    settings.hideLowEffort,
+                ) { on -> update { it.copy(hideLowEffort = on) } }
             }
 
             item { Section("Downloads") }

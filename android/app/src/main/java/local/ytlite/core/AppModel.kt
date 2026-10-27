@@ -28,6 +28,9 @@ import kotlinx.coroutines.withContext
 import local.ytlite.BuildConfig
 import local.ytlite.downloads.Downloads
 import local.ytlite.playback.PlayerConnection
+import uniffi.yt_lite_ffi.Channel
+import uniffi.yt_lite_ffi.ChannelPage
+import uniffi.yt_lite_ffi.ChannelVideos
 import uniffi.yt_lite_ffi.Download
 import uniffi.yt_lite_ffi.DownloadListener
 import uniffi.yt_lite_ffi.DownloadProgress
@@ -91,6 +94,10 @@ class AppModel(private val app: Application) {
     /** The UI's connection to PlaybackService (created on first use). */
     val player: PlayerConnection by lazy { PlayerConnection(app) { _messages.tryEmit(it) } }
 
+    /** Bumped when you subscribe to or unsubscribe from a channel. */
+    private val _subscriptionsVersion = MutableStateFlow(0)
+    val subscriptionsVersion = _subscriptionsVersion.asStateFlow()
+
     /** Bumped when downloads come, go, finish or fail (not on progress). */
     private val _downloadsVersion = MutableStateFlow(0)
     val downloadsVersion = _downloadsVersion.asStateFlow()
@@ -139,6 +146,14 @@ class AppModel(private val app: Application) {
             }
         }
         scope.launch { resumeDownloads() }
+        // The core leaves mass-produced channels out of For you, Explore and
+        // Search when the setting says so; lists reload when it changes.
+        scope.launch {
+            settingsStore.settings.map { it.hideLowEffort }.distinctUntilChanged().collect { hide ->
+                core?.setHideLowEffort(hide)
+                _libraryVersion.update { it + 1 }
+            }
+        }
     }
 
     val hasGoogleClient: Boolean get() = core?.hasGoogleClient() ?: false
@@ -193,8 +208,39 @@ class AppModel(private val app: Application) {
         return videos.map { byId[it.id] ?: it }
     }
 
+    /** `ids` as they are now (watched, progress), for lists kept by the UI. */
+    suspend fun videosById(ids: List<String>): List<Video>? =
+        core?.takeIf { ids.isNotEmpty() }?.let { core -> runCatching { io { core.videosById(ids) } }.getOrNull() }
+
     /** Videos played or marked watched, most recent first. */
     suspend fun history(): List<Video> = core?.let { core -> io { core.history() } } ?: emptyList()
+
+    // Channels
+
+    /** A channel's header, About panel and newest videos. */
+    suspend fun channel(id: String): ChannelPage {
+        val core = core ?: throw FfiException.Failed(startupError ?: "the core didn't start")
+        return io { core.channel(id) }
+    }
+
+    suspend fun channelVideos(channel: Channel, continuation: String): ChannelVideos? =
+        core?.let { core -> io { core.channelVideos(channel.id, channel.title, continuation) } }
+
+    suspend fun searchChannels(query: String): List<Channel> =
+        core?.let { core -> io { core.searchChannels(query) } } ?: emptyList()
+
+    /** The channels you subscribe to (kept in yt-lite), by name. */
+    suspend fun subscriptions(): List<Channel> = core?.let { core -> io { core.subscriptions() } } ?: emptyList()
+
+    /** Subscribes or unsubscribes in yt-lite (never on your YouTube account). */
+    fun setSubscribed(channel: Channel, subscribed: Boolean) {
+        val core = core ?: return
+        scope.launch {
+            runCatching { io { if (subscribed) core.subscribe(channel) else core.unsubscribe(channel.id) } }
+                .onFailure { _messages.tryEmit(describe(it)) }
+            _subscriptionsVersion.update { it + 1 }
+        }
+    }
 
     /** Also unmarks it watched and forgets its resume point. */
     fun removeFromHistory(video: Video) {

@@ -33,8 +33,10 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -59,10 +61,18 @@ enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: Image
 }
 
 /** Tabs (a bottom bar on phones, a rail on tablets and in landscape), the
- *  audio mini player, and the full-screen video player over everything. */
+ *  pages pushed on each (channels; Back pops them), the audio mini player,
+ *  and the full-screen video player over everything. */
 @Composable
 fun App(model: AppModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.Subscriptions) }
+    val pages = remember { mutableStateMapOf<Tab, List<Route>>() }
+    fun push(route: Route) {
+        pages[tab] = pages[tab].orEmpty() + route
+    }
+    fun pop() {
+        pages[tab] = pages[tab].orEmpty().dropLast(1)
+    }
     /** Settings and Downloads, opened from You. */
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var downloadsOpen by rememberSaveable { mutableStateOf(false) }
@@ -121,15 +131,22 @@ fun App(model: AppModel) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f)) {
-                    when (tab) {
-                        Tab.Subscriptions -> FeedScreen(model, Feed.SUBSCRIPTIONS, "Subscriptions", ::openSettings)
-                        Tab.ForYou -> FeedScreen(model, Feed.FOR_YOU, "For you", ::openSettings)
-                        Tab.Explore -> ExploreScreen(model)
-                        Tab.Search -> SearchScreen(model)
-                        Tab.You -> when {
-                            settingsOpen -> SettingsScreen(model) { settingsOpen = false }
-                            downloadsOpen -> DownloadsScreen(model) { downloadsOpen = false }
-                            else -> YouScreen(model, ::openSettings) { downloadsOpen = true }
+                    CompositionLocalProvider(LocalNavigate provides ::push) {
+                        when (val page = pages[tab]?.lastOrNull()) {
+                            is Route.ChannelPage -> ChannelScreen(model, page, ::pop)
+                            Route.Subscriptions -> SubscriptionsListScreen(model, ::pop)
+                            null -> when (tab) {
+                                Tab.Subscriptions ->
+                                    FeedScreen(model, Feed.SUBSCRIPTIONS, "Subscriptions", ::openSettings)
+                                Tab.ForYou -> FeedScreen(model, Feed.FOR_YOU, "For you", ::openSettings)
+                                Tab.Explore -> ExploreScreen(model)
+                                Tab.Search -> SearchScreen(model)
+                                Tab.You -> when {
+                                    settingsOpen -> SettingsScreen(model) { settingsOpen = false }
+                                    downloadsOpen -> DownloadsScreen(model) { downloadsOpen = false }
+                                    else -> YouScreen(model, ::openSettings) { downloadsOpen = true }
+                                }
+                            }
                         }
                     }
                 }

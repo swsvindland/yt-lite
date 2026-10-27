@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DownloadForOffline
+import androidx.compose.material.icons.outlined.AccountBox
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.DownloadForOffline
@@ -44,6 +45,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,13 +74,17 @@ import uniffi.yt_lite_ffi.Video
 
 /** Adaptive grid of video cards: one column on phones, more on tablets.
  *  `header` goes full width above the cards; `empty` shows when there are none.
- *  `inHistory`: cards say when they were watched and can be removed. */
+ *  `inHistory`: cards say when they were watched and can be removed.
+ *  `channelId`: the grid is that channel's page. `onReachEnd`: the last card
+ *  came on screen (load more). */
 @Composable
 fun VideoGrid(
     model: AppModel,
     videos: List<Video>,
     modifier: Modifier = Modifier,
     inHistory: Boolean = false,
+    channelId: String? = null,
+    onReachEnd: (() -> Unit)? = null,
     header: LazyGridScope.() -> Unit = {},
     empty: (@Composable () -> Unit)? = null,
 ) {
@@ -93,15 +99,21 @@ fun VideoGrid(
         if (videos.isEmpty() && empty != null) {
             item(span = { GridItemSpan(maxLineSpan) }) { empty() }
         }
-        items(videos, key = { it.id }) { VideoCard(model, it, inHistory) }
+        items(videos, key = { it.id }) { video ->
+            VideoCard(model, video, inHistory, channelId)
+            if (onReachEnd != null && video.id == videos.last().id) {
+                LaunchedEffect(video.id) { onReachEnd() }
+            }
+        }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun VideoCard(model: AppModel, video: Video, inHistory: Boolean = false) {
+fun VideoCard(model: AppModel, video: Video, inHistory: Boolean = false, channelId: String? = null) {
     var menu by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val navigate = LocalNavigate.current
     Box {
         Column(
             Modifier
@@ -174,6 +186,12 @@ fun VideoCard(model: AppModel, video: Video, inHistory: Boolean = false) {
                 MenuItem("Mark as watched", Icons.Outlined.Visibility) { menu = false; model.setWatched(video, true) }
             }
             DownloadMenuItems(model, video) { menu = false }
+            if (video.channelId.isNotEmpty() && video.channelId != channelId) {
+                MenuItem("Go to ${video.channel}", Icons.Outlined.AccountBox) {
+                    menu = false
+                    navigate(Route.ChannelPage(video.channelId, video.channel))
+                }
+            }
             MenuItem("Share", Icons.Outlined.Share) {
                 menu = false
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, video.watchUrl)

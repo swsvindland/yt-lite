@@ -1,6 +1,9 @@
-//! Subscriptions feed: channel list from the Data API, uploads from each
-//! channel's free RSS feed, falling back to the uploads playlist (1 quota unit)
-//! only when RSS fails.
+//! Subscriptions feed: the channels you subscribe to in yt-lite (signed in,
+//! YouTube's list is merged in first, see [`Db::import_subscriptions`]),
+//! uploads from each channel's free RSS feed, falling back to the uploads
+//! playlist (1 quota unit) only when RSS fails.
+//!
+//! [`Db::import_subscriptions`]: crate::db::Db::import_subscriptions
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -16,30 +19,40 @@ use crate::youtube::rss;
 pub struct SubscriptionsSource;
 
 impl SubscriptionsSource {
-    /// Current subscriptions from the API; on failure (offline, quota) the
-    /// last cached list. Not signed in = only `extra_channels`.
+    /// yt-lite's subscriptions, after merging in YouTube's when signed in
+    /// (if that fails, offline or out of quota, the list as it was), plus
+    /// `extra_channels`.
     fn channels(&self, s: &Services) -> Result<(Vec<Subscription>, bool)> {
         let api = Api {
             http: &s.http,
             auth: &s.auth,
         };
-        let (mut channels, signed_in) = match api.subscriptions() {
+        let signed_in = match api.subscriptions() {
             Ok(subs) => {
-                s.db.set_subscriptions(&subs)?;
-                (subs, true)
+                let imported = s.db.import_subscriptions(&subs)?;
+                if imported != Default::default() {
+                    log::info!(
+                        "subscriptions from YouTube: {} added, {} removed",
+                        imported.added,
+                        imported.removed
+                    );
+                }
+                true
             }
-            Err(e) if e.downcast_ref::<NotSignedIn>().is_some() => (Vec::new(), false),
+            Err(e) if e.downcast_ref::<NotSignedIn>().is_some() => false,
             Err(e) => {
-                log::warn!("subscriptions.list failed, using cached list: {e:#}");
-                (s.db.subscribed_channels()?, true)
+                log::warn!("subscriptions.list failed, using yt-lite's list: {e:#}");
+                true
             }
         };
+        let mut channels = s.db.subscribed_channels()?;
         for id in &s.config.feed.extra_channels {
             let id = id.trim();
             if !id.is_empty() && !channels.iter().any(|c| c.channel_id == id) {
                 channels.push(Subscription {
                     channel_id: id.to_string(),
                     title: String::new(),
+                    avatar: None,
                 });
             }
         }

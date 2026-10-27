@@ -179,6 +179,7 @@ class PlaybackService : MediaLibraryService() {
             id = item.mediaId,
             title = item.mediaMetadata.title?.toString() ?: playable.title,
             channel = item.mediaMetadata.artist?.toString().orEmpty(),
+            channelId = "",
             published = 0,
             durationSecs = null,
             live = playable.isLive,

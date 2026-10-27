@@ -1,6 +1,7 @@
 //! SQLite cache: videos (with durations and Shorts verdicts, fetched once),
-//! channels, per-source feed membership, local watched state and playback
-//! progress, and downloads.
+//! channels (your subscriptions, and what's known about channels feeds show),
+//! per-source feed membership, local watched state and playback progress, and
+//! downloads.
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -9,11 +10,13 @@ use anyhow::Result;
 use chrono::Utc;
 use rusqlite::{Connection, OptionalExtension, params};
 
+use crate::feed::channels::ChannelStats;
 use crate::feed::interest::Watched;
 use crate::feed::{FeedItem, FeedKind, Retain};
 use crate::progress::Progress;
 use crate::shorts::{DurationInfo, LinkHint, Verdict};
 use crate::youtube::api::{Subscription, VideoDetails};
+use crate::youtube::channel::About;
 
 /// Videos that `videos.list` never returned (deleted/private) are retried this
 /// many times before the probe decides on its own.
@@ -28,6 +31,7 @@ pub struct Db {
 pub struct VideoRow {
     pub id: String,
     pub title: String,
+    pub channel_id: String,
     pub channel_title: String,
     pub published: i64,
     pub duration_secs: Option<u32>,
@@ -142,6 +146,32 @@ pub struct FeedQuery {
     pub max_age_days: u32,
     pub limit: u32,
     pub hide_watched: bool,
+    /// Leave out channels that look mass-produced ([`ChannelRow::low_effort`]),
+    /// unless you subscribe to them.
+    pub hide_low_effort: bool,
+}
+
+/// A channel: one you subscribe to, or one a feed showed.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ChannelRow {
+    pub id: String,
+    pub title: String,
+    pub handle: Option<String>,
+    pub avatar: Option<String>,
+    pub subscribers: Option<u64>,
+    pub video_count: Option<u64>,
+    /// When the channel was created (unix seconds).
+    pub joined: Option<i64>,
+    pub subscribed: bool,
+    /// Looks mass-produced (`feed::channels::low_effort`).
+    pub low_effort: bool,
+}
+
+/// What [`Db::import_subscriptions`] changed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Imported {
+    pub added: usize,
+    pub removed: usize,
 }
 
 /// The `VideoRow` columns of `videos v` (joined with [`DOWNLOADS_JOIN`]),
@@ -153,7 +183,12 @@ const VIDEO_COLUMNS: &str = "v.id, v.title, v.channel_title, v.published, v.dura
     CASE WHEN d.state = 1 THEN CASE WHEN d.smart THEN 4 ELSE 3 END
          WHEN d.smart = 0 AND d.state = 0 THEN 1
          WHEN d.smart = 0 AND d.state = 2 THEN 2
-         ELSE 0 END";
+         ELSE 0 END,
+    v.channel_id";
+
+/// Channels hidden by `hide_low_effort`: mass-produced ones you don't
+/// subscribe to.
+const LOW_EFFORT_CHANNELS: &str = "SELECT id FROM channels WHERE low_effort = 1 AND subscribed = 0";
 
 /// Every query listing [`VIDEO_COLUMNS`] needs this after `videos v`.
 const DOWNLOADS_JOIN: &str = "LEFT JOIN downloads d ON d.video_id = v.id";
@@ -166,6 +201,7 @@ fn video_row(r: &rusqlite::Row) -> rusqlite::Result<VideoRow> {
     Ok(VideoRow {
         id: r.get(0)?,
         title: r.get(1)?,
+        channel_id: r.get(10)?,
         channel_title: r.get(2)?,
         published: r.get(3)?,
         duration_secs: r.get(4)?,
@@ -186,17 +222,34 @@ fn video_row(r: &rusqlite::Row) -> rusqlite::Result<VideoRow> {
 fn download_row(r: &rusqlite::Row) -> rusqlite::Result<DownloadRow> {
     Ok(DownloadRow {
         video: video_row(r)?,
-        smart: r.get(10)?,
-        state: DownloadState::from_db(r.get(11)?),
-        audio_only: r.get(12)?,
-        max_height: r.get(13)?,
-        bytes: r.get::<_, i64>(14)?.max(0) as u64,
-        file: r.get(15)?,
-        streams: r.get(16)?,
-        requested_at: r.get(17)?,
-        completed_at: r.get(18)?,
-        attempts: r.get(19)?,
-        error: r.get(20)?,
+        smart: r.get(11)?,
+        state: DownloadState::from_db(r.get(12)?),
+        audio_only: r.get(13)?,
+        max_height: r.get(14)?,
+        bytes: r.get::<_, i64>(15)?.max(0) as u64,
+        file: r.get(16)?,
+        streams: r.get(17)?,
+        requested_at: r.get(18)?,
+        completed_at: r.get(19)?,
+        attempts: r.get(20)?,
+        error: r.get(21)?,
+    })
+}
+
+const CHANNEL_COLUMNS: &str =
+    "id, title, handle, avatar, subscribers, video_count, joined, subscribed, low_effort";
+
+fn channel_row(r: &rusqlite::Row) -> rusqlite::Result<ChannelRow> {
+    Ok(ChannelRow {
+        id: r.get(0)?,
+        title: r.get(1)?,
+        handle: r.get(2)?,
+        avatar: r.get(3)?,
+        subscribers: r.get::<_, Option<i64>>(4)?.map(|n| n.max(0) as u64),
+        video_count: r.get::<_, Option<i64>>(5)?.map(|n| n.max(0) as u64),
+        joined: r.get(6)?,
+        subscribed: r.get(7)?,
+        low_effort: r.get(8)?,
     })
 }
 
@@ -220,10 +273,23 @@ CREATE TABLE IF NOT EXISTS videos (
 CREATE INDEX IF NOT EXISTS videos_published ON videos(published DESC);
 CREATE INDEX IF NOT EXISTS videos_unclassified ON videos(short) WHERE short IS NULL;
 
+-- Subscriptions live here: yt-lite's list is the one that counts. Signed in,
+-- each refresh imports YouTube's (origin 'youtube'); unsubscribing in yt-lite
+-- sets left_at so imports don't bring the channel back. Channels feeds show
+-- are kept too (subscribed 0), with what their About panel says.
 CREATE TABLE IF NOT EXISTS channels (
     id          TEXT PRIMARY KEY,
     title       TEXT NOT NULL,
-    subscribed  INTEGER NOT NULL DEFAULT 1
+    subscribed  INTEGER NOT NULL DEFAULT 1,
+    origin      TEXT NOT NULL DEFAULT 'youtube',
+    left_at     INTEGER,
+    avatar      TEXT,
+    handle      TEXT,
+    joined      INTEGER,
+    subscribers INTEGER,
+    video_count INTEGER,
+    stats_at    INTEGER,
+    low_effort  INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS feed_items (
@@ -264,6 +330,19 @@ fn migrate(conn: &Connection) -> rusqlite::Result<()> {
         conn.execute_batch("UPDATE videos SET played_at = watched_at")?;
     }
     add_column(conn, "videos", "resume_secs", "REAL")?;
+    for (column, decl) in [
+        ("origin", "TEXT NOT NULL DEFAULT 'youtube'"),
+        ("left_at", "INTEGER"),
+        ("avatar", "TEXT"),
+        ("handle", "TEXT"),
+        ("joined", "INTEGER"),
+        ("subscribers", "INTEGER"),
+        ("video_count", "INTEGER"),
+        ("stats_at", "INTEGER"),
+        ("low_effort", "INTEGER NOT NULL DEFAULT 0"),
+    ] {
+        add_column(conn, "channels", column, decl)?;
+    }
     // History, For you's seeds and its played filter, without scanning every
     // video ever listed. Created here, not in SCHEMA: older tables only get
     // `played_at` above. The expression and condition must match the queries.
@@ -339,35 +418,231 @@ impl Db {
         })
     }
 
-    /// Replaces the subscribed channel set with the API's current list.
-    pub fn set_subscriptions(&self, subs: &[Subscription]) -> Result<()> {
+    /// Merges YouTube's subscription list into yt-lite's: channels new there
+    /// are added (unless you unsubscribed from them in yt-lite), and ones
+    /// imported earlier that are gone from it are dropped. Channels you
+    /// subscribed to in yt-lite stay either way.
+    pub fn import_subscriptions(&self, subs: &[Subscription]) -> Result<Imported> {
+        let now = Utc::now().timestamp();
         self.with(|c| {
             let tx = c.transaction()?;
-            tx.execute("UPDATE channels SET subscribed=0", [])?;
+            let before: i64 =
+                tx.query_row("SELECT count(*) FROM channels WHERE subscribed=1", [], |r| r.get(0))?;
+            tx.execute("CREATE TEMP TABLE IF NOT EXISTS keep_ids(id TEXT PRIMARY KEY)", [])?;
+            tx.execute("DELETE FROM keep_ids", [])?;
             {
-                let mut stmt = tx.prepare(
-                    "INSERT INTO channels(id, title, subscribed) VALUES (?1, ?2, 1)
-                     ON CONFLICT(id) DO UPDATE SET title=excluded.title, subscribed=1",
+                // SET expressions see the row as it was.
+                let mut upsert = tx.prepare(
+                    "INSERT INTO channels(id, title, subscribed, origin, avatar) VALUES (?1, ?2, 1, 'youtube', ?3)
+                     ON CONFLICT(id) DO UPDATE SET
+                        title=excluded.title,
+                        avatar=coalesce(excluded.avatar, channels.avatar),
+                        subscribed=CASE WHEN channels.left_at IS NULL THEN 1 ELSE channels.subscribed END,
+                        origin=CASE WHEN channels.subscribed=0 AND channels.left_at IS NULL
+                                    THEN 'youtube' ELSE channels.origin END",
                 )?;
+                let mut keep = tx.prepare("INSERT OR IGNORE INTO keep_ids(id) VALUES (?1)")?;
                 for s in subs {
-                    stmt.execute([&s.channel_id, &s.title])?;
+                    upsert.execute(params![s.channel_id, s.title, s.avatar])?;
+                    keep.execute([&s.channel_id])?;
                 }
             }
+            let removed = tx.execute(
+                "UPDATE channels SET subscribed=0
+                 WHERE subscribed=1 AND origin='youtube' AND id NOT IN (SELECT id FROM keep_ids)",
+                [],
+            )?;
+            let after: i64 =
+                tx.query_row("SELECT count(*) FROM channels WHERE subscribed=1", [], |r| r.get(0))?;
+            tx.execute(
+                "INSERT INTO meta(key, value) VALUES ('subscriptions_imported', ?1)
+                 ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                [now.to_string()],
+            )?;
+            tx.commit()?;
+            Ok(Imported {
+                added: (after + removed as i64 - before).max(0) as usize,
+                removed,
+            })
+        })
+    }
+
+    /// Subscribes in yt-lite. Videos of the channel already known (its page
+    /// was just open) show in Subscriptions right away; the next refresh
+    /// fetches the rest.
+    pub fn subscribe(&self, id: &str, title: &str, avatar: Option<&str>) -> Result<()> {
+        self.with(|c| {
+            let tx = c.transaction()?;
+            tx.execute(
+                "INSERT INTO channels(id, title, subscribed, origin, avatar) VALUES (?1, ?2, 1, 'local', ?3)
+                 ON CONFLICT(id) DO UPDATE SET
+                    title=CASE WHEN excluded.title != '' THEN excluded.title ELSE channels.title END,
+                    avatar=coalesce(excluded.avatar, channels.avatar),
+                    origin=CASE WHEN channels.subscribed=1 THEN channels.origin ELSE 'local' END,
+                    subscribed=1,
+                    left_at=NULL",
+                params![id, title, avatar],
+            )?;
+            tx.execute(
+                "INSERT OR IGNORE INTO feed_items(source, video_id)
+                 SELECT ?1, id FROM videos WHERE channel_id=?2",
+                params![FeedKind::Subscriptions.as_str(), id],
+            )?;
+            tx.commit()
+        })
+    }
+
+    /// Unsubscribes in yt-lite (imports from YouTube leave it that way), and
+    /// takes its videos out of Subscriptions.
+    pub fn unsubscribe(&self, id: &str) -> Result<()> {
+        let now = Utc::now().timestamp();
+        self.with(|c| {
+            let tx = c.transaction()?;
+            tx.execute(
+                "UPDATE channels SET subscribed=0, left_at=?2 WHERE id=?1",
+                params![id, now],
+            )?;
+            tx.execute(
+                "DELETE FROM feed_items WHERE source=?1
+                   AND video_id IN (SELECT id FROM videos WHERE channel_id=?2)",
+                params![FeedKind::Subscriptions.as_str(), id],
+            )?;
             tx.commit()
         })
     }
 
     pub fn subscribed_channels(&self) -> Result<Vec<Subscription>> {
         self.with(|c| {
-            let mut stmt =
-                c.prepare("SELECT id, title FROM channels WHERE subscribed=1 ORDER BY title")?;
+            let mut stmt = c.prepare(
+                "SELECT id, title, avatar FROM channels WHERE subscribed=1 ORDER BY title COLLATE NOCASE",
+            )?;
             stmt.query_map([], |r| {
                 Ok(Subscription {
                     channel_id: r.get(0)?,
                     title: r.get(1)?,
+                    avatar: r.get(2)?,
                 })
             })?
             .collect()
+        })
+    }
+
+    /// The channels you subscribe to, by name.
+    pub fn subscription_list(&self) -> Result<Vec<ChannelRow>> {
+        self.with(|c| {
+            let mut stmt = c.prepare(&format!(
+                "SELECT {CHANNEL_COLUMNS} FROM channels WHERE subscribed=1 ORDER BY title COLLATE NOCASE"
+            ))?;
+            stmt.query_map([], channel_row)?.collect()
+        })
+    }
+
+    pub fn channel(&self, id: &str) -> Result<Option<ChannelRow>> {
+        self.with(|c| {
+            c.query_row(
+                &format!("SELECT {CHANNEL_COLUMNS} FROM channels WHERE id=?1"),
+                [id],
+                channel_row,
+            )
+            .optional()
+        })
+    }
+
+    /// Of `ids`, the channels whose About panel hasn't been read since
+    /// `since` (unix seconds), in the same order.
+    pub fn channels_needing_stats(&self, ids: &[&str], since: i64) -> Result<Vec<String>> {
+        self.with(|c| {
+            let mut fresh =
+                c.prepare_cached("SELECT 1 FROM channels WHERE id=?1 AND stats_at >= ?2")?;
+            let mut out = Vec::new();
+            for id in ids {
+                if !fresh.exists(params![id, since])? {
+                    out.push(id.to_string());
+                }
+            }
+            Ok(out)
+        })
+    }
+
+    /// Stores what a channel's About panel says (`None`: it has none, e.g.
+    /// it was terminated), and whether that looks mass-produced. `title`
+    /// names a channel seen for the first time.
+    pub fn store_channel_stats(
+        &self,
+        id: &str,
+        title: &str,
+        about: Option<&About>,
+        low_effort: bool,
+    ) -> Result<()> {
+        let now = Utc::now().timestamp();
+        let a = about.cloned().unwrap_or_default();
+        self.with(|c| {
+            c.prepare_cached(
+                "INSERT INTO channels(id, title, subscribed, handle, joined, subscribers, video_count,
+                                      stats_at, low_effort)
+                 VALUES (?1, ?2, 0, ?3, ?4, ?5, ?6, ?7, ?8)
+                 ON CONFLICT(id) DO UPDATE SET
+                    title=CASE WHEN channels.title = '' THEN excluded.title ELSE channels.title END,
+                    handle=coalesce(excluded.handle, channels.handle),
+                    joined=excluded.joined,
+                    subscribers=excluded.subscribers,
+                    video_count=excluded.video_count,
+                    stats_at=excluded.stats_at,
+                    low_effort=excluded.low_effort",
+            )?
+            .execute(params![
+                id,
+                title,
+                a.handle,
+                a.joined,
+                a.subscribers.map(|n| n as i64),
+                a.videos.map(|n| n as i64),
+                now,
+                low_effort
+            ])
+            .map(drop)
+        })
+    }
+
+    /// Updates a known channel's title and avatar (its page was opened).
+    pub fn update_channel_header(&self, id: &str, title: &str, avatar: Option<&str>) -> Result<()> {
+        self.with(|c| {
+            c.execute(
+                "UPDATE channels SET
+                    title=CASE WHEN ?2 != '' THEN ?2 ELSE title END,
+                    avatar=coalesce(?3, avatar)
+                 WHERE id=?1",
+                params![id, title, avatar],
+            )
+            .map(drop)
+        })
+    }
+
+    /// What's known about each of `ids` that has been vetted.
+    pub fn channel_stats(
+        &self,
+        ids: &[&str],
+    ) -> Result<std::collections::HashMap<String, ChannelStats>> {
+        self.with(|c| {
+            let mut stmt = c.prepare_cached(
+                "SELECT joined, subscribers, video_count FROM channels WHERE id=?1 AND stats_at IS NOT NULL",
+            )?;
+            let mut out = std::collections::HashMap::new();
+            for id in ids {
+                let stats = stmt
+                    .query_row([id], |r| {
+                        Ok(ChannelStats {
+                            joined: r.get(0)?,
+                            subscribers: r.get::<_, Option<i64>>(1)?.map(|n| n.max(0) as u64),
+                            videos: r.get::<_, Option<i64>>(2)?.map(|n| n.max(0) as u64),
+                        })
+                    })
+                    .optional()?;
+                if let Some(stats) = stats {
+                    out.insert(id.to_string(), stats);
+                }
+            }
+            Ok(out)
         })
     }
 
@@ -534,15 +809,43 @@ impl Db {
                  WHERE f.source = ?1 AND v.short = 0
                    AND (f.position IS NOT NULL OR v.published >= ?2)
                    AND (?3 = 0 OR v.watched_at IS NULL)
+                   AND (?5 = 0 OR v.channel_id NOT IN ({LOW_EFFORT_CHANNELS}))
                  ORDER BY f.position ASC NULLS LAST, v.published DESC
                  LIMIT ?4"
             ))?;
             stmt.query_map(
-                params![q.kind.as_str(), cutoff, q.hide_watched, q.limit],
+                params![
+                    q.kind.as_str(),
+                    cutoff,
+                    q.hide_watched,
+                    q.limit,
+                    q.hide_low_effort
+                ],
                 video_row,
             )?
             .collect()
         })
+    }
+
+    /// `ids` that are known not to be Shorts, in the same order (a channel's
+    /// pages, which the app keeps).
+    pub fn videos_by_ids(&self, ids: &[String]) -> Result<Vec<VideoRow>> {
+        let json = serde_json::to_string(ids)?;
+        let mut rows = self.with(|c| {
+            let mut stmt = c.prepare_cached(&format!(
+                "SELECT {VIDEO_COLUMNS} FROM videos v {DOWNLOADS_JOIN}
+                 WHERE v.id IN (SELECT value FROM json_each(?1)) AND v.short = 0"
+            ))?;
+            stmt.query_map([json], video_row)?
+                .collect::<rusqlite::Result<Vec<_>>>()
+        })?;
+        let order: std::collections::HashMap<&str, usize> = ids
+            .iter()
+            .enumerate()
+            .map(|(i, id)| (id.as_str(), i))
+            .collect();
+        rows.sort_by_key(|r| order.get(r.id.as_str()).copied().unwrap_or(usize::MAX));
+        Ok(rows)
     }
 
     /// Videos played or marked watched, most recent first.
@@ -923,7 +1226,8 @@ impl Db {
     /// What smart downloads should hold, most wanted first: videos you
     /// stopped partway, then unwatched subscription uploads (newest first),
     /// then For you in its order. Live streams, Shorts, videos without a
-    /// duration and ones whose download was removed or failed are left out.
+    /// duration, ones whose download was removed or failed, and For you's
+    /// mass-produced channels are left out.
     pub fn smart_candidates(&self, limits: CandidateLimits) -> Result<Vec<Candidate>> {
         let cutoff = Utc::now().timestamp() - i64::from(limits.max_age_days) * 86_400;
         const USABLE: &str = "v.short = 0 AND v.live = 0 AND v.duration_secs > 0
@@ -960,6 +1264,7 @@ impl Db {
                 .prepare_cached(&format!(
                     "SELECT v.id, v.duration_secs FROM feed_items f JOIN videos v ON v.id = f.video_id
                      WHERE f.source = ?1 AND v.played_at IS NULL AND {USABLE}
+                       AND v.channel_id NOT IN ({LOW_EFFORT_CHANNELS})
                      ORDER BY f.position ASC NULLS LAST, v.published DESC LIMIT ?2"
                 ))?
                 .query_map(params![FeedKind::Home.as_str(), limits.for_you], candidate)?
@@ -1006,6 +1311,7 @@ mod tests {
             max_age_days: 30,
             limit: 100,
             hide_watched: false,
+            hide_low_effort: false,
         }
     }
 
@@ -1541,25 +1847,46 @@ mod tests {
         assert!(db.played_ids().unwrap().contains("new"));
     }
 
+    fn sub(id: &str, title: &str) -> Subscription {
+        Subscription {
+            channel_id: id.into(),
+            title: title.into(),
+            avatar: None,
+        }
+    }
+
+    fn subscribed_ids(db: &Db) -> Vec<String> {
+        let mut ids: Vec<_> = db
+            .subscribed_channels()
+            .unwrap()
+            .into_iter()
+            .map(|s| s.channel_id)
+            .collect();
+        ids.sort();
+        ids
+    }
+
     #[test]
     fn subscriptions_round_trip_and_meta() {
         let db = Db::open_in_memory().unwrap();
-        db.set_subscriptions(&[
-            Subscription {
-                channel_id: "UC2".into(),
-                title: "B".into(),
-            },
-            Subscription {
-                channel_id: "UC1".into(),
-                title: "A".into(),
-            },
-        ])
-        .unwrap();
-        db.set_subscriptions(&[Subscription {
-            channel_id: "UC1".into(),
-            title: "A2".into(),
-        }])
-        .unwrap();
+        let first = db
+            .import_subscriptions(&[sub("UC2", "B"), sub("UC1", "A")])
+            .unwrap();
+        assert_eq!(
+            first,
+            Imported {
+                added: 2,
+                removed: 0
+            }
+        );
+        let again = db.import_subscriptions(&[sub("UC1", "A2")]).unwrap();
+        assert_eq!(
+            again,
+            Imported {
+                added: 0,
+                removed: 1
+            }
+        );
         let subs = db.subscribed_channels().unwrap();
         assert_eq!(subs.len(), 1);
         assert_eq!(subs[0].title, "A2");
@@ -1568,5 +1895,146 @@ mod tests {
         db.meta_set("k", "1").unwrap();
         db.meta_set("k", "2").unwrap();
         assert_eq!(db.meta_get("k").unwrap().as_deref(), Some("2"));
+    }
+
+    #[test]
+    fn local_subscriptions_survive_imports() {
+        let db = Db::open_in_memory().unwrap();
+        db.import_subscriptions(&[sub("UCa", "A"), sub("UCb", "B")])
+            .unwrap();
+        // Subscribed in yt-lite only: imports leave it alone.
+        db.subscribe("UCl", "Local", Some("https://x/avatar.jpg"))
+            .unwrap();
+        // Unsubscribed in yt-lite: imports don't bring it back.
+        db.unsubscribe("UCb").unwrap();
+        db.import_subscriptions(&[sub("UCa", "A"), sub("UCb", "B"), sub("UCn", "New")])
+            .unwrap();
+        assert_eq!(subscribed_ids(&db), ["UCa", "UCl", "UCn"]);
+
+        // Gone from YouTube's list: imported ones drop, local ones stay.
+        db.import_subscriptions(&[]).unwrap();
+        assert_eq!(subscribed_ids(&db), ["UCl"]);
+
+        // Subscribing again clears the unsubscribe; an import of a channel
+        // you also subscribe to here keeps it yours.
+        db.subscribe("UCb", "B", None).unwrap();
+        db.import_subscriptions(&[sub("UCb", "B")]).unwrap();
+        db.import_subscriptions(&[]).unwrap();
+        assert_eq!(subscribed_ids(&db), ["UCb", "UCl"]);
+
+        let list = db.subscription_list().unwrap();
+        let local = list.iter().find(|c| c.id == "UCl").unwrap();
+        assert_eq!(local.title, "Local");
+        assert_eq!(local.avatar.as_deref(), Some("https://x/avatar.jpg"));
+        assert!(local.subscribed);
+    }
+
+    #[test]
+    fn subscribing_shows_known_videos_and_unsubscribing_hides_them() {
+        let db = Db::open_in_memory().unwrap();
+        let items = vec![item("v1", "UCc", LinkHint::WatchLink, 1)];
+        db.upsert_items(FeedKind::Channel, &items, &Retain::OnlyFetched)
+            .unwrap();
+        db.set_verdicts(&[("v1".into(), Verdict::NotShort)])
+            .unwrap();
+        assert!(db.feed(query()).unwrap().is_empty());
+
+        db.subscribe("UCc", "C", None).unwrap();
+        let feed = db.feed(query()).unwrap();
+        assert_eq!(feed.len(), 1);
+        assert_eq!(feed[0].channel_id, "UCc");
+
+        db.unsubscribe("UCc").unwrap();
+        assert!(db.feed(query()).unwrap().is_empty());
+    }
+
+    #[test]
+    fn low_effort_channels_are_hidden_unless_subscribed() {
+        let db = Db::open_in_memory().unwrap();
+        let items = vec![
+            item("ok", "UCok", LinkHint::WatchLink, 1),
+            item("slop", "UCslop", LinkHint::WatchLink, 1),
+        ];
+        db.upsert_items(FeedKind::Search, &items, &Retain::OnlyFetched)
+            .unwrap();
+        db.set_verdicts(&[
+            ("ok".into(), Verdict::NotShort),
+            ("slop".into(), Verdict::NotShort),
+        ])
+        .unwrap();
+        db.store_channel_stats("UCslop", "Slop", None, true)
+            .unwrap();
+        db.store_channel_stats("UCok", "Ok", None, false).unwrap();
+        let q = |hide| FeedQuery {
+            kind: FeedKind::Search,
+            hide_low_effort: hide,
+            ..query()
+        };
+        let ids = |rows: Vec<VideoRow>| rows.into_iter().map(|r| r.id).collect::<Vec<_>>();
+        assert_eq!(ids(db.feed(q(false)).unwrap()), ["ok", "slop"]);
+        assert_eq!(ids(db.feed(q(true)).unwrap()), ["ok"]);
+        db.subscribe("UCslop", "", None).unwrap();
+        assert_eq!(ids(db.feed(q(true)).unwrap()), ["ok", "slop"]);
+        // Subscribing keeps the title the vetting stored.
+        assert_eq!(db.channel("UCslop").unwrap().unwrap().title, "Slop");
+    }
+
+    #[test]
+    fn channel_stats_and_staleness() {
+        let db = Db::open_in_memory().unwrap();
+        let about = About {
+            channel_id: "UCa".into(),
+            handle: Some("@a".into()),
+            subscribers: Some(1200),
+            videos: Some(40),
+            joined: Some(1_700_000_000),
+            ..About::default()
+        };
+        assert_eq!(
+            db.channels_needing_stats(&["UCa", "UCb"], 0).unwrap(),
+            ["UCa", "UCb"]
+        );
+        db.store_channel_stats("UCa", "A", Some(&about), false)
+            .unwrap();
+        let now = Utc::now().timestamp();
+        assert_eq!(
+            db.channels_needing_stats(&["UCa", "UCb"], now - 60)
+                .unwrap(),
+            ["UCb"]
+        );
+        assert_eq!(
+            db.channels_needing_stats(&["UCa"], now + 60).unwrap(),
+            ["UCa"],
+            "stale"
+        );
+        let stats = db.channel_stats(&["UCa", "UCb"]).unwrap();
+        assert_eq!(stats.len(), 1);
+        assert_eq!(stats["UCa"].subscribers, Some(1200));
+        let row = db.channel("UCa").unwrap().unwrap();
+        assert_eq!(row.handle.as_deref(), Some("@a"));
+        assert_eq!(row.video_count, Some(40));
+        assert!(!row.subscribed);
+    }
+
+    #[test]
+    fn videos_by_ids_keeps_order_and_skips_shorts() {
+        let db = Db::open_in_memory().unwrap();
+        let items = vec![
+            item("a", "UCc", LinkHint::WatchLink, 1),
+            item("b", "UCc", LinkHint::WatchLink, 2),
+            item("s", "UCc", LinkHint::ShortsLink, 3),
+            item("u", "UCc", LinkHint::WatchLink, 4),
+        ];
+        db.upsert_items(FeedKind::Channel, &items, &Retain::OnlyFetched)
+            .unwrap();
+        db.set_verdicts(&[
+            ("a".into(), Verdict::NotShort),
+            ("b".into(), Verdict::NotShort),
+        ])
+        .unwrap();
+        let ids: Vec<String> = ["b", "s", "u", "a"].map(String::from).into();
+        let rows = db.videos_by_ids(&ids).unwrap();
+        let got: Vec<_> = rows.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(got, ["b", "a"], "unclassified and Shorts left out");
     }
 }

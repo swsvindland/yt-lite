@@ -7,16 +7,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use yt_lite_core::auth::{Auth, DEFAULT_KEYRING_SERVICE, LoopbackSignIn, NotSignedIn};
 use yt_lite_core::config::{Config, Paths};
-use yt_lite_core::db::{self, Db, DownloadRow, FeedQuery, VideoRow};
+use yt_lite_core::db::{self, ChannelRow, Db, DownloadRow, FeedQuery, VideoRow};
+use yt_lite_core::feed::channels::{self as vetting, ChannelStats};
 use yt_lite_core::feed::foryou::ForYouSource;
 use yt_lite_core::feed::pipeline::{self, Services};
 use yt_lite_core::feed::query::{EXPLORE_TOPICS, QuerySource};
 use yt_lite_core::feed::subscriptions::SubscriptionsSource;
-use yt_lite_core::feed::{FeedKind, FeedSource};
+use yt_lite_core::feed::{FeedKind, FeedSource, Fetched, Retain};
 use yt_lite_core::net::Http;
 use yt_lite_core::offline::{self, LocalFile, SmartPolicy};
 use yt_lite_core::resolve::innertube::InnertubeResolver;
 use yt_lite_core::resolve::{Prefs, StreamResolver, hls};
+use yt_lite_core::youtube::channel::{self, About, ChannelSummary};
 
 mod secret_store;
 
@@ -87,6 +89,8 @@ pub struct Video {
     pub id: String,
     pub title: String,
     pub channel: String,
+    /// Empty if the listing didn't say (rare).
+    pub channel_id: String,
     /// Unix seconds (approximate for For you / Search / Explore).
     pub published: i64,
     pub duration_secs: Option<u32>,
@@ -105,6 +109,7 @@ impl From<VideoRow> for Video {
             id: v.id,
             title: v.title,
             channel: v.channel_title,
+            channel_id: v.channel_id,
             published: v.published,
             duration_secs: v.duration_secs,
             live: v.live,
@@ -120,6 +125,61 @@ impl From<VideoRow> for Video {
             },
         }
     }
+}
+
+/// A channel: its page, a search result, or one you subscribe to.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct Channel {
+    pub id: String,
+    pub title: String,
+    /// "@3blue1brown".
+    pub handle: Option<String>,
+    pub avatar_url: Option<String>,
+    pub description: Option<String>,
+    /// `None` if the channel hides it.
+    pub subscribers: Option<u64>,
+    /// Every upload, Shorts included.
+    pub video_count: Option<u64>,
+    /// When it was created (unix seconds).
+    pub joined: Option<i64>,
+    pub subscribed: bool,
+    /// Looks mass-produced: younger than two years and averaging two or more
+    /// uploads a week. Hidden from For you, Explore and Search unless you
+    /// subscribe or turn that off (`set_hide_low_effort`).
+    pub low_effort: bool,
+}
+
+impl From<ChannelRow> for Channel {
+    fn from(c: ChannelRow) -> Self {
+        Self {
+            id: c.id,
+            title: c.title,
+            handle: c.handle,
+            avatar_url: c.avatar,
+            description: None,
+            subscribers: c.subscribers,
+            video_count: c.video_count,
+            joined: c.joined,
+            subscribed: c.subscribed,
+            low_effort: c.low_effort,
+        }
+    }
+}
+
+/// A channel's page: what it says about itself and its newest videos.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ChannelPage {
+    pub channel: Channel,
+    pub videos: Vec<Video>,
+    /// For `channel_videos`; `None` at the end.
+    pub continuation: Option<String>,
+}
+
+/// More of a channel's videos.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ChannelVideos {
+    pub videos: Vec<Video>,
+    pub continuation: Option<String>,
 }
 
 /// Whether a video is (being) downloaded.
@@ -265,6 +325,8 @@ pub struct YtLite {
     for_you: ForYouSource,
     explore: QuerySource,
     search: QuerySource,
+    /// See `set_hide_low_effort`.
+    hide_low_effort: AtomicBool,
 }
 
 #[derive(uniffi::Object)]
@@ -318,6 +380,7 @@ impl YtLite {
             for_you: ForYouSource,
             explore: QuerySource::explore(),
             search: QuerySource::search(),
+            hide_low_effort: AtomicBool::new(true),
         }))
     }
 
@@ -376,8 +439,115 @@ impl YtLite {
             max_age_days: f.max_age_days,
             limit: f.max_items,
             hide_watched,
+            hide_low_effort: feed.kind().vets_channels()
+                && self.hide_low_effort.load(Ordering::Relaxed),
         })?;
         Ok(rows.into_iter().map(Video::from).collect())
+    }
+
+    /// Leave mass-produced channels (`Channel::low_effort`) out of For you,
+    /// Explore and Search (on until the app says otherwise). Subscriptions
+    /// and channel pages always show everything.
+    pub fn set_hide_low_effort(&self, hide: bool) {
+        self.hide_low_effort.store(hide, Ordering::Relaxed);
+    }
+
+    /// `ids` as they are now (watched, progress, downloads), in the same
+    /// order: for lists the app keeps itself, like a channel's pages.
+    pub fn videos_by_id(&self, ids: Vec<String>) -> Result<Vec<Video>> {
+        let rows = self.services.db.videos_by_ids(&ids)?;
+        Ok(rows.into_iter().map(Video::from).collect())
+    }
+
+    // Channels
+
+    /// A channel's page: its header, About panel and first page of videos
+    /// (about 30, newest first). Opening it also vets the channel.
+    pub fn channel(&self, id: String) -> Result<ChannelPage> {
+        let http = &self.services.http;
+        let (page, about) = std::thread::scope(|scope| {
+            let about = scope.spawn(|| channel::about(http, &id));
+            let page = channel::videos(http, &id, "", None);
+            (page, about.join())
+        });
+        let page = page?;
+        let about = match about {
+            Ok(Ok(about)) => about,
+            Ok(Err(e)) => {
+                log::warn!("About panel of {id}: {e:#}");
+                None
+            }
+            Err(_) => None,
+        };
+        let summary = page.channel.clone().unwrap_or_else(|| ChannelSummary {
+            channel_id: id.clone(),
+            ..ChannelSummary::default()
+        });
+        let db = &self.services.db;
+        if let Some(about) = &about {
+            let flagged = vetting::low_effort(&ChannelStats::from(about), now());
+            db.store_channel_stats(&id, &summary.title, Some(about), flagged)?;
+        }
+        db.update_channel_header(&id, &summary.title, summary.avatar.as_deref())?;
+        let videos = self.channel_page_videos(page.items)?;
+        let row = db.channel(&id)?;
+        Ok(ChannelPage {
+            channel: channel_record(summary, about.as_ref(), row.as_ref()),
+            videos,
+            continuation: page.continuation,
+        })
+    }
+
+    /// The page of a channel's videos after `continuation` (from
+    /// `channel` or the previous `channel_videos`).
+    pub fn channel_videos(
+        &self,
+        id: String,
+        title: String,
+        continuation: String,
+    ) -> Result<ChannelVideos> {
+        let page = channel::videos(&self.services.http, &id, &title, Some(&continuation))?;
+        Ok(ChannelVideos {
+            videos: self.channel_page_videos(page.items)?,
+            continuation: page.continuation,
+        })
+    }
+
+    /// Channels matching `query` (about 20), with what's known about each.
+    pub fn search_channels(&self, query: String) -> Result<Vec<Channel>> {
+        let found = channel::search(&self.services.http, &query)?;
+        let db = &self.services.db;
+        found
+            .into_iter()
+            .map(|c| {
+                let row = db.channel(&c.channel_id)?;
+                Ok(channel_record(c, None, row.as_ref()))
+            })
+            .collect()
+    }
+
+    /// The channels you subscribe to, by name. They're yt-lite's: signed
+    /// in, each Subscriptions refresh merges in YouTube's list, but
+    /// subscribing and unsubscribing here never changes your YouTube account.
+    pub fn subscriptions(&self) -> Result<Vec<Channel>> {
+        let rows = self.services.db.subscription_list()?;
+        Ok(rows.into_iter().map(Channel::from).collect())
+    }
+
+    /// Its videos already loaded (its page) show in Subscriptions at once;
+    /// refresh Subscriptions for the rest.
+    pub fn subscribe(&self, channel: Channel) -> Result<()> {
+        Ok(self.services.db.subscribe(
+            &channel.id,
+            &channel.title,
+            channel.avatar_url.as_deref(),
+        )?)
+    }
+
+    /// Also takes its videos out of Subscriptions. Imports from YouTube
+    /// don't bring it back.
+    pub fn unsubscribe(&self, id: String) -> Result<()> {
+        Ok(self.services.db.unsubscribe(&id)?)
     }
 
     pub fn search(&self, query: String) -> Result<Vec<Video>> {
@@ -387,7 +557,10 @@ impl YtLite {
     }
 
     pub fn explore_topics(&self) -> Vec<String> {
-        EXPLORE_TOPICS.iter().map(|(label, _)| label.to_string()).collect()
+        EXPLORE_TOPICS
+            .iter()
+            .map(|(label, _)| label.to_string())
+            .collect()
     }
 
     pub fn explore(&self, topic: u32) -> Result<Vec<Video>> {
@@ -600,6 +773,19 @@ impl YtLite {
 }
 
 impl YtLite {
+    /// Caches a page of a channel's videos (Shorts filter included) and
+    /// returns them as listed.
+    fn channel_page_videos(&self, items: Vec<yt_lite_core::feed::FeedItem>) -> Result<Vec<Video>> {
+        let ids: Vec<String> = items.iter().map(|i| i.video_id.clone()).collect();
+        let fetched = Fetched {
+            items,
+            retain: Retain::OnlyFetched,
+        };
+        pipeline::process(FeedKind::Channel, fetched, &self.services, &|_| {})?;
+        let rows = self.services.db.videos_by_ids(&ids)?;
+        Ok(rows.into_iter().map(Video::from).collect())
+    }
+
     fn stream(&self, id: &str, max_height: u32, audio_only: bool) -> Result<Playable> {
         let prefs = Prefs {
             max_tier: max_height,
@@ -651,6 +837,46 @@ impl YtLite {
             offline: true,
             start_secs: 0.0,
         })
+    }
+}
+
+fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64)
+}
+
+/// A channel from what its page or a search result says, the About panel
+/// if read, and what the database knows (subscribed, vetted).
+fn channel_record(c: ChannelSummary, about: Option<&About>, row: Option<&ChannelRow>) -> Channel {
+    Channel {
+        title: if c.title.is_empty() {
+            row.map(|r| r.title.clone()).unwrap_or_default()
+        } else {
+            c.title
+        },
+        handle: c
+            .handle
+            .or_else(|| about.and_then(|a| a.handle.clone()))
+            .or_else(|| row.and_then(|r| r.handle.clone())),
+        avatar_url: c.avatar.or_else(|| row.and_then(|r| r.avatar.clone())),
+        description: c
+            .description
+            .or_else(|| about.and_then(|a| a.description.clone())),
+        subscribers: about
+            .and_then(|a| a.subscribers)
+            .or(c.subscribers)
+            .or_else(|| row.and_then(|r| r.subscribers)),
+        video_count: about
+            .and_then(|a| a.videos)
+            .or(c.videos)
+            .or_else(|| row.and_then(|r| r.video_count)),
+        joined: about
+            .and_then(|a| a.joined)
+            .or_else(|| row.and_then(|r| r.joined)),
+        subscribed: row.is_some_and(|r| r.subscribed),
+        low_effort: row.is_some_and(|r| r.low_effort),
+        id: c.channel_id,
     }
 }
 

@@ -34,10 +34,17 @@ this is a personal sideloaded app.
   launcher icon.
 - **Adaptive layout**: a bottom bar on phones, a navigation rail on tablets, foldables and in
   landscape (`NavigationSuiteScaffold`); the video grid adds columns as it gets wider.
-- Tabs: **Subscriptions** (sign in), **For you**, **Explore** (topic chips), **Search**, **You**:
-  your **History** (everything played or marked watched, most recent first, with progress;
-  remove videos or clear it) and, behind the gear, **Settings**. Pull to refresh; long-press a
-  video for Watch / Listen / Start over / Mark watched / Share (and Remove from history).
+- Tabs: **Subscriptions** (kept in yt-lite; sign in to bring over YouTube's), **For you**,
+  **Explore** (topic chips), **Search** (videos or channels), **You**: your **History**
+  (everything played or marked watched, most recent first, with progress; remove videos or clear
+  it) and, behind the gear, **Settings**. Pull to refresh; long-press a video for Watch / Listen /
+  Start over / Mark watched / Go to channel / Share (and Remove from history).
+- **Channel pages** (`ChannelScreens.kt`): picture, handle, subscribers, videos, when it joined,
+  Subscribe, and its videos newest first, more as you scroll. Open one from Search → Channels,
+  from a video's long-press menu, or from Subscriptions → the people icon (your channels; their
+  menu unsubscribes). Pages push onto the current tab (`App.kt` keeps a stack per tab; Back pops).
+- **Hide mass-produced channels** (Settings → Feeds, on by default): see the README's
+  [Channels](../README.md#channels-and-subscriptions-cratescoresrcfeedchannelsrs).
 - **Playback** runs in a Media3 `MediaLibraryService` (`PlaybackService`) with ExoPlayer, so it
   survives leaving the app: the system media controls (notification, lock screen, Bluetooth)
   come with it, with back 10 s / forward 30 s.

@@ -4,15 +4,16 @@
 //! the newest subscription uploads). For each seed we fetch YouTube's related
 //! videos, then order them by how likely you are to watch them
 //! ([`interest`]: relevance to your seeds, your history with the channel,
-//! variety), leaving out anything already played. Related listings include
-//! the duration, so Shorts filtering rarely needs the Data API. The order is
-//! also what smart downloads fetch For you in.
+//! how established the channel is, variety), leaving out anything already
+//! played. Related listings include the duration, so Shorts filtering rarely
+//! needs the Data API. The order is also what smart downloads fetch For you in.
 
 use std::collections::HashSet;
 
 use anyhow::Result;
 use chrono::Utc;
 
+use super::channels;
 use super::interest::{self, Related, Taste};
 use super::pipeline::Services;
 use super::{FeedKind, FeedSource, Fetched, Progress, Retain};
@@ -84,6 +85,26 @@ impl FeedSource for ForYouSource {
                 .map(|c| c.channel_id)
                 .collect();
         let taste = Taste::new(&history, subscribed, now);
+        // Vet the channels that would make the list (one About panel each,
+        // once a month), then rank again knowing them.
+        let first = interest::rank(lists.clone(), &skip, &taste, now, MAX_ITEMS);
+        let shown: Vec<(String, String)> = first
+            .iter()
+            .map(|i| (i.channel_id.clone(), i.channel_title.clone()))
+            .collect();
+        if let Err(e) = channels::vet(s, &shown, progress) {
+            log::warn!("vetting For you's channels: {e:#}");
+        }
+        let ids: Vec<&str> = shown.iter().map(|(id, _)| id.as_str()).collect();
+        let trust =
+            s.db.channel_stats(&ids)?
+                .into_iter()
+                .map(|(id, stats)| {
+                    let t = channels::trust(Some(&stats), now);
+                    (id, t)
+                })
+                .collect();
+        let taste = taste.with_trust(trust);
         let items = interest::rank(lists, &skip, &taste, now, MAX_ITEMS);
         log::info!(
             "for you: {} seeds -> {} candidates",

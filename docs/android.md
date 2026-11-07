@@ -88,7 +88,7 @@ runs, with WorkManager:
 - **Smart downloads** (Settings → Downloads; on by default, 5 GB, 720p): periodic work every 3
   hours that only runs while the phone is charging on an unmetered network (Wi-Fi) with storage
   not low, without a notification. WorkManager stops it when the charger or Wi-Fi goes away, and
-  the next run picks up where it left off. *Update smart downloads now* runs it at once on Wi-Fi,
+  the next run picks up where it left off. *Update smart downloads now* (in Settings, or the button on Downloads) runs it at once on Wi-Fi,
   with the notification.
 - Downloads live in the app's private storage (`files/yt-lite/data/downloads`). A downloaded
   video plays from its file with no connection, in Android Auto too; listening to one disables its

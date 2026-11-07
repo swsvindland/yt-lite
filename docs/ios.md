@@ -90,7 +90,7 @@ when it runs.
   with `requiresExternalPower` and `requiresNetworkConnectivity`, so iOS runs it while the phone
   charges, usually overnight. It only fetches on Wi-Fi (`NWPathMonitor`: not expensive, not
   constrained, so no cellular, hotspot or Low Data Mode) and stops when Wi-Fi or the charger goes
-  away. *Update smart downloads now* runs them at once on Wi-Fi without the charger.
+  away. *Update smart downloads now* (in Settings, or the button on Downloads) runs them at once on Wi-Fi without the charger.
 - The downloads folder (`Application Support/yt-lite/data/downloads`) is excluded from iCloud
   backups. Downloaded videos play from their file (no connection needed); listening to one turns
   its video track off, and so does playing one on with the screen off.

@@ -38,7 +38,7 @@ struct DownloadsScreen: View {
                 } header: {
                     Text("Smart downloads")
                 } footer: {
-                    Text("Picked from your subscriptions and For you. Each is replaced once you've watched it. Long-press one to keep it.")
+                    Text("Picked from your subscriptions and For you. Each is replaced once you've watched a tenth of it. Long-press one to keep it.")
                 }
             }
             if let storage, !items.isEmpty {
@@ -57,6 +57,17 @@ struct DownloadsScreen: View {
             }
         }
         .navigationTitle("Downloads")
+        .toolbar {
+            // Smart downloads now, on Wi-Fi without the charger (as in Settings).
+            if downloads.smartEnabled {
+                Button {
+                    Task { await downloads.updateSmartNow() }
+                } label: {
+                    Label("Update smart downloads now", systemImage: "arrow.triangle.2.circlepath")
+                }
+                .disabled(downloads.running)
+            }
+        }
         .task(id: downloads.listVersion) { await reload() }
         .refreshable { await reload() }
     }

@@ -745,6 +745,10 @@ impl YtLite {
             audio_only: s.audio_only,
         });
         if policy.is_some() {
+            // Before anything that can fail or run out of background time.
+            if let Err(e) = self.offline.free_watched() {
+                log::warn!("freeing watched smart downloads: {e:#}");
+            }
             // Fresh lists first, so tonight's uploads are what gets saved.
             for feed in [Feed::Subscriptions, Feed::ForYou] {
                 if stop() {

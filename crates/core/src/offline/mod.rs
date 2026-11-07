@@ -2,7 +2,7 @@
 //!
 //! Two kinds: videos the user asks for ("saved"), kept until they remove
 //! them, and smart downloads, which keep the videos you're most likely to
-//! watch next (ones you stopped partway, then subscription uploads, then
+//! watch next (ones you barely started, then subscription uploads, then
 //! For you) within a size budget, replacing ones you've watched. The apps
 //! decide when downloads may run (smart downloads only on Wi-Fi while
 //! charging) and call [`Offline::run`] then; everything here is blocking.
@@ -25,6 +25,7 @@ use anyhow::{Result, ensure};
 
 use crate::db::{CandidateLimits, Db, DownloadRow, DownloadState, Finish};
 use crate::net::{ApiError, Http};
+use crate::progress::WATCHED_ENOUGH;
 use crate::resolve::innertube::VISIONOS;
 use crate::resolve::{Prefs, StreamResolver, Unplayable};
 use fetch::FetchError;
@@ -254,6 +255,19 @@ impl Offline {
         Ok(())
     }
 
+    /// Deletes the smart downloads you've finished or got a good way into.
+    /// Needs no network, so a run does it first: nothing that follows can
+    /// keep the space from coming back.
+    pub fn free_watched(&self) -> Result<()> {
+        for row in self.db.downloads()? {
+            if row.smart && row.state == DownloadState::Done && watched_enough(&row) {
+                self.evict(&row)?;
+            }
+        }
+        self.notify(true);
+        Ok(())
+    }
+
     /// Every download, waiting ones first (see [`Db::downloads`]).
     pub fn list(&self) -> Result<Vec<DownloadRow>> {
         self.db.downloads()
@@ -467,7 +481,7 @@ impl Offline {
                 (false, _) => {
                     have.insert(row.video.id);
                 }
-                (true, DownloadState::Done) if row.video.watched => self.evict(&row)?,
+                (true, DownloadState::Done) if watched_enough(&row) => self.evict(&row)?,
                 (true, DownloadState::Done) => {
                     have.insert(row.video.id.clone());
                     kept.push(Kept {
@@ -821,6 +835,11 @@ impl Offline {
     }
 }
 
+/// Whether a smart download has done its job.
+fn watched_enough(row: &DownloadRow) -> bool {
+    row.video.watched || row.video.progress.is_some_and(|p| p >= WATCHED_ENOUGH)
+}
+
 /// Ends the run however [`Offline::run`] returns.
 struct RunGuard<'a>(&'a Offline, u64);
 
@@ -1002,6 +1021,16 @@ mod tests {
     }
 
     fn fixture(name: &str, subscriptions: &[(&str, u32)], for_you: &[(&str, u32)]) -> Fixture {
+        fixture_of_length(name, 1, subscriptions, for_you)
+    }
+
+    /// `secs`: how long YouTube says every video is.
+    fn fixture_of_length(
+        name: &str,
+        secs: u32,
+        subscriptions: &[(&str, u32)],
+        for_you: &[(&str, u32)],
+    ) -> Fixture {
         let db = Db::open_in_memory().unwrap();
         let mut files = HashMap::new();
         let mut lens = HashMap::new();
@@ -1021,7 +1050,7 @@ mod tests {
                     published: chrono::Utc::now() - chrono::Duration::hours(i as i64 + 1),
                     link_hint: LinkHint::WatchLink,
                     duration: Some(DurationInfo {
-                        secs: 1,
+                        secs,
                         live_or_upcoming: false,
                     }),
                 })
@@ -1243,6 +1272,62 @@ mod tests {
     }
 
     #[test]
+    fn smart_downloads_free_what_you_watched_first() {
+        let f = fixture_of_length(
+            "smart-watched",
+            600,
+            &[(A, 100), (B, 100), (C, 100)],
+            &[(D, 100)],
+        );
+        let policy = SmartPolicy {
+            budget_bytes: 1 << 30,
+            max_height: 720,
+            audio_only: false,
+        };
+        f.run(Some(&policy));
+        assert_eq!(f.smart(), [A, B, C, D]);
+
+        let played = |id, secs| {
+            f.db.mark_played(id).unwrap();
+            f.db.save_progress(id, secs, None).unwrap();
+        };
+        played(A, 90.0); // 15%: you've seen it.
+        played(B, 600.0); // Finished.
+        played(C, 30.0); // 5%: you only looked.
+        played(D, 30.0); // Same, from For you.
+
+        // No network needed: nothing gets in the way of the space coming back.
+        let resolves = f.resolver.calls.load(Ordering::SeqCst);
+        f.offline.free_watched().unwrap();
+        assert_eq!(f.resolver.calls.load(Ordering::SeqCst), resolves);
+        assert_eq!(f.smart(), [C, D]);
+        assert!(!f.files().contains(&format!("{A}.mp4")));
+
+        // Barely started comes first, even from For you. What's been freed
+        // doesn't come back.
+        let candidates = f.db.smart_candidates(CandidateLimits {
+            in_progress: 20,
+            subscriptions: 300,
+            for_you: 150,
+            max_age_days: 7,
+        });
+        let ids: Vec<String> = candidates.unwrap().into_iter().map(|c| c.id).collect();
+        assert!(ids[..2].contains(&C.to_string()) && ids[..2].contains(&D.to_string()));
+        assert!(!ids.contains(&A.to_string()) && !ids.contains(&B.to_string()));
+        f.run(Some(&policy));
+        assert_eq!(f.smart(), [C, D]);
+
+        // Also when a run is what notices, and a saved download is left alone.
+        f.offline.request(D, false, 720).unwrap();
+        f.run(None);
+        played(C, 300.0);
+        played(D, 300.0);
+        f.run(Some(&policy));
+        assert!(f.smart().is_empty());
+        assert_eq!(f.row(D).offline, OfflineState::Saved);
+    }
+
+    #[test]
     fn smart_downloads_fill_the_budget_in_order_and_replace_watched() {
         // About 1 MB each; room for two.
         let f = fixture(
@@ -1269,17 +1354,11 @@ mod tests {
         assert_eq!(f.smart(), [B, C]);
         assert!(!f.files().contains(&format!("{A}.mp4")));
 
-        // Something partly watched comes first, even from For you.
-        f.db.mark_played(E).unwrap();
-        f.db.save_progress(E, 30.0, Some(600.0)).unwrap();
-        f.run(Some(&policy));
-        assert_eq!(f.smart(), [B, E]);
-
         // Keeping one makes it the user's: it no longer counts.
         f.offline.request(B, false, 720).unwrap();
         assert_eq!(f.row(B).offline, OfflineState::Saved);
         f.run(Some(&policy));
-        assert_eq!(f.smart(), [C, E]);
+        assert_eq!(f.smart(), [C, D]);
 
         // A smaller budget drops the least wanted; turning it off drops all.
         let small = SmartPolicy {
@@ -1287,7 +1366,7 @@ mod tests {
             ..policy
         };
         f.run(Some(&small));
-        assert_eq!(f.smart(), [E]);
+        assert_eq!(f.smart(), [C]);
         f.offline.clear_smart().unwrap();
         assert!(f.smart().is_empty());
         assert_eq!(f.files(), [format!("{B}.mp4")]);

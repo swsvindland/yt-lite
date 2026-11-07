@@ -5,6 +5,10 @@
 /// Stopping before this many seconds leaves nothing to resume.
 pub const MIN_RESUME_SECS: f64 = 10.0;
 
+/// Past this share of a video you've seen what you wanted from it: smart
+/// downloads free its file and don't fetch it again. Below it you only looked.
+pub const WATCHED_ENOUGH: f64 = 0.1;
+
 /// What a reported playback position means.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Progress {

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SmartDisplay
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -94,6 +95,14 @@ fun DownloadsScreen(model: AppModel, onBack: () -> Unit) {
         navigationIcon = {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
         },
+        actions = {
+            // Smart downloads now, on Wi-Fi without the charger (as in Settings).
+            if (settings.smartDownloads) {
+                IconButton(onClick = { model.updateSmartNow() }) {
+                    Icon(Icons.Outlined.Sync, "Update smart downloads now")
+                }
+            }
+        },
     ) { modifier ->
         val pending = vm.items.filter { it.state != DownloadState.DONE }
         val saved = vm.items.filter { it.state == DownloadState.DONE && !it.smart }
@@ -123,7 +132,7 @@ fun DownloadsScreen(model: AppModel, onBack: () -> Unit) {
                 item {
                     Text(
                         "Picked from your subscriptions and For you. Each is replaced once you've watched " +
-                            "it. Long-press one to keep it.",
+                            "a tenth of it. Long-press one to keep it.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

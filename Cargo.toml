@@ -18,10 +18,18 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = { version = "0.4", features = ["serde"] }
 
-# Static libraries for iOS: like release, but symbols must survive for linking.
+# The phone apps' core runs inside someone else's process: a panic must reach
+# the app as an exception (UniFFI catches it), and name itself in the app's
+# logs, instead of killing the app with no message.
+[profile.android-release]
+inherits = "release"
+panic = "unwind"
+
+# Static libraries for iOS: symbols must survive for linking.
 [profile.ios-release]
 inherits = "release"
 strip = false
+panic = "unwind"
 
 [profile.release]
 opt-level = 3

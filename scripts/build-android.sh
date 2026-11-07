@@ -41,9 +41,9 @@ for abi in $ABIS; do
   env "CC_${target//-/_}=$cc" "AR_${target//-/_}=$TOOLCHAIN/llvm-ar" \
     "CARGO_TARGET_${env_target}_LINKER=$cc" \
     "CARGO_TARGET_${env_target}_RUSTFLAGS=-C link-arg=-Wl,-z,max-page-size=16384" \
-    cargo rustc -p yt-lite-ffi --lib --release --target "$target" --crate-type cdylib
+    cargo rustc -p yt-lite-ffi --lib --profile android-release --target "$target" --crate-type cdylib
   mkdir -p "$JNI_LIBS/$abi"
-  cp "target/$target/release/libyt_lite_ffi.so" "$JNI_LIBS/$abi/"
+  cp "target/$target/android-release/libyt_lite_ffi.so" "$JNI_LIBS/$abi/"
 done
 
 echo "==> Generating Kotlin bindings"

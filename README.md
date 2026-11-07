@@ -403,11 +403,12 @@ app doesn't download yet.
   video is 78 MB and remuxes in about 60 ms. AVFoundation and ExoPlayer open, seek and decode
   every frame of the result; audio-only downloads are `.m4a` files made the same way.
 - **Smart downloads** (`plan.rs`, `Db::smart_candidates`): before each run, Subscriptions and For
-  you are refreshed. Candidates, most wanted first: videos you stopped partway, unwatched
+  you are refreshed. Candidates, most wanted first: videos you barely started, unwatched
   subscription uploads (newest first, within `feed.max_age_days`), then For you in its order.
   Live streams, Shorts and anything played and abandoned are left out. Candidates are downloaded
-  in order while they fit the budget; one bigger than a quarter of the budget is skipped. Watched
-  ones are deleted at the next run. To make room, smart downloads delete what's no longer a
+  in order while they fit the budget; one bigger than a quarter of the budget is skipped. Each
+  run starts by deleting the ones you finished or got at least 10% into, before it touches the
+  network, and those aren't fetched again. To make room, smart downloads delete what's no longer a
   candidate (oldest first), then the least wanted, never anything more wanted than the video
   they're making room for. A smart download that fails is given up on (the next candidate takes
   its place). With the Audio only setting on, smart downloads save just the sound.

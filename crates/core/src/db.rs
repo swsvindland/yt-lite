@@ -13,7 +13,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use crate::feed::channels::ChannelStats;
 use crate::feed::interest::Watched;
 use crate::feed::{FeedItem, FeedKind, Retain};
-use crate::progress::Progress;
+use crate::progress::{Progress, WATCHED_ENOUGH};
 use crate::shorts::{DurationInfo, LinkHint, Verdict};
 use crate::youtube::api::{Subscription, VideoDetails};
 use crate::youtube::channel::About;
@@ -1224,15 +1224,19 @@ impl Db {
     }
 
     /// What smart downloads should hold, most wanted first: videos you
-    /// stopped partway, then unwatched subscription uploads (newest first),
+    /// barely started, then unwatched subscription uploads (newest first),
     /// then For you in its order. Live streams, Shorts, videos without a
-    /// duration, ones whose download was removed or failed, and For you's
-    /// mass-produced channels are left out.
+    /// duration, ones you're [`WATCHED_ENOUGH`] into, ones whose download
+    /// was removed or failed, and For you's mass-produced channels are left
+    /// out.
     pub fn smart_candidates(&self, limits: CandidateLimits) -> Result<Vec<Candidate>> {
         let cutoff = Utc::now().timestamp() - i64::from(limits.max_age_days) * 86_400;
-        const USABLE: &str = "v.short = 0 AND v.live = 0 AND v.duration_secs > 0
+        let usable = format!(
+            "v.short = 0 AND v.live = 0 AND v.duration_secs > 0
             AND v.watched_at IS NULL
-            AND v.id NOT IN (SELECT video_id FROM downloads WHERE state IN (2, 3))";
+            AND (v.resume_secs IS NULL OR v.resume_secs < {WATCHED_ENOUGH} * v.duration_secs)
+            AND v.id NOT IN (SELECT video_id FROM downloads WHERE state IN (2, 3))"
+        );
         self.with(|c| {
             let candidate = |r: &rusqlite::Row| {
                 Ok(Candidate {
@@ -1243,7 +1247,7 @@ impl Db {
             let mut out: Vec<Candidate> = c
                 .prepare_cached(&format!(
                     "SELECT v.id, v.duration_secs FROM videos v
-                     WHERE v.resume_secs IS NOT NULL AND {USABLE}
+                     WHERE v.resume_secs IS NOT NULL AND {usable}
                      ORDER BY v.played_at DESC LIMIT ?1"
                 ))?
                 .query_map([limits.in_progress], candidate)?
@@ -1252,7 +1256,7 @@ impl Db {
             let subscriptions = c
                 .prepare_cached(&format!(
                     "SELECT v.id, v.duration_secs FROM feed_items f JOIN videos v ON v.id = f.video_id
-                     WHERE f.source = ?1 AND v.played_at IS NULL AND v.published >= ?2 AND {USABLE}
+                     WHERE f.source = ?1 AND v.played_at IS NULL AND v.published >= ?2 AND {usable}
                      ORDER BY v.published DESC LIMIT ?3"
                 ))?
                 .query_map(
@@ -1263,7 +1267,7 @@ impl Db {
             let for_you = c
                 .prepare_cached(&format!(
                     "SELECT v.id, v.duration_secs FROM feed_items f JOIN videos v ON v.id = f.video_id
-                     WHERE f.source = ?1 AND v.played_at IS NULL AND {USABLE}
+                     WHERE f.source = ?1 AND v.played_at IS NULL AND {usable}
                        AND v.channel_id NOT IN ({LOW_EFFORT_CHANNELS})
                      ORDER BY f.position ASC NULLS LAST, v.published DESC LIMIT ?2"
                 ))?

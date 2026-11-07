@@ -1,6 +1,7 @@
 import BackgroundTasks
 import Network
 import Observation
+import os
 import UIKit
 
 /// Downloads for offline playback. The Rust core does the work
@@ -333,7 +334,15 @@ enum Conditions {
     static func current() async -> Now {
         let path = await withCheckedContinuation { continuation in
             let monitor = NWPathMonitor()
+            // Updates can keep coming after cancel() (the network changing
+            // overnight): only the first may resume, or the app crashes.
+            let resumed = OSAllocatedUnfairLock(initialState: false)
             monitor.pathUpdateHandler = { path in
+                let first = resumed.withLock { done in
+                    defer { done = true }
+                    return !done
+                }
+                guard first else { return }
                 monitor.cancel()
                 continuation.resume(returning: path)
             }

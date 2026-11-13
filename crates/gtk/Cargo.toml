@@ -1,0 +1,32 @@
+[package]
+name = "yt-lite-gtk"
+description = "yt-lite for Linux: GTK 4 + libadwaita over the same core API as the phone apps"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "yt-lite-gtk"
+path = "src/main.rs"
+
+[dependencies]
+# The phones' API (`YtLite`), linked as a Rust library.
+yt-lite-ffi = { path = "../ffi" }
+# Only what that API doesn't cover: thumbnails and HTTP for avatars.
+yt-lite-core = { workspace = true, default-features = false }
+anyhow.workspace = true
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+
+# GTK 4.14 / libadwaita 1.5 and newer: Ubuntu 24.04, Debian 13, Fedora 40.
+gtk = { package = "gtk4", version = "0.11", features = ["v4_14"] }
+adw = { package = "libadwaita", version = "0.9", features = ["v1_5"] }
+# Results from worker threads back to the GTK main loop.
+async-channel = "2"
+env_logger = "0.11"
+
+[build-dependencies]
+glib-build-tools = "0.22"

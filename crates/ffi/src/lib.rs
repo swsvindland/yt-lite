@@ -20,6 +20,7 @@ use yt_lite_core::resolve::innertube::InnertubeResolver;
 use yt_lite_core::resolve::{Prefs, StreamResolver, hls};
 use yt_lite_core::youtube::channel::{self, About, ChannelSummary};
 
+mod keyring_service;
 mod secret_store;
 
 uniffi::setup_scaffolding!();

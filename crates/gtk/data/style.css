@@ -1,0 +1,301 @@
+/* yt-lite: dark, red accent; Space Grotesk headings where installed. */
+
+.display-title {
+  font-family: "Space Grotesk", "Adwaita Sans", "Inter", sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.display-title.channel-title {
+  font-size: 25px;
+}
+
+.section-title {
+  font-family: "Space Grotesk", "Adwaita Sans", "Inter", sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.page-header {
+  min-height: 44px;
+}
+
+/* Sidebar */
+
+.brand-mark {
+  background-color: #FF0033;
+  color: #FFFFFF;
+  border-radius: 6px;
+  min-width: 26px;
+  min-height: 20px;
+}
+
+.brand-name {
+  font-family: "Space Grotesk", "Adwaita Sans", "Inter", sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.navigation-sidebar > row {
+  min-height: 38px;
+  border-radius: 9px;
+  color: #C9C9CF;
+  font-weight: 500;
+}
+
+.navigation-sidebar > row:selected {
+  background-color: #25252A;
+  color: #F2F2F3;
+  font-weight: 600;
+}
+
+.navigation-sidebar > row:selected image {
+  color: #FF5370;
+}
+
+/* Filter chips */
+
+button.chip {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: none;
+  box-shadow: inset 0 0 0 1px #3A3A42;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+button.chip:hover {
+  background-color: alpha(#F2F2F3, 0.06);
+}
+
+button.chip:checked {
+  background-color: #F2F2F3;
+  color: #0E0E10;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+/* Video grid */
+
+gridview.video-grid {
+  background: none;
+  padding: 4px 18px 32px;
+}
+
+gridview.video-grid > child {
+  padding: 10px 9px 14px;
+  border-radius: 14px;
+  background: none;
+}
+
+gridview.video-grid > child:hover {
+  background-color: alpha(#F2F2F3, 0.04);
+}
+
+.thumb {
+  border-radius: 10px;
+  background-color: #1E1E22;
+}
+
+.duration-badge {
+  background-color: rgba(0, 0, 0, 0.8);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 600;
+  font-feature-settings: "tnum";
+  padding: 1px 6px;
+  border-radius: 5px;
+  margin: 0 7px 9px 0;
+}
+
+.duration-badge.live {
+  background-color: #FF0033;
+}
+
+.offline-badge {
+  background-color: rgba(0, 0, 0, 0.72);
+  color: #FFFFFF;
+  border-radius: 13px;
+  min-width: 26px;
+  min-height: 26px;
+  margin: 8px;
+  -gtk-icon-size: 14px;
+}
+
+progressbar.watch-progress > trough {
+  min-height: 4px;
+  border-radius: 0;
+  background-color: rgba(255, 255, 255, 0.28);
+}
+
+progressbar.watch-progress > trough > progress {
+  min-height: 4px;
+  border-radius: 0;
+  background-color: #FF0033;
+}
+
+.card-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.card-meta {
+  font-size: 12px;
+  color: #A0A0A8;
+  font-feature-settings: "tnum";
+}
+
+.video-card.watched,
+.up-next > row.watched {
+  opacity: 0.55;
+}
+
+/* Watch page */
+
+.player-frame {
+  border-radius: 12px;
+  background-color: #000000;
+}
+
+.player-frame video {
+  background-color: #000000;
+}
+
+.fullscreen-host {
+  background-color: #000000;
+}
+
+button.big-play {
+  min-width: 64px;
+  min-height: 64px;
+  border-radius: 32px;
+  -gtk-icon-size: 26px;
+}
+
+.player-error {
+  background-color: rgba(0, 0, 0, 0.75);
+  color: #FFFFFF;
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+
+.audio-controls {
+  margin: 10px;
+  border-radius: 10px;
+}
+
+.watch-title {
+  font-family: "Space Grotesk", "Adwaita Sans", "Inter", sans-serif;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.watch-meta {
+  font-size: 13px;
+}
+
+button.resume,
+button.pill {
+  min-height: 24px;
+  padding: 8px 18px;
+}
+
+button.subscribe.suggested-action,
+button.resume {
+  background-color: #D9002B;
+  color: #FFFFFF;
+}
+
+button.subscribe.suggested-action:hover,
+button.resume:hover {
+  background-color: #EB0A37;
+}
+
+button.subscribe.large {
+  padding: 10px 22px;
+  font-size: 15px;
+}
+
+button.channel-link {
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.channel-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+button.action-tile {
+  min-height: 64px;
+  border-radius: 14px;
+  background-color: #17171A;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+button.action-tile:hover {
+  background-color: #202024;
+}
+
+button.action-tile.on image {
+  color: #FF5370;
+}
+
+.stats-card {
+  background-color: #17171A;
+  border: 1px solid #25252A;
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.stat-value {
+  font-family: "Space Grotesk", "Adwaita Sans", "Inter", sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  font-feature-settings: "tnum";
+}
+
+.stat-value.estimated {
+  color: #B4B4BC;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: #A0A0A8;
+}
+
+.ratio-like {
+  min-height: 6px;
+  border-radius: 3px;
+  background-color: #F2F2F3;
+}
+
+.ratio-dislike {
+  min-height: 6px;
+  min-width: 6px;
+  border-radius: 3px;
+  background-color: #5C5C66;
+}
+
+.up-next {
+  background: none;
+}
+
+.up-next > row {
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.channel-description {
+  font-size: 14px;
+  color: #D4D4D9;
+}
+
+.warning {
+  color: #F8B04A;
+}

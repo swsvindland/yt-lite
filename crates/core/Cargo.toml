@@ -23,7 +23,7 @@ chrono.workspace = true
 ureq = { version = "3.4", features = ["json"] }
 url = "2.5"
 
-rusqlite = { version = "0.40", features = ["bundled"] }
+rusqlite = { version = "0.40", features = ["bundled", "hooks"] }
 keyring = "4.2"
 directories = "6"
 

@@ -22,9 +22,12 @@ use crate::youtube::channel::About;
 /// many times before the probe decides on its own.
 pub const MAX_ENRICH_ATTEMPTS: i64 = 3;
 
+pub mod sync;
+
 #[derive(Clone)]
 pub struct Db {
     conn: Arc<Mutex<Connection>>,
+    sync: sync::Notifier,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -322,6 +325,59 @@ CREATE TABLE IF NOT EXISTS downloads (
 );
 "#;
 
+/// What other devices get (see `sync`): one record per channel you
+/// subscribe to or left, and per video you played, watched or stopped
+/// partway. `modified`: when it last changed, in ms, here or on the device
+/// it came from; `dirty`: changed here and not yet confirmed sent. A rowid
+/// table, so SQLite's update hook sees it.
+///
+/// The triggers keep it current whatever writes the state (the app, a
+/// YouTube import, History): only real changes count. Applying a record
+/// from another device fires them too, and then puts back that record's
+/// clock (`sync::apply`).
+const SYNC_SCHEMA: &str = r#"
+CREATE TABLE IF NOT EXISTS sync_records (
+    kind     TEXT NOT NULL,
+    key      TEXT NOT NULL,
+    modified INTEGER NOT NULL,
+    dirty    INTEGER NOT NULL,
+    UNIQUE (kind, key)
+);
+CREATE INDEX IF NOT EXISTS sync_dirty ON sync_records(dirty) WHERE dirty = 1;
+
+CREATE TRIGGER IF NOT EXISTS sync_video_changed
+AFTER UPDATE OF watched_at, played_at, resume_secs ON videos
+WHEN old.watched_at IS NOT new.watched_at
+  OR old.played_at IS NOT new.played_at
+  OR old.resume_secs IS NOT new.resume_secs
+BEGIN
+    INSERT INTO sync_records(kind, key, modified, dirty)
+    VALUES ('video', new.id, CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), 1)
+    ON CONFLICT(kind, key) DO UPDATE SET
+        modified = max(excluded.modified, sync_records.modified + 1), dirty = 1;
+END;
+
+CREATE TRIGGER IF NOT EXISTS sync_channel_added
+AFTER INSERT ON channels
+WHEN new.subscribed = 1 OR new.left_at IS NOT NULL
+BEGIN
+    INSERT INTO sync_records(kind, key, modified, dirty)
+    VALUES ('sub', new.id, CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), 1)
+    ON CONFLICT(kind, key) DO UPDATE SET
+        modified = max(excluded.modified, sync_records.modified + 1), dirty = 1;
+END;
+
+CREATE TRIGGER IF NOT EXISTS sync_channel_changed
+AFTER UPDATE OF subscribed, left_at ON channels
+WHEN old.subscribed IS NOT new.subscribed OR old.left_at IS NOT new.left_at
+BEGIN
+    INSERT INTO sync_records(kind, key, modified, dirty)
+    VALUES ('sub', new.id, CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), 1)
+    ON CONFLICT(kind, key) DO UPDATE SET
+        modified = max(excluded.modified, sync_records.modified + 1), dirty = 1;
+END;
+"#;
+
 /// Upgrades databases created by older builds.
 fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     add_column(conn, "feed_items", "position", "INTEGER")?;
@@ -387,17 +443,27 @@ impl Db {
         )?;
         conn.execute_batch(SCHEMA)?;
         migrate(&conn)?;
+        // After `migrate`: the triggers name columns older tables gain there.
+        conn.execute_batch(SYNC_SCHEMA)?;
         // The lists reload and progress is saved often: keep their statements
         // compiled (rusqlite's default of 16 is fewer than this module uses).
         conn.set_prepared_statement_cache_capacity(48);
+        let sync = sync::Notifier::default();
+        sync.watch(&conn)?;
         Ok(Self {
             conn: Arc::new(Mutex::new(conn)),
+            sync,
         })
     }
 
     fn with<R>(&self, f: impl FnOnce(&mut Connection) -> rusqlite::Result<R>) -> Result<R> {
-        let mut conn = self.conn.lock().unwrap();
-        Ok(f(&mut conn)?)
+        let result = {
+            let mut conn = self.conn.lock().unwrap();
+            f(&mut conn)
+        };
+        // Outside the lock: the listener may well call back in.
+        self.sync.notify_if_changed();
+        Ok(result?)
     }
 
     pub fn meta_get(&self, key: &str) -> Result<Option<String>> {

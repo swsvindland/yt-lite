@@ -21,6 +21,7 @@ use yt_lite_core::resolve::{Prefs, StreamResolver, hls};
 use yt_lite_core::youtube::channel::{self, About, ChannelSummary};
 
 mod secret_store;
+mod sync;
 
 uniffi::setup_scaffolding!();
 

@@ -1,14 +1,22 @@
 import AVFoundation
 import SwiftUI
 
+/// One app for iPhone, iPad, Mac and Apple Vision Pro. iPhone: tabs. iPad, Mac and
+/// Vision Pro: a sidebar (`SplitRootView`). Video plays in the system player: full screen
+/// on iPhone and iPad, in a player window on the Mac, and in a watch window on Vision Pro.
 @main
 struct YtLiteApp: App {
     @State private var model = AppModel.shared
 
     init() {
+        #if !os(macOS)
         // Keep audio playing in the background and allow Picture in Picture.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+        #endif
         DownloadManager.shared.setUp()
+        #if os(iOS)
+        WatchBridge.shared.activate()
+        #endif
     }
 
     var body: some Scene {
@@ -18,13 +26,109 @@ struct YtLiteApp: App {
                 .preferredColorScheme(.dark)
                 .tint(.red)
         }
+        #if os(macOS)
+        .defaultSize(width: 1440, height: 900)
+        .commands {
+            SidebarCommands()
+            InspectorCommands()
+        }
+        #endif
+
+        #if os(macOS)
+        // The player: one window, reused for every video.
+        Window("Player", id: PlayerPresenter.windowID) {
+            PlayerWindow()
+                .environment(model)
+                .preferredColorScheme(.dark)
+                .tint(.red)
+        }
+        .defaultSize(width: 1280, height: 720)
+        .windowToolbarStyle(.unifiedCompact)
+
+        Settings {
+            SettingsScreen()
+                .environment(model)
+                .frame(width: 520, height: 640)
+                .preferredColorScheme(.dark)
+                .tint(.red)
+        }
+        #elseif os(visionOS)
+        // The watch page: the system player and the video's details, in its own window.
+        WindowGroup(id: PlayerPresenter.windowID, for: String.self) { _ in
+            PlayerWindow()
+                .environment(model)
+                // Open channel: on the main window's section.
+                .environment(SplitNavigation.shared)
+                .tint(.red)
+        }
+        .defaultSize(width: 760, height: 1040)
+        #endif
     }
 }
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #else
+    @Environment(\.openWindow) private var openWindow
+    #endif
 
+    var body: some View {
+        layout
+            .alert(
+                "Something went wrong",
+                isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(model.errorMessage ?? "")
+            }
+            .overlay {
+                if model.resolving {
+                    ProgressView("Opening…")
+                        .padding(20)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                }
+            }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                model.onScreen = phase != .background
+                switch phase {
+                case .active:
+                    Task { await model.checkSignIn() }
+                    DownloadManager.shared.resume()
+                case .background:
+                    DownloadManager.shared.scheduleBackgroundWork()
+                default:
+                    break
+                }
+            }
+            #if !os(iOS)
+            .onAppear {
+                PlayerPresenter.shared.openWindow = openWindow
+                DownloadManager.shared.scheduleBackgroundWork()
+            }
+            #endif
+    }
+
+    @ViewBuilder private var layout: some View {
+        #if os(iOS)
+        // iPad at full or half width gets the sidebar; iPhone (even a big one in landscape)
+        // and iPad in Slide Over keep the tabs.
+        if sizeClass == .regular && UIDevice.current.userInterfaceIdiom == .pad {
+            SplitRootView()
+        } else {
+            PhoneTabs()
+        }
+        #else
+        SplitRootView()
+        #endif
+    }
+}
+
+/// iPhone: a tab per section, the mini player above the tab bar.
+struct PhoneTabs: View {
     var body: some View {
         TabView {
             FeedScreen(feed: .subscriptions, title: "Subscriptions")
@@ -38,36 +142,9 @@ struct RootView: View {
             YouScreen()
                 .tabItem { Label("You", systemImage: "person.crop.circle") }
         }
-        .alert(
-            "Something went wrong",
-            isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })
-        ) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.errorMessage ?? "")
-        }
         .safeAreaInset(edge: .bottom) {
             MiniPlayer()
                 .padding(.bottom, 52)
-        }
-        .overlay {
-            if model.resolving {
-                ProgressView("Opening…")
-                    .padding(20)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
-            }
-        }
-        .onChange(of: scenePhase, initial: true) { _, phase in
-            model.onScreen = phase != .background
-            switch phase {
-            case .active:
-                Task { await model.checkSignIn() }
-                DownloadManager.shared.resume()
-            case .background:
-                DownloadManager.shared.scheduleBackgroundWork()
-            default:
-                break
-            }
         }
     }
 }

@@ -1,8 +1,15 @@
+#if !os(macOS)
 import BackgroundTasks
+#endif
 import Network
 import Observation
 import os
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+import IOKit.ps
+#endif
 
 /// Downloads for offline playback. The Rust core does the work
 /// (`runDownloads`, blocking); this decides when it runs:
@@ -16,6 +23,11 @@ import UIKit
 ///   that iOS starts while the phone is charging and online, fetch only on
 ///   Wi-Fi (not a hotspot, not Low Data Mode), and stop when the charger or
 ///   Wi-Fi goes away. "Update now" in Settings runs them on Wi-Fi at once.
+///
+/// On the Mac, nothing suspends the app: downloads you ask for just run, and smart
+/// downloads run every few hours (`NSBackgroundActivityScheduler`) while the Mac is on
+/// power and Wi-Fi or Ethernet. Vision Pro works like the iPhone without the iOS 26
+/// continued-processing task.
 @Observable
 @MainActor
 final class DownloadManager {
@@ -65,16 +77,21 @@ final class DownloadManager {
     /// Downloads finished during the continued task, for its overall progress.
     @ObservationIgnored private var continuedDone = 0
     @ObservationIgnored private var lastVideoId: String?
+    #if os(macOS)
+    @ObservationIgnored private var smartScheduler: NSBackgroundActivityScheduler?
+    #endif
 
     private init() {}
 
     /// From the app's init: background tasks must be registered before
     /// launch finishes. Also keeps downloads out of iCloud backups.
     func setUp() {
+        #if !os(macOS)
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.backgroundTask, using: nil) { task in
             guard let task = task as? BGProcessingTask else { return }
             Task { @MainActor in DownloadManager.shared.runInBackground(task) }
         }
+        #endif
         guard let core else { return }
         core.setDownloadListener(listener: Listener())
         var folder = URL(fileURLWithPath: core.downloadsDir(), isDirectory: true)
@@ -154,7 +171,9 @@ final class DownloadManager {
     /// Runs downloads now: as a continued-processing task where iOS has
     /// them, else in the app.
     private func start(smart: Bool) {
+        #if os(iOS)
         if #available(iOS 26, *), submitContinued(smart: smart) { return }
+        #endif
         runInApp(smart: smart)
     }
 
@@ -168,17 +187,27 @@ final class DownloadManager {
         inApp = Task {
             let cancel = CancelToken()
             let watcher = smart ? Conditions.Watcher(needsPower: false) { cancel.cancel() } : nil
+            #if canImport(UIKit)
             // A few more seconds after the app leaves the screen.
             let grace = UIApplication.shared.beginBackgroundTask(withName: "Downloads") { cancel.cancel() }
+            #else
+            // Not App Napped behind other windows.
+            let activity = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Downloading videos")
+            #endif
             _ = try? await longRunning { try core.runDownloads(smart: policy, cancel: cancel) }
             watcher?.stop()
+            #if canImport(UIKit)
             UIApplication.shared.endBackgroundTask(grace)
+            #else
+            ProcessInfo.processInfo.endActivity(activity)
+            #endif
             inApp = nil
             running = continuedSubmitted
             scheduleBackgroundWork()
         }
     }
 
+    #if os(iOS)
     @available(iOS 26, *)
     private func submitContinued(smart: Bool) -> Bool {
         if continuedSubmitted { return true }
@@ -232,6 +261,9 @@ final class DownloadManager {
         }
     }
 
+    #endif
+
+    #if !os(macOS)
     /// The background task: downloads you asked for, and smart downloads if
     /// the phone is on Wi-Fi and charging.
     private func runInBackground(_ task: BGProcessingTask) {
@@ -280,6 +312,43 @@ final class DownloadManager {
             }
         }
     }
+    #else
+    /// The Mac: smart downloads every few hours, while it's on power and Wi-Fi or Ethernet.
+    /// (Downloads you ask for run at once, and keep going while the app is open.)
+    func scheduleBackgroundWork() {
+        guard smartEnabled else {
+            smartScheduler?.invalidate()
+            smartScheduler = nil
+            return
+        }
+        guard smartScheduler == nil else { return }
+        let scheduler = NSBackgroundActivityScheduler(identifier: Self.backgroundTask)
+        scheduler.repeats = true
+        scheduler.interval = 4 * 60 * 60
+        scheduler.tolerance = 60 * 60
+        scheduler.qualityOfService = .utility
+        scheduler.schedule { completion in
+            Task { @MainActor in
+                await DownloadManager.shared.runScheduled()
+                completion(.finished)
+            }
+        }
+        smartScheduler = scheduler
+    }
+
+    private func runScheduled() async {
+        guard let core, smartEnabled, inApp == nil else { return }
+        let now = await Conditions.current()
+        guard now.wifi && now.charging else { return }
+        let policy = smartPolicy
+        let cancel = CancelToken()
+        let watcher = Conditions.Watcher(needsPower: true) { cancel.cancel() }
+        let activity = ProcessInfo.processInfo.beginActivity(options: .background, reason: "Updating smart downloads")
+        _ = try? await longRunning { try core.runDownloads(smart: policy, cancel: cancel) }
+        ProcessInfo.processInfo.endActivity(activity)
+        watcher.stop()
+    }
+    #endif
 
     // MARK: Changes
 
@@ -295,12 +364,15 @@ final class DownloadManager {
                 lastVideoId = now?.videoId
             }
             if !progressOnly { AppModel.shared.watchedVersion += 1 }
+            #if os(iOS)
             if #available(iOS 26, *), let task = continued as? BGContinuedProcessingTask {
                 report(now, to: task)
             }
+            #endif
         }
     }
 
+    #if os(iOS)
     @available(iOS 26, *)
     private func report(_ now: DownloadProgress?, to task: BGContinuedProcessingTask) {
         guard let now else { return }
@@ -314,6 +386,7 @@ final class DownloadManager {
         let more = now.waiting > 1 ? " · \(now.waiting - 1) more" : ""
         task.updateTitle(now.title.isEmpty ? "Downloading videos" : now.title, subtitle: size + more)
     }
+    #endif
 }
 
 /// Hears from the core (on its download thread).
@@ -357,9 +430,15 @@ enum Conditions {
 
     @MainActor
     static func isCharging() -> Bool {
+        #if canImport(UIKit)
         UIDevice.current.isBatteryMonitoringEnabled = true
         // Unknown in the Simulator; iOS only starts the task on power anyway.
         return UIDevice.current.batteryState != .unplugged
+        #else
+        // A desktop Mac (no battery) is always on AC power.
+        guard let source = IOPSGetProvidingPowerSourceType(nil)?.takeUnretainedValue() else { return true }
+        return source as String == kIOPMACPowerKey
+        #endif
     }
 
     /// Calls `lost` once if Wi-Fi (or, with `needsPower`, the charger) goes away.
@@ -367,6 +446,9 @@ enum Conditions {
     final class Watcher {
         private let monitor = NWPathMonitor()
         private var battery: NSObjectProtocol?
+        #if os(macOS)
+        private var powerCheck: Timer?
+        #endif
         private var fired = false
         private let lost: @Sendable () -> Void
 
@@ -377,6 +459,17 @@ enum Conditions {
                 Task { @MainActor in self?.fire() }
             }
             monitor.start(queue: .global(qos: .utility))
+            #if os(macOS)
+            // macOS posts no notification for this without a run-loop source; a check a
+            // minute is plenty.
+            if needsPower {
+                powerCheck = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        if !Conditions.isCharging() { self?.fire() }
+                    }
+                }
+            }
+            #else
             if needsPower {
                 UIDevice.current.isBatteryMonitoringEnabled = true
                 battery = NotificationCenter.default.addObserver(
@@ -387,10 +480,15 @@ enum Conditions {
                     }
                 }
             }
+            #endif
         }
 
         func stop() {
             monitor.cancel()
+            #if os(macOS)
+            powerCheck?.invalidate()
+            powerCheck = nil
+            #endif
             if let battery { NotificationCenter.default.removeObserver(battery) }
             battery = nil
         }

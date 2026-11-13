@@ -1,6 +1,5 @@
 import AVFoundation
 import MediaPlayer
-import UIKit
 
 /// Lock-screen / Control Center / CarPlay Now Playing controls and metadata
 /// for whichever AVPlayer is active (video or audio only).
@@ -9,6 +8,8 @@ final class NowPlaying {
     static let shared = NowPlaying()
 
     private weak var player: AVPlayer?
+    /// What's playing (video or audio only), for the Apple Watch.
+    private(set) var video: Video?
     private var info: [String: Any] = [:]
     private var observations: [NSKeyValueObservation] = []
     private var timeJumped: NSObjectProtocol?
@@ -17,6 +18,7 @@ final class NowPlaying {
     func attach(player: AVPlayer, video: Video) {
         detach()
         self.player = player
+        self.video = video
         installCommands()
         info = [
             MPMediaItemPropertyTitle: video.title,
@@ -51,8 +53,30 @@ final class NowPlaying {
         if let timeJumped { NotificationCenter.default.removeObserver(timeJumped) }
         timeJumped = nil
         player = nil
+        video = nil
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        #if os(macOS)
+        MPNowPlayingInfoCenter.default().playbackState = .stopped
+        #endif
+        #if os(iOS)
+        WatchBridge.shared.nowPlayingChanged()
+        #endif
     }
+
+    /// Position, duration and whether it's playing (`nil` if nothing is).
+    var state: (elapsed: Double, duration: Double, playing: Bool)? {
+        guard let player, video != nil else { return nil }
+        let duration = player.currentItem?.duration.seconds ?? 0
+        return (
+            player.currentTime().seconds,
+            duration.isFinite && duration > 0 ? duration : Double(video?.durationSecs ?? 0),
+            player.rate != 0
+        )
+    }
+
+    // The Apple Watch's buttons (the same as the Lock Screen's).
+    func togglePlay() { _ = run { $0.rate == 0 ? $0.play() : $0.pause() } }
+    func skip(by seconds: Double) { _ = run { $0.skip(by: seconds) } }
 
     func publish() {
         guard let player else { return }
@@ -62,13 +86,20 @@ final class NowPlaying {
             info[MPMediaItemPropertyPlaybackDuration] = duration
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        #if os(macOS)
+        // The Mac shows Now Playing by this, not by the rate.
+        MPNowPlayingInfoCenter.default().playbackState = player.rate != 0 ? .playing : .paused
+        #endif
+        #if os(iOS)
+        WatchBridge.shared.nowPlayingChanged()
+        #endif
     }
 
     private func loadArtwork(for video: Video) async {
-        var image: UIImage?
+        var image: PlatformImage?
         if let url = URL(string: "https://i.ytimg.com/vi/\(video.id)/hqdefault.jpg"),
            let (data, _) = try? await URLSession.shared.data(from: url) {
-            image = UIImage(data: data)
+            image = PlatformImage(data: data)
         }
         // Offline (playing a download): the list's thumbnail is likely cached.
         if image == nil { image = await ThumbnailCache.shared.image(for: video.thumbnailURL) }

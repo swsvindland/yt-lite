@@ -291,10 +291,10 @@ impl LoopbackSignIn {
 
 /// Desktop: keyring's all-in-one API picks the platform store (macOS
 /// Keychain, Windows Credential Manager, Secret Service).
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "visionos", target_os = "android")))]
 type CredentialEntry = keyring::Entry;
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "visionos", target_os = "android")))]
 fn open_entry(service: &str, user: &str) -> keyring::Result<CredentialEntry> {
     keyring::Entry::new(service, user)
 }
@@ -310,12 +310,13 @@ fn open_entry(service: &str, user: &str) -> keyring::Result<CredentialEntry> {
     keyring_core::Entry::new(service, user)
 }
 
-/// iOS: keyring's all-in-one API has no iOS store, so register the
+/// iOS and visionOS: keyring's all-in-one API has no store for them (on
+/// visionOS it would pick Linux's D-Bus Secret Service), so register the
 /// data-protection keychain store with keyring-core once and use it directly.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "visionos"))]
 type CredentialEntry = keyring_core::Entry;
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "visionos"))]
 fn open_entry(service: &str, user: &str) -> keyring::Result<CredentialEntry> {
     static INIT: std::sync::OnceLock<keyring::Result<()>> = std::sync::OnceLock::new();
     let init = INIT.get_or_init(|| {

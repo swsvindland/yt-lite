@@ -1,5 +1,9 @@
 import AuthenticationServices
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Shows Google's consent page in an in-app browser sheet. Google redirects
 /// to a loopback port the Rust core listens on (the same "Desktop app" OAuth
@@ -22,8 +26,12 @@ enum WebAuth {
         static let shared = Presenter()
 
         func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+            #if canImport(UIKit)
             let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             return scenes.flatMap(\.windows).first(where: \.isKeyWindow) ?? ASPresentationAnchor()
+            #else
+            return NSApplication.shared.keyWindow ?? NSApplication.shared.windows.first ?? ASPresentationAnchor()
+            #endif
         }
     }
 }

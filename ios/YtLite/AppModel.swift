@@ -33,6 +33,7 @@ final class AppModel {
     var onScreen = false { didSet { syncLists() } }
     /// Set if the iOS Keychain can't store the sign-in token.
     var credentialProblem: String?
+    private var checkingSignIn = false
 
     var maxHeight: Int = UserDefaults.standard.object(forKey: "maxHeight") as? Int ?? 1080 {
         didSet { UserDefaults.standard.set(maxHeight, forKey: "maxHeight") }
@@ -67,6 +68,10 @@ final class AppModel {
     /// Bumped when you subscribe to or unsubscribe from a channel.
     private(set) var subscriptionsVersion = 0
 
+    /// The list the playing video was started from: Vision Pro's watch window shows what
+    /// comes after it as Up next.
+    private(set) var playedFrom: [Video] = []
+
     init() {
         do {
             let root = try FileManager.default.url(
@@ -81,6 +86,9 @@ final class AppModel {
             core.setHideLowEffort(hide: hideLowEffort)
             self.core = core
             Task { await checkSignIn() }
+            #if DEBUG
+            playFirstForScreenshot()
+            #endif
         } catch {
             errorMessage = "Couldn't start: \(describe(error))"
         }
@@ -89,7 +97,11 @@ final class AppModel {
     /// Also run when the app becomes active: if CarPlay launched it while the
     /// phone was locked, the Keychain couldn't be read then.
     func checkSignIn() async {
-        guard let core, !signingIn else { return }
+        // Launch asks twice at once (init and the window becoming active): the keychain
+        // probe writes and deletes one item, so two at a time trip over each other.
+        guard let core, !signingIn, !checkingSignIn else { return }
+        checkingSignIn = true
+        defer { checkingSignIn = false }
         signedIn = (try? await background { core.isSignedIn() }) ?? false
         credentialProblem = try? await background { core.credentialStoreProblem() }
     }
@@ -218,7 +230,8 @@ final class AppModel {
 
     /// `audioOnly: nil` uses the Settings default. Resumes where the video
     /// was stopped unless `fromStart`.
-    func play(_ video: Video, audioOnly: Bool? = nil, fromStart: Bool = false) {
+    func play(_ video: Video, audioOnly: Bool? = nil, fromStart: Bool = false, from list: [Video]? = nil) {
+        if let list { playedFrom = list }
         let wantAudio = audioOnly ?? self.audioOnly
         Task {
             do {
@@ -300,6 +313,22 @@ final class AppModel {
         }
     }
 }
+
+#if DEBUG
+extension AppModel {
+    /// Screenshots: `-ScreenshotPlayFirst YES` plays the first Explore video at launch
+    /// (add `-audioOnly YES` to listen).
+    fileprivate func playFirstForScreenshot() {
+        guard UserDefaults.standard.bool(forKey: "ScreenshotPlayFirst") else { return }
+        Task {
+            // Give the window a moment to come up (Vision Pro's watch window opens from it).
+            try? await Task.sleep(for: .seconds(2))
+            guard let list = try? await explore(topic: 0), let first = list.first else { return }
+            play(first, from: list)
+        }
+    }
+}
+#endif
 
 /// Runs blocking work off the main actor.
 func background<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {

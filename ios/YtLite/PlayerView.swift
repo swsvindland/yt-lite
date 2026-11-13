@@ -1,3 +1,5 @@
+import AVFoundation
+#if os(iOS)
 import AVKit
 import UIKit
 
@@ -146,6 +148,8 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
         }
     }
 }
+
+#endif
 
 extension AVPlayerItem {
     /// Turns a downloaded file's picture on or off (streams have no tracks

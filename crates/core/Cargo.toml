@@ -41,10 +41,12 @@ open = { version = "5.4", optional = true }
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
-# keyring's all-in-one API doesn't set up a store on iOS or Android; there we
-# use keyring-core directly: the data-protection keychain store on iOS, and a
-# store the Android app registers.
-[target.'cfg(target_os = "ios")'.dependencies]
+# keyring's all-in-one API doesn't set up a store on iOS, visionOS or Android
+# (on visionOS it would pick Linux's D-Bus Secret Service); there we use
+# keyring-core directly: the data-protection keychain store on iOS and
+# visionOS, and a store the Android app registers. The Mac uses keyring's
+# own macOS Keychain store.
+[target.'cfg(any(target_os = "ios", target_os = "visionos"))'.dependencies]
 apple-native-keyring-store = { version = "1", features = ["protected"] }
 keyring-core = "1"
 

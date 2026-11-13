@@ -1,11 +1,14 @@
 #!/usr/bin/env swift
-// Draws the yt-lite app icon (a white play glyph on brand red) and writes it:
+// Draws the yt-lite app icon (a white play glyph on brand red) and writes it in
+// each platform's format:
 //
 //   ios/YtLite/Assets.xcassets/AppIcon.appiconset/AppIcon.png   full-bleed square
+//   ios/YtLite/Assets.xcassets/AppIcon.appiconset/mac-*.png     SwiftUI Mac app, rounded
+//   ios/YtLite/Assets.xcassets/VisionAppIcon.solidimagestack     Vision Pro, two layers
+//   ios/YtLiteWatch/Assets.xcassets/AppIcon.appiconset           Apple Watch, full-bleed
+//   windows/YtLite/Assets/yt-lite.ico                            WinUI app, rounded, 16–256 px
 //
-// The `rounded` shape (a rounded square with margins, as macOS and Windows icons
-// want) is kept for the Mac and Windows apps to use. The Android launcher icon is
-// a vector drawable with the same play path
+// The Android launcher icon is a vector drawable with the same play path
 // (android/app/src/main/res/drawable/ic_launcher_foreground.xml).
 //
 //     swift scripts/make-icons.swift
@@ -79,6 +82,32 @@ func render(size: Int, shape: Shape) -> CGImage {
     return ctx.makeImage()!
 }
 
+/// Vision Pro's back layer: opaque brand red.
+func renderBackground(size: Int) -> CGImage {
+    let ctx = CGContext(
+        data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+    )!
+    ctx.setFillColor(red)
+    ctx.fill(CGRect(x: 0, y: 0, width: size, height: size))
+    return ctx.makeImage()!
+}
+
+/// Vision Pro's front layer: the play glyph on transparency, a little smaller than on the
+/// flat icons (the round mask crops more).
+func renderGlyphOnly(size: Int) -> CGImage {
+    let ctx = CGContext(
+        data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    )!
+    let side = CGFloat(size) * 0.46
+    let box = CGRect(x: (CGFloat(size) - side) / 2, y: (CGFloat(size) - side) / 2, width: side, height: side)
+    ctx.addPath(playPath(in: box))
+    ctx.setFillColor(white)
+    ctx.fillPath()
+    return ctx.makeImage()!
+}
+
 func pngData(_ image: CGImage) -> Data {
     let data = NSMutableData()
     let dest = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)!
@@ -100,12 +129,80 @@ FileManager.default.changeCurrentDirectoryPath(root)
 // iOS: one 1024 px opaque icon; Xcode derives the other sizes.
 let catalog = "ios/YtLite/Assets.xcassets"
 try write(Data(#"{ "info" : { "author" : "xcode", "version" : 1 } }"#.utf8), "\(catalog)/Contents.json")
+// (Its Contents.json, listing the Mac sizes too, is written below.)
+try write(pngData(render(size: 1024, shape: .fullBleed)), "\(catalog)/AppIcon.appiconset/AppIcon.png")
+
+// macOS: Apple's icon grid puts an 824 px rounded square on a 1024 canvas.
+let mac = Shape.rounded(margin: 100.0 / 1024, radius: 185.4 / 824, shadow: true)
+
+// The SwiftUI Mac app (same asset catalog as iOS): every size, drawn on the macOS grid.
 try write(Data("""
 {
   "images" : [
-    { "filename" : "AppIcon.png", "idiom" : "universal", "platform" : "ios", "size" : "1024x1024" }
+    { "filename" : "AppIcon.png", "idiom" : "universal", "platform" : "ios", "size" : "1024x1024" },
+\([16, 32, 128, 256, 512].flatMap { base in [1, 2].map { scale in
+    #"    { "filename" : "mac-\#(base)@\#(scale)x.png", "idiom" : "mac", "scale" : "\#(scale)x", "size" : "\#(base)x\#(base)" }"#
+} }.joined(separator: ",\n"))
   ],
   "info" : { "author" : "xcode", "version" : 1 }
 }
 """.utf8), "\(catalog)/AppIcon.appiconset/Contents.json")
-try write(pngData(render(size: 1024, shape: .fullBleed)), "\(catalog)/AppIcon.appiconset/AppIcon.png")
+for base in [16, 32, 128, 256, 512] {
+    for scale in [1, 2] {
+        try write(pngData(render(size: base * scale, shape: mac)), "\(catalog)/AppIcon.appiconset/mac-\(base)@\(scale)x.png")
+    }
+}
+
+// Apple Vision Pro: a layered icon (the system makes it round and gives it depth). Back:
+// brand red; front: the play glyph alone.
+let vision = "\(catalog)/VisionAppIcon.solidimagestack"
+let info = #""info" : { "author" : "xcode", "version" : 1 }"#
+try write(Data("""
+{
+  \(info),
+  "layers" : [ { "filename" : "Front.solidimagestacklayer" }, { "filename" : "Back.solidimagestacklayer" } ]
+}
+""".utf8), "\(vision)/Contents.json")
+for (layer, image) in [("Front", renderGlyphOnly(size: 1024)), ("Back", renderBackground(size: 1024))] {
+    let dir = "\(vision)/\(layer).solidimagestacklayer"
+    try write(Data("{ \(info) }".utf8), "\(dir)/Contents.json")
+    try write(Data("""
+    {
+      "images" : [ { "filename" : "\(layer).png", "idiom" : "vision", "scale" : "2x" } ],
+      \(info)
+    }
+    """.utf8), "\(dir)/Content.imageset/Contents.json")
+    try write(pngData(image), "\(dir)/Content.imageset/\(layer).png")
+}
+
+// Apple Watch: its own catalog; one 1024 px opaque square (watchOS makes it round).
+let watch = "ios/YtLiteWatch/Assets.xcassets"
+try write(Data(#"{ "info" : { "author" : "xcode", "version" : 1 } }"#.utf8), "\(watch)/Contents.json")
+try write(Data("""
+{
+  "images" : [
+    { "filename" : "AppIcon.png", "idiom" : "universal", "platform" : "watchos", "size" : "1024x1024" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}
+""".utf8), "\(watch)/AppIcon.appiconset/Contents.json")
+try write(pngData(render(size: 1024, shape: .fullBleed)), "\(watch)/AppIcon.appiconset/AppIcon.png")
+
+// Windows: an .ico with PNG-compressed entries (supported since Vista).
+let sizes = [16, 24, 32, 48, 64, 128, 256]
+let windows = Shape.rounded(margin: 1.0 / 32, radius: 0.22, shadow: false)
+let pngs = sizes.map { pngData(render(size: $0, shape: windows)) }
+var ico = Data()
+func le16(_ v: Int) { ico.append(contentsOf: [UInt8(v & 0xff), UInt8(v >> 8 & 0xff)]) }
+func le32(_ v: Int) { le16(v & 0xffff); le16(v >> 16) }
+le16(0); le16(1); le16(sizes.count)
+var offset = 6 + 16 * sizes.count
+for (size, png) in zip(sizes, pngs) {
+    ico.append(UInt8(size == 256 ? 0 : size)); ico.append(UInt8(size == 256 ? 0 : size))
+    ico.append(0); ico.append(0)  // palette, reserved
+    le16(1); le16(32)  // planes, bits per pixel
+    le32(png.count); le32(offset)
+    offset += png.count
+}
+pngs.forEach { ico.append($0) }
+try write(ico, "windows/YtLite/Assets/yt-lite.ico")

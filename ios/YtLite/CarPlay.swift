@@ -1,3 +1,4 @@
+#if os(iOS)
 import CarPlay
 import UIKit
 
@@ -271,3 +272,4 @@ private final class VideoList {
         self.fetch = fetch
     }
 }
+#endif

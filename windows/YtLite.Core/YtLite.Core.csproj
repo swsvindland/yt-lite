@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Everything that isn't WinUI: the UniFFI bindings over crates/ffi, the
+       services around them and the view models. Plain net10.0, so it builds
+       (and the smoke test runs) on macOS and Linux too. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>YtLite</RootNamespace>
+    <!-- The generated bindings use LibraryImport and pointers. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <!-- Generated/yt_lite_ffi.cs comes from uniffi-bindgen-cs (gitignored). -->
+  <Target Name="YtLiteCheckBindings" BeforeTargets="CoreCompile">
+    <Error Condition="!Exists('$(MSBuildThisFileDirectory)Generated\yt_lite_ffi.cs')"
+           Text="Generated/yt_lite_ffi.cs is missing. Run scripts/build-windows.ps1 first (see docs/windows.md)." />
+  </Target>
+</Project>

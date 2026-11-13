@@ -1,0 +1,25 @@
+<UserControl
+    x:Class="YtLite.Controls.ChipBar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:YtLite.ViewModels">
+
+    <ScrollViewer HorizontalScrollBarVisibility="Hidden"
+                  HorizontalScrollMode="Enabled"
+                  VerticalScrollBarVisibility="Disabled"
+                  VerticalScrollMode="Disabled">
+        <ItemsRepeater ItemsSource="{x:Bind Group.Chips, Mode=OneWay}">
+            <ItemsRepeater.Layout>
+                <StackLayout Orientation="Horizontal" Spacing="8" />
+            </ItemsRepeater.Layout>
+            <ItemsRepeater.ItemTemplate>
+                <DataTemplate x:DataType="vm:Chip">
+                    <RadioButton Checked="OnChipChecked"
+                                 Content="{x:Bind Label}"
+                                 IsChecked="{x:Bind IsSelected, Mode=OneWay}"
+                                 Style="{StaticResource ChipRadioButtonStyle}" />
+                </DataTemplate>
+            </ItemsRepeater.ItemTemplate>
+        </ItemsRepeater>
+    </ScrollViewer>
+</UserControl>

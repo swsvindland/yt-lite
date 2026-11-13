@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.1.0</Version>
+    <Company>yt-lite</Company>
+    <Product>yt-lite</Product>
+    <!-- The Rust core (yt_lite_ffi.dll / .dylib), per runtime identifier:
+         native/win-x64, native/win-arm64, native/osx-arm64 (smoke test). -->
+    <YtLiteNativeRoot>$(MSBuildThisFileDirectory)native\</YtLiteNativeRoot>
+  </PropertyGroup>
+</Project>

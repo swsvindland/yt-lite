@@ -1,0 +1,103 @@
+<Page
+    x:Class="YtLite.Views.ChannelPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:YtLite.Controls"
+    xmlns:local="using:YtLite">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ProgressBar VerticalAlignment="Top"
+                     IsIndeterminate="True"
+                     Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
+
+        <!-- The Channel artboard's header, laid out for a wide window. -->
+        <Grid MaxWidth="1100"
+              Padding="28,24,28,16"
+              HorizontalAlignment="Left"
+              ColumnSpacing="18"
+              RowSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <PersonPicture Width="68"
+                           Height="68"
+                           DisplayName="{x:Bind ViewModel.Title, Mode=OneWay}"
+                           ProfilePicture="{x:Bind local:Ui.Avatar(ViewModel.AvatarUrl), Mode=OneWay}" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                <TextBlock FontSize="25"
+                           LineHeight="30"
+                           Style="{StaticResource PageTitleTextStyle}"
+                           Text="{x:Bind ViewModel.Title, Mode=OneWay}" />
+                <TextBlock Style="{StaticResource SubtleTextStyle}" Text="{x:Bind ViewModel.Facts, Mode=OneWay}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal"
+                        Spacing="8">
+                <Button MinWidth="132"
+                        Height="44"
+                        Command="{x:Bind ViewModel.ToggleSubscribeCommand}"
+                        Content="Subscribe"
+                        CornerRadius="22"
+                        FontSize="15"
+                        Style="{StaticResource PrimaryPillButtonStyle}"
+                        Visibility="{x:Bind local:Ui.Hide(ViewModel.IsSubscribed), Mode=OneWay}" />
+                <Button MinWidth="132"
+                        Height="44"
+                        Command="{x:Bind ViewModel.ToggleSubscribeCommand}"
+                        CornerRadius="22"
+                        FontSize="14"
+                        Style="{StaticResource OutlinePillButtonStyle}"
+                        ToolTipService.ToolTip="Unsubscribe (in yt-lite only, never on YouTube)"
+                        Visibility="{x:Bind ViewModel.IsSubscribed, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontSize="14" Glyph="&#xE73E;" />
+                        <TextBlock FontWeight="SemiBold" Text="Subscribed" />
+                    </StackPanel>
+                </Button>
+                <Button AutomationProperties.Name="Open on YouTube"
+                        Command="{x:Bind ViewModel.OpenInBrowserCommand}"
+                        Style="{StaticResource GhostButtonStyle}"
+                        ToolTipService.ToolTip="Open on YouTube">
+                    <FontIcon FontSize="16" Glyph="&#xE8A7;" />
+                </Button>
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Spacing="10">
+                <TextBlock MaxLines="3"
+                           Style="{StaticResource BodyTextStyle}"
+                           Text="{x:Bind ViewModel.Description, Mode=OneWay}"
+                           TextTrimming="CharacterEllipsis"
+                           Visibility="{x:Bind ViewModel.HasDescription, Mode=OneWay}" />
+                <InfoBar IsClosable="False"
+                         IsOpen="{x:Bind ViewModel.LowEffort, Mode=OneWay}"
+                         Message="Under two years old and posting two or more videos a week, which is what mass-produced (often AI-generated) channels look like. yt-lite leaves it out of For you, Explore and video search unless you subscribe."
+                         Severity="Warning"
+                         Title="Looks mass-produced" />
+            </StackPanel>
+        </Grid>
+
+        <controls:ChipBar Grid.Row="1" Margin="28,0,28,16" Group="{x:Bind ViewModel.Filters}" />
+
+        <controls:VideoGrid Grid.Row="2" NearEnd="OnNearEnd" ViewModel="{x:Bind ViewModel}" />
+
+        <ProgressBar Grid.Row="3"
+                     Margin="28,0,28,8"
+                     IsIndeterminate="True"
+                     Visibility="{x:Bind ViewModel.IsLoadingMore, Mode=OneWay}" />
+    </Grid>
+</Page>

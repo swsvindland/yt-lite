@@ -1,0 +1,88 @@
+name: Windows app
+
+on:
+  push:
+    paths:
+      - "windows/**"
+      - "crates/core/**"
+      - "crates/ffi/**"
+      - "scripts/build-windows.ps1"
+      - "Cargo.lock"
+      - ".github/workflows/windows.yml"
+  pull_request:
+    paths:
+      - "windows/**"
+      - "crates/core/**"
+      - "crates/ffi/**"
+      - "scripts/build-windows.ps1"
+      - "Cargo.lock"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+
+jobs:
+  # The real build: Rust core, C# bindings, smoke test (x64), WinUI app.
+  build:
+    name: Build (${{ matrix.platform }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [x64, ARM64]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc,aarch64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-${{ matrix.platform }}
+
+      - name: Cache uniffi-bindgen-cs
+        uses: actions/cache@v4
+        with:
+          path: target/tools/uniffi-bindgen-cs
+          key: uniffi-bindgen-cs-v0.12.0+v0.32.0-${{ runner.os }}
+
+      - name: Build
+        shell: pwsh
+        run: ./scripts/build-windows.ps1 -Platform ${{ matrix.platform }} -SkipFonts
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yt-lite-windows-${{ matrix.platform }}
+          path: windows/publish/
+          if-no-files-found: error
+
+  # What can be checked off Windows: the bindings against the Linux core,
+  # and the app's C# and XAML against the Windows App SDK's types.
+  checks:
+    name: Bindings and XAML checks (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Cache uniffi-bindgen-cs
+        uses: actions/cache@v4
+        with:
+          path: target/tools/uniffi-bindgen-cs
+          key: uniffi-bindgen-cs-v0.12.0+v0.32.0-${{ runner.os }}
+
+      - name: Smoke test
+        run: windows/smoke-test.sh
+
+      - name: WinUI checks
+        run: windows/check-winui.sh

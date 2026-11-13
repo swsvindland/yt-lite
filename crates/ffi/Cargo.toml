@@ -16,7 +16,14 @@ crate-type = ["staticlib", "cdylib", "lib"]
 name = "uniffi-bindgen"
 path = "uniffi-bindgen.rs"
 
+[features]
+# The Windows desktop app (C# bindings via uniffi-bindgen-cs; see
+# docs/windows.md): the core's system-browser sign-in (`loopback-auth`) and
+# the desktop-only exports in src/desktop.rs (log file, credential store).
+desktop = ["yt-lite-core/loopback-auth", "dep:chrono"]
+
 [dependencies]
+chrono = { workspace = true, optional = true }
 yt-lite-core = { workspace = true, default-features = false }
 anyhow.workspace = true
 log.workspace = true

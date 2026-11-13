@@ -1,0 +1,12 @@
+# uniffi-bindgen-cs settings for the C# bindings over crates/ffi
+# (scripts/build-windows.ps1 passes this with --config).
+[bindings.csharp]
+namespace = "YtLite.Interop"
+# YtLite.Core (a separate assembly) wraps them; the app uses their types too.
+access_modifier = "public"
+
+# Keyed by crate. `YtLite` would collide with the app's root namespace.
+# (uniffi-bindgen-cs 0.12's docs show a `name = ...` table per item, but it
+# passes this table straight to uniffi_bindgen 0.32, which reads it this way.)
+[bindings.csharp.rename.yt_lite_ffi]
+YtLite = "YtLiteCore"

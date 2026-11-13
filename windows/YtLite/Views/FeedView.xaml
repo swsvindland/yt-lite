@@ -1,0 +1,68 @@
+<UserControl
+    x:Class="YtLite.Views.FeedView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:YtLite.Controls">
+
+    <!-- Subscriptions and For you: title, filters, the grid. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ProgressBar VerticalAlignment="Top"
+                     IsIndeterminate="True"
+                     Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
+
+        <Grid Padding="28,24,20,16" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock VerticalAlignment="Center"
+                       Style="{StaticResource PageTitleTextStyle}"
+                       Text="{x:Bind ViewModel.Title}" />
+            <controls:ChipBar Grid.Column="1"
+                              HorizontalAlignment="Right"
+                              VerticalAlignment="Center"
+                              Group="{x:Bind ViewModel.Filters}" />
+            <StackPanel Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal"
+                        Spacing="2">
+                <Button AutomationProperties.Name="Channels"
+                        Click="OnChannelsClick"
+                        Style="{StaticResource GhostButtonStyle}"
+                        ToolTipService.ToolTip="Channels you subscribe to"
+                        Visibility="{x:Bind ViewModel.IsSubscriptions}">
+                    <FontIcon FontSize="16" Glyph="&#xE716;" />
+                </Button>
+                <Button AutomationProperties.Name="Refresh"
+                        Command="{x:Bind ViewModel.RefreshCommand}"
+                        Style="{StaticResource GhostButtonStyle}"
+                        ToolTipService.ToolTip="Refresh (F5)">
+                    <Button.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="F5" />
+                    </Button.KeyboardAccelerators>
+                    <FontIcon FontSize="16" Glyph="&#xE72C;" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <controls:VideoGrid Grid.Row="1" ViewModel="{x:Bind ViewModel}">
+            <controls:VideoGrid.EmptyAction>
+                <Button Command="{x:Bind ViewModel.SignInCommand}"
+                        IsEnabled="{x:Bind ViewModel.CanSignIn, Mode=OneWay}"
+                        Style="{StaticResource PrimaryPillButtonStyle}"
+                        Visibility="{x:Bind ViewModel.ShowSignIn, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon FontSize="14" Glyph="&#xE77B;" />
+                        <TextBlock Text="Sign in with Google" />
+                    </StackPanel>
+                </Button>
+            </controls:VideoGrid.EmptyAction>
+        </controls:VideoGrid>
+    </Grid>
+</UserControl>

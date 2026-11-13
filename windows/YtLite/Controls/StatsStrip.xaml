@@ -1,0 +1,51 @@
+<UserControl
+    x:Class="YtLite.Controls.StatsStrip"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Views, likes, estimated dislikes and the like ratio (read-only). -->
+    <Border x:Name="Card" Style="{StaticResource CardBorderStyle}">
+        <StackPanel Spacing="14">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="2">
+                    <TextBlock x:Name="ViewsText" Style="{StaticResource StatNumberTextStyle}" Text="—" />
+                    <TextBlock Style="{StaticResource MetaTextStyle}" Text="views" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock x:Name="LikesText" Style="{StaticResource StatNumberTextStyle}" Text="—" />
+                    <TextBlock Style="{StaticResource MetaTextStyle}" Text="likes" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="2">
+                    <TextBlock x:Name="DislikesText"
+                               Foreground="{StaticResource TextMutedBrush}"
+                               Style="{StaticResource StatNumberTextStyle}"
+                               Text="—" />
+                    <TextBlock Style="{StaticResource MetaTextStyle}" Text="dislikes, est." />
+                </StackPanel>
+            </Grid>
+
+            <StackPanel x:Name="RatioPanel" Spacing="8" Visibility="Collapsed">
+                <Grid x:Name="RatioBar" Height="6" ColumnSpacing="3">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition x:Name="LikedColumn" Width="*" />
+                        <ColumnDefinition x:Name="DislikedColumn" Width="0" />
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{StaticResource TextPrimaryBrush}" CornerRadius="3" />
+                    <Border Grid.Column="1"
+                            MinWidth="6"
+                            Background="{StaticResource DislikeBrush}"
+                            CornerRadius="3" />
+                </Grid>
+                <Grid ColumnSpacing="8">
+                    <TextBlock x:Name="LikedText" Style="{StaticResource MetaTextStyle}" />
+                    <TextBlock x:Name="RatedText" HorizontalAlignment="Right" Style="{StaticResource MetaTextStyle}" />
+                </Grid>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

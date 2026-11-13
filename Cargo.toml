@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/ffi"]
+members = ["crates/core", "crates/ffi", "crates/gtk"]
+# The GTK app needs GTK 4 and libadwaita installed, so it builds only when asked for (-p yt-lite-gtk).
 default-members = ["crates/core"]
 
 [workspace.package]

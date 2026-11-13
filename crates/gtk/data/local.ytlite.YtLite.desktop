@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=yt-lite
+GenericName=YouTube Subscriptions
+Comment=A lightweight, unofficial YouTube subscriptions client
+Exec=yt-lite-gtk
+Icon=local.ytlite.YtLite
+Terminal=false
+Categories=AudioVideo;Video;Player;GTK;
+Keywords=youtube;video;subscriptions;podcast;
+StartupNotify=true
+DBusActivatable=false

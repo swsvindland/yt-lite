@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/local/ytlite/YtLite">
+    <file>style.css</file>
+    <file>icons/scalable/actions/yt-account-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-browser-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-channels-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-check-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-downloads-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-explore-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-eye-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-folder-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-foryou-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-fullscreen-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-headphones-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-history-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-link-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-more-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-play-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-refresh-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-search-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-settings-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-subscriptions-symbolic.svg</file>
+    <file>icons/scalable/actions/yt-trash-symbolic.svg</file>
+    <file>icons/scalable/apps/local.ytlite.YtLite.svg</file>
+  </gresource>
+</gresources>

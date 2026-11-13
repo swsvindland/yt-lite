@@ -98,6 +98,7 @@ struct RootView: View {
                 case .active:
                     Task { await model.checkSignIn() }
                     DownloadManager.shared.resume()
+                    CloudSync.shared.appBecameActive()
                 case .background:
                     DownloadManager.shared.scheduleBackgroundWork()
                 default:

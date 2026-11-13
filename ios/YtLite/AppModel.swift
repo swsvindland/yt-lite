@@ -74,10 +74,7 @@ final class AppModel {
 
     init() {
         do {
-            let root = try FileManager.default.url(
-                for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
-            ).appendingPathComponent("yt-lite", isDirectory: true)
-            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            let root = try Self.dataDirectory()
             let core = try YtLite(
                 rootDir: root.path,
                 clientId: Secrets.googleClientId,
@@ -85,6 +82,7 @@ final class AppModel {
             )
             core.setHideLowEffort(hide: hideLowEffort)
             self.core = core
+            CloudSync.shared.attach(core)
             Task { await checkSignIn() }
             #if DEBUG
             playFirstForScreenshot()
@@ -92,6 +90,16 @@ final class AppModel {
         } catch {
             errorMessage = "Couldn't start: \(describe(error))"
         }
+    }
+
+    /// `Application Support/yt-lite`: the core's config, database and cache (and iCloud
+    /// sync's state, `CloudStore`).
+    nonisolated static func dataDirectory() throws -> URL {
+        let root = try FileManager.default.url(
+            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        ).appendingPathComponent("yt-lite", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        return root
     }
 
     /// Also run when the app becomes active: if CarPlay launched it while the
@@ -219,6 +227,24 @@ final class AppModel {
             subscriptionsVersion += 1
         }
     }
+
+    /// Records from iCloud changed something here (`CloudSync`): lists reload, and channels
+    /// subscribed to on another device get their videos fetched for Subscriptions (once per
+    /// burst: a first sync arrives in many batches).
+    func syncedFromCloud(subscriptions: UInt32, videos: UInt32) {
+        if subscriptions > 0 {
+            subscriptionsVersion += 1
+            syncedSubscriptionsRefresh?.cancel()
+            syncedSubscriptionsRefresh = Task {
+                try? await Task.sleep(for: .seconds(3))
+                guard !Task.isCancelled else { return }
+                try? await refresh(.subscriptions)
+                watchedVersion += 1
+            }
+        }
+        if videos > 0 { watchedVersion += 1 }
+    }
+    @ObservationIgnored private var syncedSubscriptionsRefresh: Task<Void, Never>?
 
     func setWatched(_ video: Video, _ watched: Bool) {
         guard let core else { return }

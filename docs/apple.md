@@ -17,6 +17,8 @@ downloads checked in the iOS 27 simulator 2026-10-25 (downloading, playing a dow
 and as audio, smart downloads from "Update now", turning them off; the overnight background task
 can't run in the Simulator, see [Downloads](#downloads)). CarPlay builds and is wired up but hasn't
 been tried on a CarPlay screen. Mac, iPad, Vision Pro and Watch: 2026-11-13.
+[iCloud sync](#icloud-sync) (iPhone, iPad, Mac, Vision Pro): built 2026-11-13 and run in the
+Simulator without an iCloud account; not yet run against iCloud.
 
 ## Build and run
 
@@ -65,6 +67,8 @@ In Xcode, pick the destination: an iPhone, iPad or simulator; **My Mac**; or an 
 5. Build numbers (`CURRENT_PROJECT_VERSION`) and `MARKETING_VERSION` are project-level settings
    shared by both targets: App Store Connect requires the embedded watch app's to match the
    phone app's. Bump them in the project's build settings, not a target's.
+6. iCloud sync is off in builds until you set `YTLITE_ICLOUD = YES` in `Local.xcconfig`, which
+   needs a paid team and an iCloud container: see [iCloud sync](#icloud-sync).
 
 ## iPhone
 
@@ -221,6 +225,78 @@ app in the background, start the overnight task with:
 e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"local.ytlite.ios.downloads"]
 ```
 
+## iCloud sync
+
+Your subscriptions and History (what you played and watched, and where you stopped each video)
+stay the same on every iPhone, iPad, Mac and Vision Pro signed in to your iCloud account.
+Downloads and settings stay on each device. The Watch has no core and isn't part of it (it asks
+the phone).
+
+- **Who does what:** the Rust core keeps one record per channel and per video and merges them
+  last-write-wins (`crates/core/src/db/sync.rs`, API in `crates/ffi/src/sync.rs`).
+  `ios/YtLite/CloudSync.swift` moves them through CloudKit and never reads them.
+- **CloudKit:** the private database, zone `YtLite`, a `CKSyncEngine`. Each record is a
+  `SyncRecord` CKRecord named by its id (`sub/<channel id>`, `video/<video id>`) with the fields
+  `modified` (Int64) and `payload` (String). Nothing is ever deleted: unsubscribing or clearing
+  History is a state inside the record.
+- **Sending:** the core's `SyncListener` (coalesced, 2 s) → `syncPending(limit: 500)` →
+  `.saveRecord` pending changes. Each batch is built from `syncRecord(id:)` plus iCloud's system
+  fields for that record (kept in `records.plist`), and saved records are passed to
+  `syncMarkSent` as iCloud returned them, which is exactly what was sent. The next 500 go out once
+  those are marked.
+- **Errors:** `serverRecordChanged` → `syncApply` the server's copy; if this device's record wins,
+  the core marks it pending again and it goes out next with the server's system fields.
+  `zoneNotFound`, `userDeletedZone` or the zone deleted in a fetch → save the zone again,
+  `syncReset()`, send everything. `unknownItem` → send it as a new record. Network, rate-limit
+  and account errors: the engine retries them. Anything else is shown in Settings and not
+  retried until the next launch.
+- **Receiving:** every fetched record goes to `syncApply` (deletions are ignored). If anything
+  changed, the lists reload; new subscriptions also refresh Subscriptions, once per burst.
+- **First sync** on a device, or after signing in to or switching iCloud accounts: fetch first,
+  then `syncReset()` (everything here becomes pending, History from before sync included), then
+  send. Older records here can't overwrite newer ones in iCloud: the core settles each conflict
+  either way. Signing out of iCloud keeps everything here and forgets the old account's sync
+  state.
+- **When:** at launch, when the app comes forward (at most once a minute), on **Sync now**, on
+  iCloud's pushes while the app runs, and whenever the engine schedules itself.
+- **State:** `Application Support/yt-lite/icloud/` (`engine-state.json`: the engine's
+  `State.Serialization`; `records.plist`: system fields), plus `iCloudSync`, `iCloudNeedsReset`
+  and `iCloudLastSynced` in UserDefaults. Deleting the folder is safe: the next sync fetches again
+  and conflicts settle themselves.
+- **Settings → iCloud:** on/off (on by default in builds that have it), the iCloud account's
+  status, when it last reached iCloud, **Sync now**, and the last problem. Builds without iCloud
+  show the switch off and disabled.
+
+### Turning it on
+
+CloudKit needs a paid Apple Developer team; a free Apple ID can't use it. Builds leave iCloud
+out unless you ask for it, so builds without a team still work, with sync shown as unavailable.
+
+1. **Make the container** (once per team): at developer.apple.com → Certificates, Identifiers &
+   Profiles → Identifiers → iCloud Containers, add `iCloud.local.ytlite.ios` (or
+   `iCloud.<your YTLITE_BUNDLE_ID>`). Then edit the app's App ID: turn on **iCloud** (CloudKit)
+   with that container, and **Push Notifications**. Xcode's Signing & Capabilities → + iCloud
+   can create the container too, but it also edits the committed project file.
+2. In `ios/Local.xcconfig`, add `YTLITE_ICLOUD = YES`. If the container has another name, also add
+   `YTLITE_ICLOUD_CONTAINER = iCloud.…`.
+3. Build with automatic signing (Xcode, or `xcodebuild -allowProvisioningUpdates`) so the
+   profiles pick up iCloud and push.
+4. **Before a TestFlight or App Store build:** those use CloudKit's *production* environment.
+   Run a development build once so CloudKit creates the `SyncRecord` type, then in the CloudKit
+   Console (icloud.developer.apple.com) deploy the schema to production. Until then, production
+   builds can't save.
+
+`YTLITE_ICLOUD = YES` picks the entitlements files with iCloud (`iCloud.entitlements`,
+`CarPlay-iCloud.entitlements`, or `iCloud-macOS.entitlements` on the Mac), defines the Swift
+condition `ICLOUD_SYNC`, and adds the `remote-notification` background mode to `Info.plist` and
+`Info-visionOS.plist` (preprocessed: `#ifdef YTLITE_ICLOUD_YES`) for iCloud's pushes. Builds
+without it don't call CloudKit at all, which would crash without the entitlement.
+
+**Testing:** sign two simulators (or devices) in to the same iCloud account in their Settings
+apps, run a development build on each, then subscribe, watch and stop partway on one. The other
+picks it up on the next push, or at once with **Sync now** or by coming back to the app. The
+container's records show in the CloudKit Console's development environment.
+
 ## Layout
 
 ```
@@ -345,7 +421,7 @@ YouTube breaks the `visionos` client, the iPhone app breaks until the constants 
 
 ## Open questions
 
-- Should playback state (resume position) sync between devices? Not designed; it
-  would need a shared store (iCloud, or a file in a synced folder).
+- iCloud sync hasn't run against iCloud yet: it needs the container from
+  [Turning it on](#turning-it-on), then two devices on one account.
 - Whether the `visionos` client keeps working is outside our control; there is no
   fallback.

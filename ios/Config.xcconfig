@@ -37,15 +37,39 @@ EXCLUDED_ARCHS[sdk=xrsimulator*] = x86_64
 // Without it, device builds leave the entitlement out and CarPlay shows only the
 // Now Playing controls.
 YTLITE_CARPLAY = NO
-YTLITE_ENTITLEMENTS_YES = CarPlay.entitlements
-YTLITE_ENTITLEMENTS_NO =
-CODE_SIGN_ENTITLEMENTS = $(YTLITE_ENTITLEMENTS_$(YTLITE_CARPLAY))
-CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*] = CarPlay.entitlements
+
+// iCloud sync (CloudKit: docs/apple.md, "iCloud sync") needs a paid developer team with an
+// iCloud container for the app, by default iCloud.$(YTLITE_BUNDLE_ID). Once yours has one,
+// add this to Local.xcconfig (and YTLITE_ICLOUD_CONTAINER = iCloud.… for another name):
+//
+//     YTLITE_ICLOUD = YES
+//
+// Without it (no team, a free Apple ID, or just not set up), builds leave iCloud out and
+// Settings shows sync as unavailable.
+YTLITE_ICLOUD = NO
+YTLITE_ICLOUD_CONTAINER = iCloud.$(YTLITE_BUNDLE_ID)
+YTLITE_SWIFT_CONDITIONS_YES = ICLOUD_SYNC
+YTLITE_SWIFT_CONDITIONS_NO =
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(YTLITE_SWIFT_CONDITIONS_$(YTLITE_ICLOUD))
+// CKSyncEngine also wants the remote-notification background mode (iCloud's pushes):
+// Info.plist and Info-visionOS.plist add it under #ifdef YTLITE_ICLOUD_YES.
+INFOPLIST_PREPROCESS = YES
+INFOPLIST_PREPROCESSOR_DEFINITIONS = YTLITE_ICLOUD_$(YTLITE_ICLOUD)
+
+// The entitlements file for each mix: YTLITE_ENTITLEMENTS_<CarPlay>_<iCloud>.
+YTLITE_ENTITLEMENTS_NO_NO =
+YTLITE_ENTITLEMENTS_YES_NO = CarPlay.entitlements
+YTLITE_ENTITLEMENTS_NO_YES = iCloud.entitlements
+YTLITE_ENTITLEMENTS_YES_YES = CarPlay-iCloud.entitlements
+YTLITE_MAC_ENTITLEMENTS_NO =
+YTLITE_MAC_ENTITLEMENTS_YES = iCloud-macOS.entitlements
+CODE_SIGN_ENTITLEMENTS = $(YTLITE_ENTITLEMENTS_$(YTLITE_CARPLAY)_$(YTLITE_ICLOUD))
+CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*] = $(YTLITE_ENTITLEMENTS_YES_$(YTLITE_ICLOUD))
 // No CarPlay on the Mac or Vision Pro. The Mac's App Sandbox entitlements (network in and
 // out: Google sign-in redirects to a loopback port) come from ENABLE_* build settings.
-CODE_SIGN_ENTITLEMENTS[sdk=macosx*] =
-CODE_SIGN_ENTITLEMENTS[sdk=xros*] =
-CODE_SIGN_ENTITLEMENTS[sdk=xrsimulator*] =
+CODE_SIGN_ENTITLEMENTS[sdk=macosx*] = $(YTLITE_MAC_ENTITLEMENTS_$(YTLITE_ICLOUD))
+CODE_SIGN_ENTITLEMENTS[sdk=xros*] = $(YTLITE_ENTITLEMENTS_NO_$(YTLITE_ICLOUD))
+CODE_SIGN_ENTITLEMENTS[sdk=xrsimulator*] = $(YTLITE_ENTITLEMENTS_NO_$(YTLITE_ICLOUD))
 
 // Last, so it can override the defaults above.
 #include? "Local.xcconfig"

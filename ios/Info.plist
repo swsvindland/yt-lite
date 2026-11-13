@@ -32,6 +32,9 @@
 	<array>
 		<string>audio</string>
 		<string>processing</string>
+#ifdef YTLITE_ICLOUD_YES
+		<string>remote-notification</string>
+#endif
 	</array>
 </dict>
 </plist>

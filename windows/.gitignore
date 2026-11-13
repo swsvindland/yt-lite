@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+*.user
+# Built by scripts/build-windows.ps1 (or smoke-test.sh)
+/native/
+/YtLite.Core/Generated/
+/YtLite/Assets/Fonts/
+/YtLite/Secrets.cs
+/publish/

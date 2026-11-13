@@ -3130,6 +3130,7 @@ name = "yt-lite-ffi"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "chrono",
  "keyring-core",
  "log",
  "uniffi",

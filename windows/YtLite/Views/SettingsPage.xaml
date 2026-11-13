@@ -1,0 +1,172 @@
+<Page
+    x:Class="YtLite.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:YtLite"
+    xmlns:vm="using:YtLite.ViewModels"
+    NavigationCacheMode="Required">
+
+    <Page.Resources>
+        <Style x:Key="SettingsCardStyle" TargetType="Border" BasedOn="{StaticResource CardBorderStyle}">
+            <Setter Property="Padding" Value="20,16" />
+        </Style>
+        <Style x:Key="SettingsHeaderStyle" TargetType="TextBlock" BasedOn="{StaticResource SectionTitleTextStyle}">
+            <Setter Property="Margin" Value="2,12,0,0" />
+        </Style>
+        <Style x:Key="SettingsLabelStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="WrapWholeWords" />
+        </Style>
+    </Page.Resources>
+
+    <ScrollViewer>
+        <StackPanel MaxWidth="780"
+                    Padding="28,24,28,40"
+                    HorizontalAlignment="Left"
+                    Spacing="10">
+            <TextBlock Style="{StaticResource PageTitleTextStyle}" Text="Settings" />
+
+            <!-- Account -->
+            <TextBlock Style="{StaticResource SettingsHeaderStyle}" Text="YouTube account" />
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource SettingsLabelStyle}" Text="{x:Bind ViewModel.AccountText, Mode=OneWay}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button Command="{x:Bind ViewModel.SignInCommand}"
+                                    Content="Sign in with Google"
+                                    Style="{StaticResource PrimaryPillButtonStyle}"
+                                    Visibility="{x:Bind ViewModel.CanSignIn, Mode=OneWay}" />
+                            <Button Command="{x:Bind ViewModel.CancelSignInCommand}"
+                                    Content="Cancel"
+                                    Style="{StaticResource OutlinePillButtonStyle}"
+                                    Visibility="{x:Bind ViewModel.SigningIn, Mode=OneWay}" />
+                            <Button Command="{x:Bind ViewModel.SignOutCommand}"
+                                    Content="Sign out"
+                                    Style="{StaticResource OutlinePillButtonStyle}"
+                                    Visibility="{x:Bind ViewModel.SignedIn, Mode=OneWay}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Style="{StaticResource SubtleTextStyle}">
+                        <Run Text="Read-only access, used to bring in the channels you subscribe to. The sign-in is kept in" />
+                        <Run Text="{x:Bind ViewModel.CredentialStore}" />
+                        <Run Text="." />
+                    </TextBlock>
+                    <InfoBar IsClosable="False"
+                             IsOpen="{x:Bind ViewModel.HasCredentialProblem, Mode=OneWay}"
+                             Message="{x:Bind ViewModel.CredentialProblem, Mode=OneWay}"
+                             Severity="Warning" />
+                    <InfoBar IsClosable="False"
+                             IsOpen="{x:Bind ViewModel.NoGoogleClient}"
+                             Severity="Informational"
+                             Title="No Google OAuth client">
+                        <InfoBar.Content>
+                            <TextBlock Margin="0,0,0,12" Style="{StaticResource SubtleTextStyle}">
+                                <Run Text="Add a Desktop-app OAuth client to [google] in" />
+                                <Run FontWeight="SemiBold" Text="{x:Bind ViewModel.ConfigFile}" />
+                                <Run Text="and restart, or rebuild with scripts/build-windows.ps1 (see docs/windows.md). Subscriptions you add here work without it." />
+                            </TextBlock>
+                        </InfoBar.Content>
+                    </InfoBar>
+                </StackPanel>
+            </Border>
+
+            <!-- Playback -->
+            <TextBlock Style="{StaticResource SettingsHeaderStyle}" Text="Playback" />
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <StackPanel Spacing="14">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource SettingsLabelStyle}" Text="Maximum quality" />
+                        <ComboBox Grid.Column="1"
+                                  MinWidth="140"
+                                  ItemsSource="{x:Bind vm:SettingsViewModel.QualityLabels}"
+                                  SelectedIndex="{x:Bind ViewModel.MaxHeightIndex, Mode=TwoWay}" />
+                    </Grid>
+                    <ToggleSwitch Header="Audio only by default"
+                                  IsOn="{x:Bind ViewModel.Settings.AudioOnly, Mode=TwoWay}"
+                                  OffContent="Play video"
+                                  OnContent="Play just the sound" />
+                    <TextBlock Style="{StaticResource SubtleTextStyle}" Text="Audio only plays just the sound (good for podcasts) and uses far less data. Listen on any video does it once. Playback shows in the Windows media flyout and follows the media keys." />
+                </StackPanel>
+            </Border>
+
+            <!-- Feeds -->
+            <TextBlock Style="{StaticResource SettingsHeaderStyle}" Text="Feeds" />
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <StackPanel Spacing="14">
+                    <ToggleSwitch Header="Hide watched videos" IsOn="{x:Bind ViewModel.Settings.HideWatched, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Hide mass-produced channels" IsOn="{x:Bind ViewModel.Settings.HideLowEffort, Mode=TwoWay}" />
+                    <TextBlock Style="{StaticResource SubtleTextStyle}" Text="For you, Explore and Search leave out channels under two years old that already average two or more uploads a week, which is what AI-generated channels tend to look like. For you also favors older channels with more subscribers. Subscriptions always show everything." />
+                </StackPanel>
+            </Border>
+
+            <!-- Downloads -->
+            <TextBlock Style="{StaticResource SettingsHeaderStyle}" Text="Downloads" />
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <StackPanel Spacing="14">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource SettingsLabelStyle}" Text="Download quality" />
+                        <ComboBox Grid.Column="1"
+                                  MinWidth="140"
+                                  ItemsSource="{x:Bind vm:SettingsViewModel.DownloadQualityLabels}"
+                                  SelectedIndex="{x:Bind ViewModel.DownloadQualityIndex, Mode=TwoWay}" />
+                    </Grid>
+                    <ToggleSwitch Header="Smart downloads" IsOn="{x:Bind ViewModel.Settings.SmartDownloads, Mode=TwoWay}" />
+                    <Grid ColumnSpacing="16" Visibility="{x:Bind ViewModel.Settings.SmartDownloads, Mode=OneWay}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource SettingsLabelStyle}" Text="Space for smart downloads" />
+                        <ComboBox Grid.Column="1"
+                                  MinWidth="140"
+                                  ItemsSource="{x:Bind vm:SettingsViewModel.SmartSizeLabels}"
+                                  SelectedIndex="{x:Bind ViewModel.SmartSizeIndex, Mode=TwoWay}" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource SubtleTextStyle}" Text="Smart downloads keep new uploads from your subscriptions and For you saved while yt-lite runs (every few hours), and free the ones you've watched. Downloads are H.264, up to 1080p." />
+                </StackPanel>
+            </Border>
+
+            <!-- About -->
+            <TextBlock Style="{StaticResource SettingsHeaderStyle}" Text="About" />
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Style="{StaticResource SettingsLabelStyle}">
+                        <Run FontWeight="SemiBold" Text="yt-lite" />
+                        <Run Text="{x:Bind ViewModel.Version}" />
+                        <Run Foreground="{StaticResource TextTertiaryBrush}" Text="· a personal, unofficial YouTube subscriptions client" />
+                    </TextBlock>
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Style="{StaticResource SettingsLabelStyle}" Text="Data folder" />
+                            <TextBlock IsTextSelectionEnabled="True" Style="{StaticResource SubtleTextStyle}" Text="{x:Bind ViewModel.DataFolder}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button Command="{x:Bind ViewModel.OpenDataFolderCommand}" Content="Open folder" Style="{StaticResource OutlinePillButtonStyle}" />
+                            <Button Command="{x:Bind ViewModel.OpenLogCommand}" Content="Open log" Style="{StaticResource OutlinePillButtonStyle}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Style="{StaticResource SubtleTextStyle}" Text="Keyboard: Ctrl+F search · F5 refresh · on the Watch page, Space or K play/pause, J and L ten seconds back and on, ← and → five seconds, F full screen, M mute, N next." />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -1,0 +1,117 @@
+<UserControl
+    x:Class="YtLite.Controls.VideoGrid"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:YtLite.Controls"
+    xmlns:local="using:YtLite"
+    xmlns:vm="using:YtLite.ViewModels">
+
+    <!-- A responsive grid of video cards and, beside it, the selected one's
+         details (the Desktop artboard). Click selects, double-click or Enter
+         plays, right-click for more. -->
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <ItemsView x:Name="Videos"
+                   Padding="28,4,28,32"
+                   IsItemInvokedEnabled="False"
+                   ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}"
+                   SelectionChanged="OnSelectionChanged"
+                   SelectionMode="Single"
+                   SizeChanged="OnVideosSizeChanged">
+            <ItemsView.Layout>
+                <UniformGridLayout x:Name="CardLayout"
+                                   ItemsJustification="Start"
+                                   ItemsStretch="None"
+                                   MinColumnSpacing="18"
+                                   MinItemHeight="227"
+                                   MinItemWidth="240"
+                                   MinRowSpacing="24" />
+            </ItemsView.Layout>
+            <ItemsView.ItemTemplate>
+                <DataTemplate x:DataType="vm:VideoItem">
+                    <ItemContainer AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
+                                   CornerRadius="12"
+                                   ContextRequested="OnCardContextRequested"
+                                   DoubleTapped="OnCardDoubleTapped">
+                        <Grid Opacity="{x:Bind CardOpacity, Mode=OneWay}" RowSpacing="10">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <!-- Thumbnail: an ImageBrush, so it takes the card's size instead of setting it. -->
+                            <Grid Background="{StaticResource CardBrush}" CornerRadius="10">
+                                <Border CornerRadius="10">
+                                    <Border.Background>
+                                        <ImageBrush ImageSource="{x:Bind local:Ui.Image(Thumbnail)}" Stretch="UniformToFill" />
+                                    </Border.Background>
+                                </Border>
+                                <Border Width="26"
+                                        Height="26"
+                                        Margin="8"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Top"
+                                        Background="{StaticResource OverlayBrush}"
+                                        CornerRadius="13"
+                                        ToolTipService.ToolTip="{x:Bind OfflineLabel, Mode=OneWay}"
+                                        Visibility="{x:Bind IsOffline, Mode=OneWay}">
+                                    <FontIcon FontSize="13" Foreground="White" Glyph="{x:Bind OfflineGlyph, Mode=OneWay}" />
+                                </Border>
+                                <Border Margin="0,0,7,9"
+                                        Padding="6,1"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Bottom"
+                                        Background="{StaticResource OverlayBrush}"
+                                        CornerRadius="5"
+                                        Visibility="{x:Bind HasDuration, Mode=OneWay}">
+                                    <TextBlock Style="{StaticResource BadgeTextStyle}" Text="{x:Bind Duration, Mode=OneWay}" />
+                                </Border>
+                                <Border Height="4"
+                                        VerticalAlignment="Bottom"
+                                        Background="{StaticResource ProgressTrackBrush}"
+                                        CornerRadius="0,0,10,10"
+                                        Visibility="{x:Bind HasProgress, Mode=OneWay}">
+                                    <Border HorizontalAlignment="Stretch"
+                                            Background="{StaticResource AccentRedBrush}"
+                                            CornerRadius="0,0,0,10"
+                                            RenderTransformOrigin="0,0.5">
+                                        <Border.RenderTransform>
+                                            <ScaleTransform ScaleX="{x:Bind local:Ui.Fraction(ProgressPercent), Mode=OneWay}" />
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Border>
+                            </Grid>
+
+                            <StackPanel Grid.Row="1" Spacing="3">
+                                <TextBlock Height="38" Style="{StaticResource CardTitleTextStyle}" Text="{x:Bind Title, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource MetaTextStyle}" Text="{x:Bind ChannelName, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource MetaTextStyle}" Text="{x:Bind Meta, Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                    </ItemContainer>
+                </DataTemplate>
+            </ItemsView.ItemTemplate>
+        </ItemsView>
+
+        <controls:EmptyState Action="{x:Bind EmptyAction, Mode=OneWay}"
+                             Glyph="{x:Bind ViewModel.EmptyGlyph, Mode=OneWay}"
+                             Message="{x:Bind ViewModel.EmptyMessage, Mode=OneWay}"
+                             Title="{x:Bind ViewModel.EmptyTitle, Mode=OneWay}"
+                             Visibility="{x:Bind ViewModel.ShowEmpty, Mode=OneWay}" />
+
+        <ProgressRing Width="40"
+                      Height="40"
+                      IsActive="{x:Bind ViewModel.ShowSpinner, Mode=OneWay}" />
+
+        <controls:VideoDetailsPane x:Name="DetailsPane"
+                                   Grid.Column="1"
+                                   Width="340"
+                                   CloseCommand="{x:Bind ViewModel.CloseDetailsCommand, Mode=OneWay}"
+                                   ViewModel="{x:Bind ViewModel.Details, Mode=OneWay}"
+                                   Visibility="Collapsed" />
+    </Grid>
+</UserControl>

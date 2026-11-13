@@ -1,0 +1,169 @@
+<Window
+    x:Class="YtLite.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:YtLite"
+    Title="yt-lite">
+
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Our title bar (ExtendsContentIntoTitleBar): the Desktop artboard's logo. -->
+        <Grid x:Name="AppTitleBar" Height="48" Padding="16,0,0,0" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Width="26"
+                    Height="20"
+                    VerticalAlignment="Center"
+                    Background="{StaticResource AccentRedBrush}"
+                    CornerRadius="6">
+                <FontIcon FontSize="9" Foreground="White" Glyph="&#xE768;" />
+            </Border>
+            <TextBlock Grid.Column="1"
+                       VerticalAlignment="Center"
+                       CharacterSpacing="-10"
+                       FontFamily="{StaticResource HeadingFontFamily}"
+                       FontSize="16"
+                       FontWeight="Bold"
+                       Text="yt-lite" />
+        </Grid>
+
+        <NavigationView x:Name="Nav"
+                        Grid.Row="1"
+                        BackRequested="OnBackRequested"
+                        CompactModeThresholdWidth="720"
+                        ExpandedModeThresholdWidth="1000"
+                        IsBackButtonVisible="Auto"
+                        IsBackEnabled="False"
+                        IsSettingsVisible="True"
+                        IsTitleBarAutoPaddingEnabled="False"
+                        OpenPaneLength="232"
+                        PaneDisplayMode="Auto"
+                        SelectionChanged="OnNavSelectionChanged">
+            <NavigationView.MenuItems>
+                <NavigationViewItem Content="Subscriptions" Tag="subscriptions">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE714;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="For you" Tag="foryou">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE734;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Explore" Tag="explore">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE774;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Search" Tag="search">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE721;" />
+                    </NavigationViewItem.Icon>
+                    <NavigationViewItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="OnSearchAccelerator" />
+                    </NavigationViewItem.KeyboardAccelerators>
+                </NavigationViewItem>
+                <NavigationViewItem Content="History" Tag="history">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE81C;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Downloads" Tag="downloads">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE896;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel>
+                    <InfoBar Closed="OnErrorClosed"
+                             IsOpen="{x:Bind local:Ui.HasText(Core.ErrorMessage), Mode=OneWay}"
+                             Message="{x:Bind Core.ErrorMessage, Mode=OneWay}"
+                             Severity="Error" />
+                    <InfoBar x:Name="Notice" IsClosable="False" Severity="Success" />
+                </StackPanel>
+
+                <Frame x:Name="ContentFrame" Grid.Row="1" Navigated="OnNavigated" />
+
+                <!-- Now playing: what the player has, when you're elsewhere. -->
+                <Grid x:Name="NowPlayingBar"
+                      Grid.Row="2"
+                      Height="64"
+                      Padding="12,0,8,0"
+                      Background="{StaticResource SurfaceBrush}"
+                      BorderBrush="{StaticResource DividerBrush}"
+                      BorderThickness="0,1,0,0"
+                      ColumnSpacing="8"
+                      Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Width="Auto"
+                            Height="52"
+                            Padding="4,0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            AutomationProperties.Name="Show the player"
+                            Command="{x:Bind Watch.ShowWatchCommand}"
+                            Style="{StaticResource GhostButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Border Width="64"
+                                    Height="36"
+                                    Background="{StaticResource CardBrush}"
+                                    CornerRadius="6">
+                                <Border.Background>
+                                    <ImageBrush ImageSource="{x:Bind local:Ui.Image(Watch.Details.Thumbnail), Mode=OneWay}" Stretch="UniformToFill" />
+                                </Border.Background>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center" Spacing="1">
+                                <TextBlock MaxLines="1"
+                                           Style="{StaticResource CardTitleTextStyle}"
+                                           Text="{x:Bind Watch.Details.Title, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource MetaTextStyle}" Text="{x:Bind Watch.Details.ChannelName, Mode=OneWay}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+                    <StackPanel Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="2">
+                        <Button AutomationProperties.Name="Play or pause"
+                                Command="{x:Bind Watch.TogglePlayPauseCommand}"
+                                Style="{StaticResource GhostButtonStyle}"
+                                ToolTipService.ToolTip="Play/pause">
+                            <FontIcon FontSize="16" Glyph="{x:Bind Watch.PlayPauseGlyph, Mode=OneWay}" />
+                        </Button>
+                        <Button AutomationProperties.Name="Next"
+                                Command="{x:Bind Watch.PlayNextCommand}"
+                                Style="{StaticResource GhostButtonStyle}"
+                                ToolTipService.ToolTip="Next"
+                                Visibility="{x:Bind Watch.HasUpNext, Mode=OneWay}">
+                            <FontIcon FontSize="16" Glyph="&#xE893;" />
+                        </Button>
+                        <Button AutomationProperties.Name="Stop"
+                                Command="{x:Bind Watch.CloseCommand}"
+                                Style="{StaticResource GhostButtonStyle}"
+                                ToolTipService.ToolTip="Stop">
+                            <FontIcon FontSize="14" Glyph="&#xE711;" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </NavigationView>
+    </Grid>
+</Window>

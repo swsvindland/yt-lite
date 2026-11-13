@@ -1,0 +1,20 @@
+<Project>
+  <!-- Imported by the executables (the app, the smoke test): copies the Rust
+       core built by scripts/build-windows.ps1 next to the program. -->
+  <PropertyGroup>
+    <YtLiteNativeRid Condition="'$(YtLiteNativeRid)' == '' and '$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</YtLiteNativeRid>
+    <YtLiteNativeRid Condition="'$(YtLiteNativeRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</YtLiteNativeRid>
+    <YtLiteNativeDir>$(YtLiteNativeRoot)$(YtLiteNativeRid)\</YtLiteNativeDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(YtLiteNativeDir)*.dll;$(YtLiteNativeDir)*.pdb;$(YtLiteNativeDir)*.dylib;$(YtLiteNativeDir)*.so"
+          Link="%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Visible="false" />
+  </ItemGroup>
+  <Target Name="YtLiteCheckNative" BeforeTargets="Build">
+    <Error Condition="!Exists('$(YtLiteNativeDir)')"
+           Text="The yt-lite core isn't built for $(YtLiteNativeRid) ($(YtLiteNativeDir) is missing). Run scripts/build-windows.ps1 first (see docs/windows.md)." />
+  </Target>
+</Project>

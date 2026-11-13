@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/desktop", "crates/winplayer", "crates/ffi"]
-default-members = ["crates/desktop", "crates/core"]
+members = ["crates/core", "crates/ffi"]
+default-members = ["crates/core"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,7 +11,6 @@ publish = false
 
 [workspace.dependencies]
 yt-lite-core = { path = "crates/core" }
-yt-lite-winplayer = { path = "crates/winplayer" }
 anyhow = "1"
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
@@ -37,7 +36,3 @@ lto = "thin"
 codegen-units = 1
 strip = true
 panic = "abort"
-
-# GPUI is very slow unoptimized; optimize dependencies even in dev.
-[profile.dev.package."*"]
-opt-level = 2

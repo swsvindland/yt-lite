@@ -1,12 +1,9 @@
 # yt-lite
 
-A small native desktop client for your YouTube subscriptions, built with Rust and
-[GPUI Kit](https://github.com/longbridge/gpui-kit) (GPUI + gpui-component). Stream URLs are
-resolved natively in Rust (~0.2 s) and played by the operating system's own media player
-(AVPlayer on macOS, the WinRT MediaPlayer on Windows), so there is nothing else to install.
-[mpv](https://mpv.io) is available as an alternative backend, and
-[yt-dlp](https://github.com/yt-dlp/yt-dlp), if installed, is a fallback resolver. The app
-never loads YouTube's web player or a web view.
+A small native client for your YouTube subscriptions: one Rust core, and an app on top of it for
+each platform, written in that platform's own UI toolkit. Stream URLs are resolved natively in
+Rust (~0.2 s) and played by the operating system's own media player, so there is nothing else to
+install. The apps never load YouTube's web player or a web view.
 
 > **Unofficial personal project.** yt-lite is not affiliated with, endorsed by, or connected to
 > YouTube or Google. It uses YouTube's public RSS feeds, the YouTube Data API with your own OAuth
@@ -14,106 +11,68 @@ never loads YouTube's web player or a web view.
 > third-party clients may conflict with YouTube's Terms of Service; use it at your own discretion.
 > No credentials, tokens or Google OAuth clients are included in this repository.
 
-- Sidebar with **Subscriptions** (chronological), **For you** (recommendations), **Explore**
-  (popular this week by topic), **Search**, **History** (everything you've played or marked
-  watched, most recent first; remove videos or clear it) and **Settings**. Everything works
-  without signing in; signing in brings over the channels you subscribe to on YouTube.
+## What the core does
+
+`crates/core` (`yt-lite-core`) has no UI. Everything in it is blocking and thread-safe; each app
+runs it off its UI thread.
+
+- **Subscriptions** (chronological), **For you** (recommendations), **Explore** (popular this
+  week by topic), **Search** and **History** (everything you've played or marked watched, most
+  recent first). Everything works without signing in; signing in brings over the channels you
+  subscribe to on YouTube.
 - **Your subscriptions are yt-lite's.** The phone apps subscribe and unsubscribe locally, from
   channel pages and channel search; YouTube's list is merged in when you're signed in, and
   nothing is ever changed on your YouTube account.
 - **Mass-produced channels stay out** of For you, Explore and Search: young channels uploading
   at a pace few people keep up (often AI-generated) are hidden, and For you favors channels that
   are older and have more subscribers. See [Channels](#channels-and-subscriptions-cratescoresrcfeedchannelsrs).
-- Responsive grid: thumbnail, title, channel, duration, age
 - **No Shorts, anywhere.** Filtered centrally for every feed source; the filter fails closed
-- Click a video to play it in a native player window (1080p max by default). It resumes where
-  you stopped (a red bar on the thumbnail shows how far you got; ↺ starts over) and counts as
-  watched once it has played to the end. Progress and watched state are kept locally, for every
-  player backend
-- Native stream resolver (a Rust port of the relevant part of yt-dlp), yt-dlp as fallback
-- Optional SponsorBlock via the mpv script (mpv backend)
-- Low memory: virtualized grid, byte-capped thumbnail cache, idle trimming, and a live RSS readout
-
-Primary target is Windows 11; macOS is supported too (menu bar, ⌘ shortcuts, `.app` bundle).
-There are phone apps on the same Rust core too:
-
-- **iPhone** (SwiftUI, with CarPlay): `scripts/build-ios.sh`, then open `ios/YtLite.xcodeproj`.
-  See [docs/ios.md](docs/ios.md).
-- **Android** (Jetpack Compose, Media3, with Android Auto): `scripts/build-android.sh`, then open
-  `android/` in Android Studio. See [docs/android.md](docs/android.md).
+- Videos resume where you stopped (a red bar on the thumbnail shows how far you got) and count
+  as watched once they've played to the end. Progress and watched state are kept locally
+- Native stream resolver (a Rust port of the relevant part of yt-dlp): no yt-dlp, no JavaScript
+  runtime, no web view
 
 The phone apps also **download videos for offline playback**: any video on request (or just its
 sound), and **smart downloads**, which keep the newest subscription uploads and then For you
 ready to watch, up to a storage budget (5 GB by default), fetched while the phone charges on
 Wi-Fi and replaced once watched. See [Downloads](#downloads-cratescoresrcoffline).
 
+## Apps
+
+| Platform | UI | Status | Docs |
+|---|---|---|---|
+| iPhone | SwiftUI, with CarPlay | working | [docs/ios.md](docs/ios.md) |
+| Mac, iPad, Vision Pro, Apple Watch | SwiftUI | in progress | |
+| Android | Jetpack Compose, Media3, with Android Auto | working | [docs/android.md](docs/android.md) |
+| Linux | GTK4 | in progress | [docs/linux.md](docs/linux.md) |
+| Windows | WinUI 3 | in progress | [docs/windows.md](docs/windows.md) |
+
+The Apple and Android apps call the core through `crates/ffi`, which generates Swift and Kotlin
+bindings with [UniFFI](https://mozilla.github.io/uniffi-rs/). To build the iPhone app, run
+`scripts/build-ios.sh`, then open `ios/YtLite.xcodeproj`. For Android, run
+`scripts/build-android.sh`, then open `android/` in Android Studio.
+
 ---
 
-## Setup (Windows 11)
+## Setup
 
-### 1. Build tools
+### 1. Rust and build tools
 
-1. Install Rust with the MSVC toolchain: <https://rustup.rs> (`rustup default stable-msvc`).
-2. Install **Visual Studio 2022 Build Tools** with the **"Desktop development with C++"**
-   workload. It must include a **Windows 10/11 SDK**: GPUI's release build compiles its
-   HLSL shaders with `fxc.exe` from the SDK, and SQLite is compiled from source.
-
-```powershell
-cargo build --release
-.\target\release\yt-lite.exe
-```
-
-Release builds run without a console window and log to `%LOCALAPPDATA%\yt-lite\data\yt-lite.log`.
-Debug builds (`cargo run`) log to the console.
-
-### 2. Optional: yt-dlp (fallback) and mpv (alternative player)
-
-Nothing is required to play videos. Optionally:
-
-```powershell
-winget install yt-dlp.yt-dlp     # fallback when the native resolver fails
-winget install shinchiro.mpv     # only if you set player.backend = "mpv"
-```
-
-or with scoop:
-
-```powershell
-scoop bucket add extras
-scoop install extras/mpv yt-dlp
-```
-
-The app finds them on `PATH`, in scoop's `shims` folder, and in winget's `Links` folder. If it
-can't, clicking a video shows an error with install instructions; set `player.mpv_path` /
-`player.ytdlp_path` in the config to full paths. yt-dlp is only used when the native resolver
-fails, but keep it installed and up to date (`yt-dlp -U` or `winget upgrade yt-dlp.yt-dlp`):
-YouTube changes often break old versions of either.
-
-## Setup (macOS)
+Install Rust: <https://rustup.rs>. SQLite is compiled from source, so you need a C toolchain:
+the Xcode Command Line Tools on macOS, Visual Studio Build Tools with the **"Desktop development
+with C++"** workload on Windows (`rustup default stable-msvc`), gcc or clang on Linux.
 
 ```sh
-scripts/bundle-macos.sh --install     # builds target/release/yt-lite.app, copies to /Applications
-brew install yt-dlp                   # optional fallback resolver (and mpv, for the mpv backend)
+cargo build
+cargo test
 ```
 
-Any Xcode Command Line Tools install is enough to build. Config lives in
-`~/Library/Application Support/yt-lite/config.toml` (⌘, opens the folder), the refresh token in
-the login Keychain.
+Each app has its own tools (Xcode, Android Studio, ...); see its doc above.
 
-**Keychain prompts:** macOS ties Keychain access to the app's code signature. `cargo run` (via the
-runner in `.cargo/config.toml`) and `scripts/bundle-macos.sh` sign yt-lite with your first
-"Apple Development" certificate (Xcode creates one when you add your Apple ID; override with
-`YT_LITE_SIGN_IDENTITY`). The signature then stays the same across rebuilds, so click
-**Always Allow** once. Without a certificate it falls back to ad-hoc signing and macOS asks after
-every rebuild. The token is read once per run. Logs go to
-`~/Library/Application Support/yt-lite/data/yt-lite.log` when launched from the bundle.
-
-Shortcuts: ⌘K / ⌘F search, ⌘R refresh, ⇧⌘H hide/show watched, ⌘, settings, ⌘W / ⌘Q quit
-(Ctrl on Windows; F5 also refreshes).
-
-### 3. Google Cloud OAuth client (for your subscription list)
+### 2. Google Cloud OAuth client (for your subscription list)
 
 The subscription list comes from the YouTube Data API, which needs your own OAuth client.
-This is free; the app uses roughly 10 quota units per refresh out of 10,000/day.
+This is free; the apps use roughly 10 quota units per refresh out of 10,000/day.
 
 1. Go to <https://console.cloud.google.com/> and create a project (e.g. "yt-lite").
 2. **APIs & Services → Library**: enable **YouTube Data API v3**.
@@ -127,13 +86,17 @@ This is free; the app uses roughly 10 quota units per refresh out of 10,000/day.
      see a "Google hasn't verified this app" warning at sign-in; click *Advanced → Go to
      yt-lite*.
 4. **APIs & Services → Credentials → Create credentials → OAuth client ID**,
-   application type **Desktop app**. Copy the client ID and client secret into the config
-   file (below).
-5. Start yt-lite and click **Sign in with Google**. Your browser opens Google's consent page
-   and redirects back to a temporary `http://127.0.0.1:<port>` listener in the app.
+   application type **Desktop app**. Copy the client ID and client secret into `config.toml`
+   (below).
+5. Build or start an app and sign in with Google. The core listens on a temporary
+   `http://127.0.0.1:<port>` and Google's consent page redirects back to it. The desktop apps
+   open your browser for that; the phone apps show the page in an in-app browser (a Custom Tab
+   on Android).
 
-The refresh token is stored in **Windows Credential Manager** (service `yt-lite`), never in a
-file. Access tokens are kept only in memory. **Sign out** deletes the stored token.
+The refresh token is stored in the system's credential store (the Keychain on Apple platforms,
+Credential Manager on Windows, the Secret Service on Linux, an Android Keystore-encrypted store
+on Android), never in a file. Access tokens are kept only in memory. **Sign out** deletes the
+stored token.
 
 You can skip OAuth entirely and list channel ids in `feed.extra_channels`; see below.
 
@@ -141,68 +104,54 @@ You can skip OAuth entirely and list channel ids in `feed.extra_channels`; see b
 
 ## Configuration
 
-`%APPDATA%\yt-lite\config\config.toml` (created with defaults on first run; the gear button
-opens its folder). Restart the app after editing. A commented template is in `config.example.toml` in the repository.
+The core reads `config.toml` from your per-user config folder. A commented template is
+`config.example.toml` in the repository; an app that finds no file writes it there on first run.
+`scripts/build-ios.sh` and `scripts/build-android.sh` read the Google client from this file on
+the machine you build on and bake it into the app, so create it first (set `YT_LITE_CONFIG` to
+use another location):
+
+```sh
+mkdir -p ~/Library/Application\ Support/yt-lite       # macOS; see the table for other platforms
+cp config.example.toml ~/Library/Application\ Support/yt-lite/config.toml
+```
 
 ```toml
 [google]
 client_id = "1234-abc.apps.googleusercontent.com"
 client_secret = "GOCSPX-..."
 
-[player]
-backend = "system"        # "system" (built-in OS player, nothing to install) or "mpv"
-mpv_path = "mpv"          # full path, or a name found on PATH
-ytdlp_path = "yt-dlp"     # passed to mpv as ytdl_hook-ytdl_path
-max_height = 1080         # yt-dlp format: bestvideo[height<=?1080]+bestaudio
-sponsorblock = false      # load the SponsorBlock mpv script if present
-# sponsorblock_script = 'C:\Tools\mpv\sponsorblock.lua'
-extra_args = []           # appended to the mpv command line, e.g. ["--volume=60"]
-resolver = "native"       # "native" (falls back to yt-dlp if it fails) or "yt-dlp"
-codecs = ["avc1", "vp9", "av01"]   # native resolver preference at equal quality
-
 [feed]
 refresh_interval_minutes = 15   # automatic refresh; values below 15 are raised to 15
 max_age_days = 60               # hide uploads older than this
-max_items = 1000                # rows loaded into the grid
+max_items = 1000                # rows loaded into the list
 rss_concurrency = 8             # parallel RSS requests
 hide_watched = false
 hide_low_effort = true          # leave mass-produced channels out of For you / Explore / Search
 extra_channels = []             # channel ids (UC...) followed via RSS, no sign-in needed
-
-[cache]
-thumb_memory_mb = 50     # hard cap on decoded thumbnails in RAM (minimum 16)
-thumb_disk_mb = 300      # on-disk JPEG cache, pruned least-recently-used on startup
-
-[ui]
-show_memory = true       # RSS readout in the status bar
-dark = true
 ```
 
-Other locations:
+The template also has `[player]`, `[cache]` and `[ui]` sections left over from the earlier
+desktop app (mpv and yt-dlp paths, thumbnail cache sizes, theme). The native apps keep their own
+settings and only read what they need. The phone apps keep everything in their app container
+instead (`Paths::in_dir`), and take only the Google client from this file.
 
-| What | Where |
-|---|---|
-| SQLite cache (videos, durations, Shorts verdicts, watched, resume points, subscriptions, channel stats) | `%LOCALAPPDATA%\yt-lite\data\cache.sqlite3` |
-| Thumbnail disk cache | `%LOCALAPPDATA%\yt-lite\cache\thumbs\` |
+Where things live on a desktop (`directories`' platform folders):
+
+| | `config.toml` | SQLite cache | Thumbnail cache |
+|---|---|---|---|
+| Windows | `%APPDATA%\yt-lite\config\` | `%LOCALAPPDATA%\yt-lite\data\cache.sqlite3` | `%LOCALAPPDATA%\yt-lite\cache\thumbs\` |
+| macOS | `~/Library/Application Support/yt-lite/` | `~/Library/Application Support/yt-lite/cache.sqlite3` | `~/Library/Caches/yt-lite/thumbs/` |
+| Linux | `~/.config/yt-lite/` | `~/.local/share/yt-lite/cache.sqlite3` | `~/.cache/yt-lite/thumbs/` |
+
+The SQLite cache holds videos, durations, Shorts verdicts, watched state, resume points,
+subscriptions and channel stats.
 
 Environment variables:
 
 | Variable | Effect |
 |---|---|
 | `YT_LITE_CONFIG` | Use this config file instead |
-| `YT_LITE_HOME` | Portable mode: config, data, cache, and its own Keychain/Credential Manager entry under this folder |
-| `YT_LITE_SCROLL_TEST=1` | Memory self-test: scroll the whole grid twice and log RSS |
-| `YT_LITE_AUTOPLAY=<id>` | Play this video on startup (testing aid) |
-| `YT_LITE_PAGE=foryou\|explore\|search\|settings` | Start on that page (testing aid) |
-| `YT_LITE_SEARCH=<query>` | Start with this search (testing aid) |
-| `RUST_LOG` | Log filter, e.g. `info,yt_lite=debug` |
-
-### SponsorBlock (mpv backend only)
-
-Download `sponsorblock.lua` from <https://github.com/po5/mpv_sponsorblock> and save it as
-`%APPDATA%\yt-lite\config\mpv-scripts\sponsorblock.lua` (or point `player.sponsorblock_script`
-at it), then set `sponsorblock = true`. Keep it **out of** mpv's own `scripts` folder, or mpv
-will autoload it regardless of this setting.
+| `YT_LITE_HOME` | Portable mode: config, data, cache, and its own credential-store entry under this folder |
 
 ---
 
@@ -239,25 +188,12 @@ A video is shown only after it has a cached **not-a-Short** verdict:
 Videos with no duration yet stay hidden until enrichment fills one in. Without sign-in, the
 probe alone decides. At most 400 probes run per refresh.
 
-### Playback backends
+### Playback
 
-**`system` (default)** plays the HLS stream from the native resolver in the OS's own player:
-
-- **macOS:** AVPlayer in an AVKit window. Native controls, fullscreen, Picture in Picture,
-  AirPlay, hardware decoding. `crates/desktop/src/system_player/macos.rs`.
-- **Windows:** the built-in WinRT `MediaPlayer`, rendered through Windows.UI.Composition into a
-  Win32 window (`crates/winplayer`). Media keys and the Windows media flyout work. Controls:
-  Space/K or click = pause, ←/→ = 5 s, J/L = 10 s, ↑/↓ = volume, M = mute, F or double-click =
-  fullscreen, Esc = leave fullscreen. The title bar shows the time; click the bar at the bottom
-  to seek.
-
-The player window is reused for the next video. Closing it stops playback and releases the
-stream. If native resolution fails and yt-dlp is installed, yt-dlp supplies the URL instead.
-
-**`mpv`** starts an external mpv with direct URLs (or with yt-dlp as its resolver as a
-fallback). It supports the SponsorBlock script; see below.
-
-`YT_LITE_AUTOPLAY=<video id>` plays a video on startup, which is handy for testing playback.
+Every app plays the HLS master playlist the native resolver returns (all qualities, audio
+included) in the platform's own player, so it gets native controls, hardware decoding and system
+integration: AVPlayer on Apple platforms (Picture in Picture, AirPlay, lock-screen controls),
+Media3 on Android. The Linux and Windows apps are in progress.
 
 ### Native stream resolver (`crates/core/src/resolve`)
 
@@ -271,23 +207,19 @@ A port of the part of yt-dlp's YouTube extractor that matters here (yt-dlp is pu
    resolver retries once with it and caches it in SQLite. YouTube flags sessions after a
    while; when the cached one gets `LOGIN_REQUIRED`, the resolver starts a new session the
    same way. If a brand-new session is rejected too, YouTube is blocking the IP address.
-3. Format selection: highest quality tier ≤ `max_height` (from YouTube's `qualityLabel`, so
-   2:1 and vertical videos are handled), then fps, then `codecs` order; audio is the
-   original-language track (auto-dubbed videos list several), non-DRC, best bitrate. Formats
-   with a signature cipher, an `n` parameter, DRM or OTF/live fragments are never used.
-4. The system player gets the HLS master playlist (all qualities, audio included). For the mpv
-   backend, mpv gets the two adaptive URLs directly (`--audio-file`), with `--ytdl=no`. Two
-   details:
-   - googlevideo **throttles open-ended requests** to about real time (measured: 150 KB/s for a
-     4 Mbps stream) but serves bounded range requests at full speed (40 MB/s). mpv is told to
-     fetch in 10 MiB chunks (`--stream-lavf-o-append=request_size=10485760`), as mpv's own
-     ytdl_hook does.
-   - A `Referer: https://www.youtube.com/watch?v=<id>` header lets the SponsorBlock script
-     find the video id.
+3. Format selection: highest quality tier ≤ the requested maximum height (from YouTube's
+   `qualityLabel`, so 2:1 and vertical videos are handled), then fps, then codec preference
+   (`avc1`, `vp9`, `av01` by default); audio is the original-language track (auto-dubbed videos
+   list several), non-DRC, best bitrate. Formats with a signature cipher, an `n` parameter, DRM
+   or OTF/live fragments are never used.
+4. The apps get the HLS master playlist. googlevideo **throttles open-ended requests** to about
+   real time (measured: 150 KB/s for a 4 Mbps stream) but serves bounded range requests at full
+   speed (40 MB/s), which is why playback goes through HLS segments and downloads use bounded
+   ranges.
 5. Live streams use the HLS manifest.
 
-If anything fails (YouTube changed something, age-restricted, made-for-kids), playback falls
-back to mpv + yt-dlp automatically. To debug the native path:
+There is no fallback resolver: if YouTube changes something (or the video is age-restricted or
+made for kids), the app shows the error. To debug the native path:
 
 ```sh
 cargo run -p yt-lite-core --example resolve -- <video id or URL> [max_height]
@@ -375,7 +307,7 @@ started in April 2026 with 105 videos and one with 1,961 videos in two years; th
 Both use InnerTube `search` as the logged-out WEB client (YouTube removed the logged-out
 Trending/Explore pages in 2025; their browse ids now return "invalid argument").
 
-- **Search** (⌘K / ⌘F): videos only, by relevance, first page (~20 results).
+- **Search**: videos only, by relevance, first page (~20 results).
 - **Explore**: topic chips (Popular, Music, Gaming, Tech, …) run "uploaded this week, most
   viewed" searches. Popularity is global, so results skew toward the largest audiences.
 
@@ -384,8 +316,7 @@ Results go through the shared pipeline, so Shorts are filtered the same way as e
 ### Downloads (`crates/core/src/offline`)
 
 Shared by the phone apps; the apps only decide *when* downloads run (see
-[docs/ios.md](docs/ios.md#downloads) and [docs/android.md](docs/android.md#downloads)). The desktop
-app doesn't download yet.
+[docs/ios.md](docs/ios.md#downloads) and [docs/android.md](docs/android.md#downloads)).
 
 - **What's downloaded:** the H.264 video stream (up to the download quality; YouTube offers H.264
   up to 1080p) and the AAC audio stream from the same `visionos` player response the resolver
@@ -428,9 +359,7 @@ cargo run -p yt-lite-core --example download -- <video id or URL> [max_height|au
 
 ### Settings
 
-Settings (sidebar, or ⌘,) edits `config.toml` in place with comments preserved. Quality, hide
-watched, feed age and theme apply immediately; the player backend, Google client, refresh
-interval and thumbnail memory apply after a restart.
+`Config::save` writes settings back into `config.toml` in place, keeping its comments and layout.
 
 ### Feed sources
 
@@ -444,70 +373,25 @@ touching the UI.
 
 ### HTTP without tokio
 
-GPUI has its own executors and isn't tokio-based. Rather than running a tokio runtime on a side
-thread for `reqwest`, yt-lite uses blocking **`ureq`** (rustls) on **smol's blocking thread
-pool** (`smol::unblock`), which hands back an ordinary future that GPUI tasks `.await`. No
-second async runtime, and threads exist only while requests are in flight.
-
----
-
-## Memory
-
-The status bar shows the process RSS (Windows: working set) plus the thumbnail cache size, and
-the log records RSS at startup, after each refresh, and every 5 minutes.
-
-What keeps it low:
-
-- **Virtualized grid** (`uniform_list`): only visible rows are built, and only visible cards
-  request thumbnails.
-- **Thumbnails** are `mqdefault.jpg` (320×180, no letterboxing) decoded once at display size
-  into a byte-capped LRU (`cache.thumb_memory_mb`). Evicted images are also removed from
-  GPUI's GPU sprite atlas (`cx.drop_image`), otherwise the atlas would grow without bound.
-- **Idle trim:** 60 s after the window loses focus, all decoded thumbnails are released. They
-  reload from the disk cache in milliseconds when you come back.
-- SQLite page cache is limited to about 2 MB; refresh runs at most every 15 minutes.
-
-Measured on macOS (Apple Silicon, Retina, 1400×900 window), release build, 23 channels
-→ 345 videos, 121 Shorts hidden, 224 shown:
-
-| State | RSS |
-|---|---|
-| Window open, idle | 75–105 MB |
-| After scrolling all 224 cards, thumbnail LRU full (49 MB) | 229 MB, stable across passes (no leak) |
-| Thumbnail cap 20 MB, same scroll | 177–184 MB |
-| 60 s after backgrounding (idle trim) | 181 MB |
-
-With the `system` backend the player runs inside the yt-lite process, so its memory counts too:
-on macOS, RSS was 212 MB while playing a 1080p video, versus about 89 MB for the feed alone.
-The stream is released when you close the player window. With `backend = "mpv"`, playback
-memory is in mpv's process instead.
-
-On Apple Silicon each cached thumbnail counts about twice: the CPU buffer plus its GPU-atlas
-copy share unified memory. On Windows with a discrete GPU the atlas lives in VRAM, and a
-non-Retina window has much smaller swapchain buffers. **The Windows numbers have not been
-measured yet.** To check against the 150 MB target:
-
-```powershell
-$env:YT_LITE_SCROLL_TEST=1; $env:RUST_LOG="info"; cargo run --release
-```
-
-The output includes `memory [scroll test pass 2]`. If a full cache goes over budget, lower
-`cache.thumb_memory_mb` (24–32 still holds several screens of thumbnails).
+The core is blocking: **`ureq`** (rustls), no async runtime. Each app runs its calls off the UI
+thread the way its platform does (a detached `Task` in Swift, a coroutine dispatcher in Kotlin),
+so no second async runtime is needed and threads exist only while requests are in flight.
 
 ---
 
 ## Development
 
 ```sh
+cargo build         # the core
 cargo test          # Shorts logic, RSS + player-response parsing (saved fixtures), format
-                    # selection, LRU eviction, DB, config, mpv args, …
-cargo run           # debug build (dependencies are optimized even in dev)
+                    # selection, LRU eviction, DB, config, offline downloads, …
+cargo build -p yt-lite-ffi   # the UniFFI bindings crate (the build scripts do this too)
 ```
 
 Workspace layout:
 
 ```
-crates/core/         yt-lite-core: no UI; also builds for iOS (aarch64-apple-ios)
+crates/core/         yt-lite-core: no UI; also builds for iOS and Android
   src/config.rs        config.toml + platform dirs
   src/net.rs           ureq client, Shorts probe, bounded parallel map
   src/auth.rs          OAuth + PKCE (loopback flow behind the `loopback-auth` feature)
@@ -525,34 +409,24 @@ crates/core/         yt-lite-core: no UI; also builds for iOS (aarch64-apple-ios
   examples/foryou.rs   For you's ranking against your own history (holdout)
   examples/channels.rs vets channels (About panel) like the feeds do
   tests/fixtures/      RSS feeds and player responses captured 2026-10-07 (URLs scrubbed)
-crates/desktop/      yt-lite: GPUI app
-  src/main.rs          bootstrap, menus, shortcuts, logging, window
-  src/player.rs        playback planning: backend choice, native resolve / yt-dlp, mpv launch
-  src/system_player/   OS player: AVPlayer (macOS), winplayer (Windows)
-  src/thumbs.rs        decode to display size + in-memory LRU
-  src/mem.rs           RSS readout
-  src/app_state.rs     shared config / services / account state (GPUI globals)
-  src/ui/              app shell + sidebar, feed grid, settings, shared thumbnail store
-crates/winplayer/     Windows MediaPlayer window (pure-Rust bindings; type-checks from any host
-                     with `cargo check -p yt-lite-winplayer --target x86_64-pc-windows-msvc`)
-crates/ffi/          UniFFI bindings (Swift and Kotlin) for the phone apps
+crates/ffi/          UniFFI bindings (Swift and Kotlin) for the Apple and Android apps
 ios/                 SwiftUI iPhone app (see docs/ios.md)
 android/             Jetpack Compose Android app (see docs/android.md)
-scripts/bundle-macos.sh, scripts/build-ios.sh, scripts/build-android.sh
-scripts/make-icons.swift   the app icon for iOS, macOS and Windows (Android's is a vector)
+scripts/build-ios.sh, scripts/build-android.sh
+scripts/make-icons.swift   the iOS app icon (Android's is a vector)
 docs/ios.md, docs/android.md
 ```
 
-### Phase 2 (designed for, not built)
+The Linux (GTK4) and Windows (WinUI 3) apps are in progress; their docs are
+[docs/linux.md](docs/linux.md) and [docs/windows.md](docs/windows.md).
+
+### Planned
 
 - **Real YouTube home feed** (cookie-authenticated InnerTube), as another `FeedSource` next to
   For you.
-- Search pagination (continuations), and channel pages on the desktop (the phone apps have them).
-- **Embedded libmpv** inside the GPUI window.
+- Search pagination (continuations).
 
-- **Search.**
-
-Non-goals: comments, uploading, live chat, notifications, Shorts, multiple accounts, mobile.
+Non-goals: comments, uploading, live chat, notifications, Shorts, multiple accounts.
 
 ## License
 

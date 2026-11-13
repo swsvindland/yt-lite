@@ -41,15 +41,15 @@ Wi-Fi and replaced once watched. See [Downloads](#downloads-cratescoresrcoffline
 
 | Platform | UI | Status | Docs |
 |---|---|---|---|
-| iPhone | SwiftUI, with CarPlay | working | [docs/ios.md](docs/ios.md) |
-| Mac, iPad, Vision Pro, Apple Watch | SwiftUI | in progress | |
+| iPhone | SwiftUI, with CarPlay | working | [docs/apple.md](docs/apple.md) |
+| Mac, iPad, Vision Pro, Apple Watch | SwiftUI (the Watch app is a remote for the phone) | in progress | [docs/apple.md](docs/apple.md) |
 | Android | Jetpack Compose, Media3, with Android Auto | working | [docs/android.md](docs/android.md) |
 | Linux | GTK4 | in progress | [docs/linux.md](docs/linux.md) |
 | Windows | WinUI 3 | in progress | [docs/windows.md](docs/windows.md) |
 
 The Apple and Android apps call the core through `crates/ffi`, which generates Swift and Kotlin
-bindings with [UniFFI](https://mozilla.github.io/uniffi-rs/). To build the iPhone app, run
-`scripts/build-ios.sh`, then open `ios/YtLite.xcodeproj`. For Android, run
+bindings with [UniFFI](https://mozilla.github.io/uniffi-rs/). To build the Apple apps, run
+`scripts/build-apple.sh`, then open `ios/YtLite.xcodeproj`. For Android, run
 `scripts/build-android.sh`, then open `android/` in Android Studio.
 
 ---
@@ -106,7 +106,7 @@ You can skip OAuth entirely and list channel ids in `feed.extra_channels`; see b
 
 The core reads `config.toml` from your per-user config folder. A commented template is
 `config.example.toml` in the repository; an app that finds no file writes it there on first run.
-`scripts/build-ios.sh` and `scripts/build-android.sh` read the Google client from this file on
+`scripts/build-apple.sh` and `scripts/build-android.sh` read the Google client from this file on
 the machine you build on and bake it into the app, so create it first (set `YT_LITE_CONFIG` to
 use another location):
 
@@ -316,7 +316,7 @@ Results go through the shared pipeline, so Shorts are filtered the same way as e
 ### Downloads (`crates/core/src/offline`)
 
 Shared by the phone apps; the apps only decide *when* downloads run (see
-[docs/ios.md](docs/ios.md#downloads) and [docs/android.md](docs/android.md#downloads)).
+[docs/apple.md](docs/apple.md#downloads) and [docs/android.md](docs/android.md#downloads)).
 
 - **What's downloaded:** the H.264 video stream (up to the download quality; YouTube offers H.264
   up to 1080p) and the AAC audio stream from the same `visionos` player response the resolver
@@ -409,16 +409,16 @@ crates/core/         yt-lite-core: no UI; also builds for iOS and Android
   examples/foryou.rs   For you's ranking against your own history (holdout)
   examples/channels.rs vets channels (About panel) like the feeds do
   tests/fixtures/      RSS feeds and player responses captured 2026-10-07 (URLs scrubbed)
-crates/ffi/          UniFFI bindings (Swift and Kotlin) for the Apple and Android apps
-ios/                 SwiftUI iPhone app (see docs/ios.md)
+crates/ffi/          UniFFI bindings: Swift (Apple), Kotlin (Android), C# (Windows); the GTK app
+                     links it as a Rust crate
+crates/gtk/          GTK 4 + libadwaita Linux app (see docs/linux.md)
+ios/                 SwiftUI apps: iPhone, iPad, Mac, Vision Pro, Watch (see docs/apple.md)
 android/             Jetpack Compose Android app (see docs/android.md)
-scripts/build-ios.sh, scripts/build-android.sh
-scripts/make-icons.swift   the iOS app icon (Android's is a vector)
-docs/ios.md, docs/android.md
+windows/             WinUI 3 Windows app (see docs/windows.md)
+scripts/build-apple.sh, scripts/build-android.sh, scripts/build-windows.ps1
+scripts/make-icons.swift   the Apple and Windows app icons (Android's is a vector)
+docs/apple.md, docs/android.md, docs/linux.md, docs/windows.md
 ```
-
-The Linux (GTK4) and Windows (WinUI 3) apps are in progress; their docs are
-[docs/linux.md](docs/linux.md) and [docs/windows.md](docs/windows.md).
 
 ### Planned
 

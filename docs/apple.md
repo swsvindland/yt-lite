@@ -9,7 +9,7 @@ Catalyst) and Apple Vision Pro, on the Rust core through UniFFI. A small Apple W
 | iPhone | tabs (unchanged), CarPlay | shipped on TestFlight; still builds and runs in the simulator |
 | iPad | sidebar (`NavigationSplitView`) at regular width, tabs in Slide Over | builds; sidebar and Explore grid checked in the iPad Pro 13" simulator (iOS 27.2) |
 | Mac | sidebar + grid + details inspector, player window | builds (arm64 + x86_64); run on macOS 27: layout, selection, inspector, player window playing a video |
-| Apple Vision Pro | sidebar, watch window with the system player | builds; run in the visionOS 27.2 simulator: sidebar, Explore, watch window playing a video with Up next. Sign-in needs a core change, see below |
+| Apple Vision Pro | sidebar, watch window with the system player | builds; run in the visionOS 27.2 simulator: sidebar, Explore, watch window playing a video with Up next |
 | Apple Watch | Now Playing remote + recent/downloaded videos | builds; run on a watchOS 27.2 simulator paired with an iPhone 17 simulator: Now Playing shows and follows audio playing on the phone |
 
 History: iPhone app built and running in the simulator 2026-10-08; audio only on HLS 2026-10-09;
@@ -168,13 +168,10 @@ audio, `BGProcessingTask`); there's no continued-processing task on visionOS, so
 ask for finish while the app is open or in that background task. The icon is a two-layer
 `VisionAppIcon.solidimagestack`.
 
-**Sign-in on Vision Pro needs one change in the core**, not made yet: `crates/core/src/auth.rs`
-picks the data-protection keychain store with `cfg(target_os = "ios")`, so on visionOS it falls
-through to keyring's all-in-one API, which there picks Linux's D-Bus Secret Service: it compiles,
-but saving the sign-in fails ("Keychain unavailable" in Settings). Adding
-`target_os = "visionos"` to those `cfg`s fixes it; `crates/core/Cargo.toml` already gives visionOS
-the keychain store's crates. Everything that doesn't need an account (local subscriptions, For
-you, Explore, Search, downloads) works without it.
+The sign-in token goes in the data-protection keychain, as on iOS: `crates/core/src/auth.rs` and
+`crates/core/Cargo.toml` select that store for `target_os = "visionos"` too. (keyring's all-in-one
+API, which the desktop builds use, would pick Linux's D-Bus Secret Service on visionOS: it
+compiles, but can't store anything.)
 
 ## Apple Watch
 

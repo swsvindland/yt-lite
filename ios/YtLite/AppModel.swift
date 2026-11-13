@@ -33,6 +33,7 @@ final class AppModel {
     var onScreen = false { didSet { syncLists() } }
     /// Set if the iOS Keychain can't store the sign-in token.
     var credentialProblem: String?
+    private var checkingSignIn = false
 
     var maxHeight: Int = UserDefaults.standard.object(forKey: "maxHeight") as? Int ?? 1080 {
         didSet { UserDefaults.standard.set(maxHeight, forKey: "maxHeight") }
@@ -96,7 +97,11 @@ final class AppModel {
     /// Also run when the app becomes active: if CarPlay launched it while the
     /// phone was locked, the Keychain couldn't be read then.
     func checkSignIn() async {
-        guard let core, !signingIn else { return }
+        // Launch asks twice at once (init and the window becoming active): the keychain
+        // probe writes and deletes one item, so two at a time trip over each other.
+        guard let core, !signingIn, !checkingSignIn else { return }
+        checkingSignIn = true
+        defer { checkingSignIn = false }
         signedIn = (try? await background { core.isSignedIn() }) ?? false
         credentialProblem = try? await background { core.credentialStoreProblem() }
     }

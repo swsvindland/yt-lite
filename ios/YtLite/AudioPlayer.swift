@@ -1,7 +1,6 @@
 import AVFoundation
 import Observation
 import SwiftUI
-import UIKit
 
 /// Audio-only playback (podcast mode): the HLS audio-only rendition, or a
 /// download with its picture turned off, so no video is decoded. Keeps
@@ -25,11 +24,13 @@ final class AudioPlayer {
     init() {
         // The mini player's clock only runs while someone can see it, not for
         // hours of listening with the screen off.
+        // (A Mac app stays on screen behind other windows: its clock always runs.)
+        guard let foreground = AppLifecycle.willEnterForeground else { return }
         let center = NotificationCenter.default
-        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+        center.addObserver(forName: AppLifecycle.didEnterBackground, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.stopClock() }
         }
-        center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+        center.addObserver(forName: foreground, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, let player = self.player else { return }
                 self.tick(player.currentTime())
@@ -65,7 +66,9 @@ final class AudioPlayer {
             let playing = player.rate != 0
             Task { @MainActor in self?.isPlaying = playing }
         }
+        #if !os(macOS)
         try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
         NowPlaying.shared.attach(player: player, video: video)
         PlaybackProgress.shared.attach(player: player, video: video)
         player.play()
@@ -101,7 +104,7 @@ final class AudioPlayer {
     /// Keeps `elapsed` and `duration` current for the mini player, once a
     /// second (AVPlayer also calls on seeks and play/pause).
     private func startClock() {
-        guard let player, timeObserver == nil, UIApplication.shared.applicationState != .background else { return }
+        guard let player, timeObserver == nil, !AppLifecycle.isInBackground else { return }
         timeObserver = player.addPeriodicTimeObserver(
             forInterval: CMTime(seconds: 1, preferredTimescale: 600), queue: .main
         ) { [weak self] time in

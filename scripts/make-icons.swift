@@ -3,6 +3,9 @@
 // red) and writes it in each platform's format:
 //
 //   ios/YtLite/Assets.xcassets/AppIcon.appiconset/AppIcon.png   full-bleed square
+//   ios/YtLite/Assets.xcassets/AppIcon.appiconset/mac-*.png     SwiftUI Mac app, rounded
+//   ios/YtLite/Assets.xcassets/VisionAppIcon.solidimagestack     Vision Pro, two layers
+//   ios/YtLiteWatch/Assets.xcassets/AppIcon.appiconset           Apple Watch, full-bleed
 //   crates/desktop/resources/macos/AppIcon.icns                  rounded, with margins
 //   crates/desktop/resources/windows/yt-lite.ico                 rounded, 16–256 px
 //
@@ -80,6 +83,32 @@ func render(size: Int, shape: Shape) -> CGImage {
     return ctx.makeImage()!
 }
 
+/// Vision Pro's back layer: opaque brand red.
+func renderBackground(size: Int) -> CGImage {
+    let ctx = CGContext(
+        data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+    )!
+    ctx.setFillColor(red)
+    ctx.fill(CGRect(x: 0, y: 0, width: size, height: size))
+    return ctx.makeImage()!
+}
+
+/// Vision Pro's front layer: the play glyph on transparency, a little smaller than on the
+/// flat icons (the round mask crops more).
+func renderGlyphOnly(size: Int) -> CGImage {
+    let ctx = CGContext(
+        data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    )!
+    let side = CGFloat(size) * 0.46
+    let box = CGRect(x: (CGFloat(size) - side) / 2, y: (CGFloat(size) - side) / 2, width: side, height: side)
+    ctx.addPath(playPath(in: box))
+    ctx.setFillColor(white)
+    ctx.fillPath()
+    return ctx.makeImage()!
+}
+
 func pngData(_ image: CGImage) -> Data {
     let data = NSMutableData()
     let dest = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)!
@@ -101,18 +130,64 @@ FileManager.default.changeCurrentDirectoryPath(root)
 // iOS: one 1024 px opaque icon; Xcode derives the other sizes.
 let catalog = "ios/YtLite/Assets.xcassets"
 try write(Data(#"{ "info" : { "author" : "xcode", "version" : 1 } }"#.utf8), "\(catalog)/Contents.json")
-try write(Data("""
-{
-  "images" : [
-    { "filename" : "AppIcon.png", "idiom" : "universal", "platform" : "ios", "size" : "1024x1024" }
-  ],
-  "info" : { "author" : "xcode", "version" : 1 }
-}
-""".utf8), "\(catalog)/AppIcon.appiconset/Contents.json")
+// (Its Contents.json, listing the Mac sizes too, is written below.)
 try write(pngData(render(size: 1024, shape: .fullBleed)), "\(catalog)/AppIcon.appiconset/AppIcon.png")
 
 // macOS: Apple's icon grid puts an 824 px rounded square on a 1024 canvas.
 let mac = Shape.rounded(margin: 100.0 / 1024, radius: 185.4 / 824, shadow: true)
+
+// The SwiftUI Mac app (same asset catalog as iOS): every size, drawn on the macOS grid.
+try write(Data("""
+{
+  "images" : [
+    { "filename" : "AppIcon.png", "idiom" : "universal", "platform" : "ios", "size" : "1024x1024" },
+\([16, 32, 128, 256, 512].flatMap { base in [1, 2].map { scale in
+    #"    { "filename" : "mac-\#(base)@\#(scale)x.png", "idiom" : "mac", "scale" : "\#(scale)x", "size" : "\#(base)x\#(base)" }"#
+} }.joined(separator: ",\n"))
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}
+""".utf8), "\(catalog)/AppIcon.appiconset/Contents.json")
+for base in [16, 32, 128, 256, 512] {
+    for scale in [1, 2] {
+        try write(pngData(render(size: base * scale, shape: mac)), "\(catalog)/AppIcon.appiconset/mac-\(base)@\(scale)x.png")
+    }
+}
+
+// Apple Vision Pro: a layered icon (the system makes it round and gives it depth). Back:
+// brand red; front: the play glyph alone.
+let vision = "\(catalog)/VisionAppIcon.solidimagestack"
+let info = #""info" : { "author" : "xcode", "version" : 1 }"#
+try write(Data("""
+{
+  \(info),
+  "layers" : [ { "filename" : "Front.solidimagestacklayer" }, { "filename" : "Back.solidimagestacklayer" } ]
+}
+""".utf8), "\(vision)/Contents.json")
+for (layer, image) in [("Front", renderGlyphOnly(size: 1024)), ("Back", renderBackground(size: 1024))] {
+    let dir = "\(vision)/\(layer).solidimagestacklayer"
+    try write(Data("{ \(info) }".utf8), "\(dir)/Contents.json")
+    try write(Data("""
+    {
+      "images" : [ { "filename" : "\(layer).png", "idiom" : "vision", "scale" : "2x" } ],
+      \(info)
+    }
+    """.utf8), "\(dir)/Content.imageset/Contents.json")
+    try write(pngData(image), "\(dir)/Content.imageset/\(layer).png")
+}
+
+// Apple Watch: its own catalog; one 1024 px opaque square (watchOS makes it round).
+let watch = "ios/YtLiteWatch/Assets.xcassets"
+try write(Data(#"{ "info" : { "author" : "xcode", "version" : 1 } }"#.utf8), "\(watch)/Contents.json")
+try write(Data("""
+{
+  "images" : [
+    { "filename" : "AppIcon.png", "idiom" : "universal", "platform" : "watchos", "size" : "1024x1024" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}
+""".utf8), "\(watch)/AppIcon.appiconset/Contents.json")
+try write(pngData(render(size: 1024, shape: .fullBleed)), "\(watch)/AppIcon.appiconset/AppIcon.png")
 let iconset = FileManager.default.temporaryDirectory.appendingPathComponent("AppIcon.iconset")
 try? FileManager.default.removeItem(at: iconset)
 for base in [16, 32, 128, 256, 512] {

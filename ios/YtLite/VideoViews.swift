@@ -1,31 +1,36 @@
 import SwiftUI
 
-/// Adaptive grid of video cards: one column on iPhone, more on iPad.
+/// Adaptive grid of video cards: one column on iPhone, more on iPad and the Mac.
+/// Tap to play; on the Mac, click to select and double-click to play (`SplitNavigation`).
 /// `inHistory`: cards say when they were watched and can be removed.
 /// `channelId`: the grid is that channel's page. `onReachEnd`: the last card
 /// came on screen (load more).
 struct VideoGrid: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openChannel) private var openChannel
+    @Environment(SplitNavigation.self) private var split: SplitNavigation?
     let videos: [Video]
     var inHistory = false
     var channelId: String?
     var onReachEnd: (() -> Void)?
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 16)], spacing: 20) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.minimumWidth), spacing: 16)], spacing: 20) {
             ForEach(videos) { video in
-                VideoCard(video: video, inHistory: inHistory)
-                    .onTapGesture { model.play(video) }
+                VideoCard(
+                    video: video, inHistory: inHistory,
+                    selected: split?.selectsOnClick == true && split?.selected?.id == video.id
+                )
+                    .modifier(PlayOnTap(video: video, list: videos))
                     .onAppear { if video.id == videos.last?.id { onReachEnd?() } }
                     .contextMenu {
                         Button {
-                            model.play(video, audioOnly: false)
+                            model.play(video, audioOnly: false, from: videos)
                         } label: {
                             Label("Watch", systemImage: "play.rectangle")
                         }
                         Button {
-                            model.play(video, audioOnly: true)
+                            model.play(video, audioOnly: true, from: videos)
                         } label: {
                             Label("Listen (audio only)", systemImage: "headphones")
                         }
@@ -52,7 +57,7 @@ struct VideoGrid: View {
                                 Label("Go to \(video.channel)", systemImage: "person.crop.square")
                             }
                         }
-                        ShareLink(item: URL(string: "https://www.youtube.com/watch?v=\(video.id)")!)
+                        ShareLink(item: video.watchURL)
                         if inHistory {
                             Button(role: .destructive) {
                                 model.removeFromHistory(video)
@@ -65,11 +70,41 @@ struct VideoGrid: View {
         }
         .padding(.horizontal)
     }
+
+    /// The design's desktop grid packs cards from 230 pt.
+    private static var minimumWidth: CGFloat {
+        #if os(macOS)
+        230
+        #else
+        300
+        #endif
+    }
+}
+
+/// Tap plays, from this list (Vision Pro's watch window shows what comes after it). On
+/// the Mac a click selects (at once) and a double click plays.
+private struct PlayOnTap: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(SplitNavigation.self) private var split: SplitNavigation?
+    let video: Video
+    let list: [Video]
+
+    func body(content: Content) -> some View {
+        if let split, split.selectsOnClick {
+            content
+                .onTapGesture(count: 2) { model.play(video, from: list) }
+                .simultaneousGesture(TapGesture().onEnded { split.selected = video })
+        } else {
+            content.onTapGesture { model.play(video, from: list) }
+        }
+    }
 }
 
 struct VideoCard: View {
     let video: Video
     var inHistory = false
+    /// The Mac's selection: a ring around the thumbnail.
+    var selected = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -77,6 +112,13 @@ struct VideoCard: View {
                 Thumbnail(url: video.thumbnailURL)
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .overlay {
+                        if selected {
+                            RoundedRectangle(cornerRadius: 15)
+                                .strokeBorder(.primary, lineWidth: 2)
+                                .padding(-5)
+                        }
+                    }
 
                 if let duration = video.durationText {
                     Text(duration)
@@ -122,14 +164,14 @@ struct VideoCard: View {
 /// its image, so a long list doesn't keep hundreds of them in memory.
 struct Thumbnail: View {
     let url: URL?
-    @State private var loaded: UIImage?
+    @State private var loaded: PlatformImage?
 
     var body: some View {
         Rectangle()
             .fill(.quaternary)
             .overlay {
                 if let image = loaded ?? ThumbnailCache.shared.cached(url) {
-                    Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
+                    Image(platformImage: image).resizable().aspectRatio(contentMode: .fill)
                 }
             }
             .clipped()
@@ -145,7 +187,7 @@ final class ThumbnailCache: @unchecked Sendable {
     static let shared = ThumbnailCache()
 
     /// Thread-safe.
-    private let images = NSCache<NSURL, UIImage>()
+    private let images = NSCache<NSURL, PlatformImage>()
     private let session: URLSession
 
     private init() {
@@ -157,19 +199,21 @@ final class ThumbnailCache: @unchecked Sendable {
         // ~10 KB each. Decoded images are the memory cache.
         config.urlCache = URLCache(memoryCapacity: 0, diskCapacity: 100 << 20, directory: directory)
         session = URLSession(configuration: config)
+        #if canImport(UIKit)
         NotificationCenter.default.addObserver(
             forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil
         ) { [images] _ in
             images.removeAllObjects()
         }
+        #endif
     }
 
-    func cached(_ url: URL?) -> UIImage? {
+    func cached(_ url: URL?) -> PlatformImage? {
         url.flatMap { images.object(forKey: $0 as NSURL) }
     }
 
     /// Decoded off the main thread, ready to draw.
-    func image(for url: URL?) async -> UIImage? {
+    func image(for url: URL?) async -> PlatformImage? {
         guard let url else { return nil }
         if let hit = cached(url) { return hit }
         var data = try? await session.data(from: url).0
@@ -178,8 +222,8 @@ final class ThumbnailCache: @unchecked Sendable {
             let offline = URLRequest(url: url, cachePolicy: .returnCacheDataDontLoad)
             data = try? await session.data(for: offline).0
         }
-        guard let data, let image = await UIImage(data: data)?.byPreparingForDisplay() else { return nil }
-        let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? data.count
+        guard let data, let image = await PlatformImage.decoded(data) else { return nil }
+        let cost = image.decodedCost ?? data.count
         images.setObject(image, forKey: url as NSURL, cost: cost)
         return image
     }

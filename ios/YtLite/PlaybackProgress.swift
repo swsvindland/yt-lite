@@ -1,5 +1,5 @@
 import AVFoundation
-import UIKit
+import Foundation
 
 /// Saves where playback got to, so the video resumes there next time; the
 /// core marks it watched once it has played to the end. Follows whichever
@@ -39,8 +39,9 @@ final class PlaybackProgress {
             ) { [weak self] _ in
                 MainActor.assumeIsolated { self?.save(refresh: true) }
             },
+            // The Mac: quitting.
             center.addObserver(
-                forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+                forName: AppLifecycle.didEnterBackground, object: nil, queue: .main
             ) { [weak self] _ in
                 MainActor.assumeIsolated { self?.save(refresh: false) }
             },

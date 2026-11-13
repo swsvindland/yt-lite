@@ -1,0 +1,6 @@
+// Build settings for the YtLiteWatch target: the Apple Watch app, embedded in the iPhone
+// build. It has no Rust core; it talks to the phone app over WatchConnectivity
+// (Shared/WatchLink.swift). Signing (DEVELOPMENT_TEAM) and YTLITE_BUNDLE_ID come from
+// Local.xcconfig, as for the phone app (see Config.xcconfig).
+
+#include? "Local.xcconfig"

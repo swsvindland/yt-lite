@@ -13,14 +13,21 @@ struct FeedScreen: View {
     /// Subscribed to a channel since the last refresh: fetch its uploads
     /// when this tab shows again.
     @State private var needsRefresh = false
+    /// The sidebar layout (iPad, Mac, Vision Pro) has the design's All / Unwatched / In
+    /// progress chips; the phone doesn't.
+    @Environment(SplitNavigation.self) private var split: SplitNavigation?
+    @State private var filter = FeedFilter.all
 
     var body: some View {
         ChannelNavigation {
             ScrollView {
+                if split != nil && !videos.isEmpty {
+                    FeedFilterChips(filter: $filter)
+                }
                 if videos.isEmpty {
                     emptyState
                 } else {
-                    VideoGrid(videos: videos).padding(.top, 8)
+                    VideoGrid(videos: filter.apply(videos)).padding(.top, 8)
                 }
             }
             .navigationTitle(title)
@@ -30,12 +37,24 @@ struct FeedScreen: View {
             }
             .toolbar {
                 if feed == .subscriptions {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .trailingBar) {
                         NavigationLink(value: SubscriptionsRoute()) {
                             Label("Channels", systemImage: "person.2")
                         }
                     }
                 }
+                #if os(macOS)
+                // No pull to refresh on the Mac.
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        Task { await refresh() }
+                    } label: {
+                        Label("Refresh", systemImage: "arrow.clockwise")
+                    }
+                    .keyboardShortcut("r")
+                    .disabled(loading)
+                }
+                #endif
             }
         }
         .task {
@@ -108,6 +127,46 @@ struct FeedScreen: View {
     }
 }
 
+/// Which of a feed's videos the sidebar layout shows.
+enum FeedFilter: String, CaseIterable {
+    case all = "All"
+    case unwatched = "Unwatched"
+    case inProgress = "In progress"
+
+    func apply(_ videos: [Video]) -> [Video] {
+        switch self {
+        case .all: videos
+        case .unwatched: videos.filter { !$0.watched }
+        case .inProgress: videos.filter { !$0.watched && $0.progress != nil }
+        }
+    }
+}
+
+/// The design's filter chips above the grid.
+struct FeedFilterChips: View {
+    @Binding var filter: FeedFilter
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(FeedFilter.allCases, id: \.self) { option in
+                if option == filter {
+                    Button(option.rawValue) {}
+                        .buttonStyle(.borderedProminent)
+                        .foregroundStyle(.background)
+                } else {
+                    Button(option.rawValue) { filter = option }
+                        .buttonStyle(.bordered)
+                }
+            }
+            Spacer()
+        }
+        .buttonBorderShape(.capsule)
+        .tint(.neutralChip)
+        .padding(.horizontal)
+        .padding(.top, 8)
+    }
+}
+
 /// Popular this week, by topic.
 struct ExploreScreen: View {
     @Environment(AppModel.self) private var model
@@ -127,7 +186,7 @@ struct ExploreScreen: View {
                                 Task { await load() }
                             }
                             .buttonStyle(.bordered)
-                            .tint(index == topic ? .red : .secondary)
+                            .tint(index == topic ? .red : .unselectedChip)
                         }
                     }
                     .padding(.horizontal)
@@ -143,6 +202,19 @@ struct ExploreScreen: View {
             }
             .navigationTitle("Explore")
             .refreshable { await load() }
+            #if os(macOS)
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        Task { await load() }
+                    } label: {
+                        Label("Refresh", systemImage: "arrow.clockwise")
+                    }
+                    .keyboardShortcut("r")
+                    .disabled(loading)
+                }
+            }
+            #endif
         }
         .task { if videos.isEmpty { await load() } }
         .onChange(of: model.listsVersion) {
@@ -221,7 +293,7 @@ struct SearchScreen: View {
                 }
             }
             .navigationTitle("Search")
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search YouTube")
+            .searchable(text: $query, placement: .screen, prompt: "Search YouTube")
             .onSubmit(of: .search) { Task { await run() } }
         }
         .onChange(of: scope) {
@@ -278,7 +350,7 @@ struct SettingsScreen: View {
                     }
                     .disabled(model.signingIn)
                 } else {
-                    Text("No Google OAuth client was bundled. Run scripts/build-ios.sh on a Mac whose desktop config has one.")
+                    Text("No Google OAuth client was bundled. Run scripts/build-apple.sh on a Mac whose desktop config has one.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -297,12 +369,20 @@ struct SettingsScreen: View {
                     Text("1440p").tag(1440)
                     Text("4K").tag(2160)
                 }
+                #if !os(macOS)
                 Toggle("Keep playing in background", isOn: $model.backgroundPlayback)
+                #endif
                 Toggle("Audio only", isOn: $model.audioOnly)
             } header: {
                 Text("Playback")
             } footer: {
+                #if os(macOS)
+                Text("Audio only: plays just the sound (great for podcasts), using far less data and battery. Right-click any video to choose per video.")
+                #elseif os(visionOS)
+                Text("Audio only: plays just the sound (great for podcasts). Long-press any video to choose per video.")
+                #else
                 Text("Background: videos keep playing as audio when you lock the phone or switch apps, with controls on the Lock Screen. Audio only: plays just the sound (great for podcasts), using far less data and battery. Long-press any video to choose per video.")
+                #endif
             }
             Section {
                 Toggle("Hide watched videos", isOn: $model.hideWatched)
@@ -332,7 +412,7 @@ struct SettingsScreen: View {
             } header: {
                 Text("Downloads")
             } footer: {
-                Text("Smart downloads keep your newest subscription videos, then For you, ready to watch offline. They download while your iPhone charges on Wi-Fi (usually overnight) and replace videos once you've watched them. With Audio only on, they save just the sound.")
+                Text("Smart downloads keep your newest subscription videos, then For you, ready to watch offline. They download while your \(ThisDevice.name) charges on Wi-Fi (usually overnight) and replace videos once you've watched them. With Audio only on, they save just the sound.")
             }
             Section {
                 LabeledContent("Shorts", value: "Never shown")
@@ -342,6 +422,9 @@ struct SettingsScreen: View {
             }
         }
         .navigationTitle("Settings")
+        #if os(macOS)
+        .formStyle(.grouped)
+        #endif
     }
 }
 
@@ -395,7 +478,7 @@ struct YouScreen: View {
             }
             .navigationTitle("You")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .trailingBar) {
                     NavigationLink {
                         SettingsScreen()
                     } label: {

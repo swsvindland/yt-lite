@@ -24,6 +24,8 @@ extension EnvironmentValues {
 struct ChannelNavigation<Content: View>: View {
     private let content: Content
     @State private var path = NavigationPath()
+    /// The sidebar layout: its inspector and watch window open channels here too.
+    @Environment(SplitNavigation.self) private var split: SplitNavigation?
 
     init(@ViewBuilder content: () -> Content) {
         self.content = content()
@@ -36,6 +38,7 @@ struct ChannelNavigation<Content: View>: View {
                 .navigationDestination(for: SubscriptionsRoute.self) { _ in SubscriptionsListScreen() }
         }
         .environment(\.openChannel, OpenChannel { path.append($0) })
+        .onAppear { split?.openChannel = OpenChannel { path.append($0) } }
     }
 }
 
@@ -74,7 +77,7 @@ struct ChannelScreen: View {
             }
         }
         .navigationTitle(channel?.title ?? route.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .refreshable { await load() }
         .task { if channel == nil { await load() } }
         .onChange(of: model.listsVersion) {

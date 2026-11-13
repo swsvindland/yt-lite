@@ -17,8 +17,8 @@ struct DownloadsScreen: View {
                 EmptyState(
                     icon: "arrow.down.circle",
                     title: "No downloads",
-                    message: "Long-press a video and choose Download to watch it offline. "
-                        + "Smart downloads (in Settings) save new videos for you while your iPhone charges."
+                    message: "\(ThisDevice.menuGesture) a video and choose Download to watch it offline. "
+                        + "Smart downloads (in Settings) save new videos for you while your \(ThisDevice.name) charges."
                 )
                 .listRowBackground(Color.clear)
             }

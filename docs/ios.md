@@ -25,7 +25,7 @@ open ios/YtLite.xcodeproj
 4. With a free Apple ID the install expires after **7 days**; press Run again to renew.
 
 Re-run `scripts/build-ios.sh` after changing Rust code. It also copies the Google OAuth client
-from your desktop `config.toml` into the gitignored `ios/YtLite/Secrets.swift`, so the phone uses
+from your `config.toml` into the gitignored `ios/YtLite/Secrets.swift`, so the phone uses
 the same "Desktop app" client. Sign-in shows Google's page in an in-app browser that redirects to
 a loopback port the Rust core listens on, so there's nothing new to set up in Google Cloud.
 
@@ -45,7 +45,7 @@ a loopback port the Rust core listens on, so there's nothing new to set up in Go
 - **Progress:** videos resume where you stopped them, and count as watched only once they've
   played to the end (within the last 5%, 10 s to 1 min). A red bar on the thumbnail shows how far
   you got. `PlaybackProgress.swift` saves the position on pause, stop and backgrounding, and every
-  30 s; the rules live in `yt-lite-core` (`progress.rs`), shared with the desktop players.
+  30 s; the rules live in `yt-lite-core` (`progress.rs`), shared with the other apps.
 - Playback: `AVPlayerViewController` presented modally with the resolver's HLS stream. You get
   native controls, Picture in Picture and AirPlay, capped with `preferredMaximumResolution`.
 - **Keep playing in background** (Settings, on by default): when you lock the phone or switch
@@ -163,15 +163,13 @@ phone is unlocked.
   it's empty, as iOS OAuth clients require.
 - The Shorts filter, feed pipeline, SQLite cache and watched state are shared unchanged.
 
-The app can't use mpv or yt-dlp on iOS, so the native resolver is required there, not
-optional. If YouTube breaks the `visionos` client, the iPhone app breaks until the constants
-are updated.
+There is no mpv or yt-dlp on iOS, so the native resolver is the only way to get a stream. If
+YouTube breaks the `visionos` client, the iPhone app breaks until the constants are updated.
 
 
 - **FFI:** [UniFFI](https://mozilla.github.io/uniffi-rs/) generates Swift bindings from
   `#[uniffi::export]` annotations. Calls are blocking; Swift wraps them in
-  `Task.detached { }` (or UniFFI async with a small executor). No tokio is needed, just as on
-  desktop.
+  `Task.detached { }` (or UniFFI async with a small executor). No tokio is needed.
 - **Paths:** `Paths::in_dir(<Application Support>)` puts the config, DB and cache in the app
   container. The OAuth client id is entered on a settings screen and stored with
   `@AppStorage`.
@@ -210,7 +208,7 @@ are updated.
 
 ## Open questions
 
-- Should playback state (resume position) sync between phone and desktop? Not designed; it
+- Should playback state (resume position) sync between devices? Not designed; it
   would need a shared store (iCloud, or a file in a synced folder).
-- Whether the `visionos` client keeps working is outside our control. The desktop falls back to
-  yt-dlp; the phone has no fallback.
+- Whether the `visionos` client keeps working is outside our control; there is no
+  fallback.

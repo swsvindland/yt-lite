@@ -21,7 +21,7 @@ cd android && ./gradlew installDebug
 ```
 
 On the phone, enable **Developer options → USB debugging** first. Re-run `scripts/build-android.sh`
-after changing Rust code. Like the iOS script, it copies the Google OAuth client from your desktop
+after changing Rust code. Like the iOS script, it copies the Google OAuth client from your
 `config.toml` (into the gitignored `android/secrets.properties`).
 
 `./gradlew assembleRelease` makes a minified APK (about 12 MB), signed with the debug key since
@@ -130,8 +130,8 @@ minSdk 28. `arm64-v8a` only by default (phones and Apple silicon emulators); set
 
 ## Notes
 
-- The core is the same as iOS and desktop: the `visionos` InnerTube client, the Shorts filter,
+- The core is the same as on iOS: the `visionos` InnerTube client, the Shorts filter,
   the SQLite cache (`files/yt-lite` in the app's private storage).
 - Backups are off (`allowBackup="false"`): the Keystore key can't move to another device, and
   everything else is a cache.
-- Phone, iPhone and desktop each keep their own progress; nothing syncs.
+- Android and iOS each keep their own progress; nothing syncs.

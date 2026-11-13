@@ -1,12 +1,11 @@
 #!/usr/bin/env swift
-// Draws the yt-lite app icon (the sidebar logo: a white play glyph on brand
-// red) and writes it in each platform's format:
+// Draws the yt-lite app icon (a white play glyph on brand red) and writes it:
 //
 //   ios/YtLite/Assets.xcassets/AppIcon.appiconset/AppIcon.png   full-bleed square
-//   crates/desktop/resources/macos/AppIcon.icns                  rounded, with margins
-//   crates/desktop/resources/windows/yt-lite.ico                 rounded, 16–256 px
 //
-// The Android launcher icon is a vector drawable with the same play path
+// The `rounded` shape (a rounded square with margins, as macOS and Windows icons
+// want) is kept for the Mac and Windows apps to use. The Android launcher icon is
+// a vector drawable with the same play path
 // (android/app/src/main/res/drawable/ic_launcher_foreground.xml).
 //
 //     swift scripts/make-icons.swift
@@ -19,7 +18,7 @@ import UniformTypeIdentifiers
 let red = CGColor(srgbRed: 1, green: 0, blue: 0x33 / 255.0, alpha: 1)
 let white = CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
 
-/// Lucide's "play" (24-unit box, as in the desktop sidebar), filled: a
+/// Lucide's "play" (24-unit box), filled: a
 /// triangle with corner radius 2. Vertices are where its edges meet.
 func playPath(in box: CGRect) -> CGPath {
     let s = box.width / 24
@@ -110,42 +109,3 @@ try write(Data("""
 }
 """.utf8), "\(catalog)/AppIcon.appiconset/Contents.json")
 try write(pngData(render(size: 1024, shape: .fullBleed)), "\(catalog)/AppIcon.appiconset/AppIcon.png")
-
-// macOS: Apple's icon grid puts an 824 px rounded square on a 1024 canvas.
-let mac = Shape.rounded(margin: 100.0 / 1024, radius: 185.4 / 824, shadow: true)
-let iconset = FileManager.default.temporaryDirectory.appendingPathComponent("AppIcon.iconset")
-try? FileManager.default.removeItem(at: iconset)
-for base in [16, 32, 128, 256, 512] {
-    for scale in [1, 2] {
-        let name = scale == 1 ? "icon_\(base)x\(base).png" : "icon_\(base)x\(base)@2x.png"
-        try write(pngData(render(size: base * scale, shape: mac)), iconset.appendingPathComponent(name).path)
-    }
-}
-let icns = "crates/desktop/resources/macos/AppIcon.icns"
-try FileManager.default.createDirectory(atPath: "crates/desktop/resources/macos", withIntermediateDirectories: true)
-let iconutil = Process()
-iconutil.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
-iconutil.arguments = ["-c", "icns", iconset.path, "-o", icns]
-try iconutil.run()
-iconutil.waitUntilExit()
-guard iconutil.terminationStatus == 0 else { fatalError("iconutil failed") }
-print("wrote \(icns)")
-
-// Windows: an .ico with PNG-compressed entries (supported since Vista).
-let sizes = [16, 24, 32, 48, 64, 128, 256]
-let windows = Shape.rounded(margin: 1.0 / 32, radius: 0.22, shadow: false)
-let pngs = sizes.map { pngData(render(size: $0, shape: windows)) }
-var ico = Data()
-func le16(_ v: Int) { ico.append(contentsOf: [UInt8(v & 0xff), UInt8(v >> 8 & 0xff)]) }
-func le32(_ v: Int) { le16(v & 0xffff); le16(v >> 16) }
-le16(0); le16(1); le16(sizes.count)
-var offset = 6 + 16 * sizes.count
-for (size, png) in zip(sizes, pngs) {
-    ico.append(UInt8(size == 256 ? 0 : size)); ico.append(UInt8(size == 256 ? 0 : size))
-    ico.append(0); ico.append(0)  // palette, reserved
-    le16(1); le16(32)  // planes, bits per pixel
-    le32(png.count); le32(offset)
-    offset += png.count
-}
-pngs.forEach { ico.append($0) }
-try write(ico, "crates/desktop/resources/windows/yt-lite.ico")

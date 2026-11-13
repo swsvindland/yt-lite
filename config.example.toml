@@ -3,13 +3,15 @@
 # The app reads this from your per-user config folder, creating it on first run:
 #   Windows: %APPDATA%\yt-lite\config\config.toml
 #   macOS:   ~/Library/Application Support/yt-lite/config.toml
-# (Cmd/Ctrl+, opens that folder.) The template is config.example.toml in the yt-lite repo.
+#   Linux:   ~/.config/yt-lite/config.toml
+# The template is config.example.toml in the yt-lite repo.
 
 [google]
 # OAuth client (type "Desktop app") from https://console.cloud.google.com/apis/credentials
 client_id = ""
 client_secret = ""
 
+# Left over from the earlier desktop app (mpv, yt-dlp); nothing reads these now.
 [player]
 backend = "system"        # "system" (built-in OS player, nothing to install) or "mpv"
 mpv_path = "mpv"          # full path, or a name found on PATH

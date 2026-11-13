@@ -255,7 +255,11 @@ impl Watch {
         let narrow = adw::Breakpoint::new(
             adw::BreakpointCondition::parse("max-width: 860sp").expect("a valid condition"),
         );
-        narrow.add_setter(&layout, "orientation", Some(&gtk::Orientation::Vertical.to_value()));
+        narrow.add_setter(
+            &layout,
+            "orientation",
+            Some(&gtk::Orientation::Vertical.to_value()),
+        );
         narrow.add_setter(&layout, "margin-start", Some(&16.to_value()));
         narrow.add_setter(&layout, "margin-end", Some(&16.to_value()));
         narrow.add_setter(&side, "width-request", Some(&(-1).to_value()));
@@ -366,7 +370,9 @@ impl Watch {
 
         let w = this.weak.clone();
         ctx.listen(move |change| {
-            let Some(this) = w.upgrade() else { return false };
+            let Some(this) = w.upgrade() else {
+                return false;
+            };
             if matches!(change, Change::Videos | Change::Downloads) {
                 this.reload_video();
             }
@@ -392,14 +398,12 @@ impl Watch {
             let w = w.clone();
             controller.add_shortcut(gtk::Shortcut::new(
                 gtk::ShortcutTrigger::parse_string(keys),
-                Some(gtk::CallbackAction::new(move |_, _| {
-                    match w.upgrade() {
-                        Some(this) if this.media.borrow().is_some() => {
-                            f(&this);
-                            glib::Propagation::Stop
-                        }
-                        _ => glib::Propagation::Proceed,
+                Some(gtk::CallbackAction::new(move |_, _| match w.upgrade() {
+                    Some(this) if this.media.borrow().is_some() => {
+                        f(&this);
+                        glib::Propagation::Stop
                     }
+                    _ => glib::Propagation::Proceed,
                 })),
             ));
         };
@@ -443,7 +447,9 @@ impl Watch {
         self.resume.set_child(Some(&resume_content));
         self.start_over.set_visible(resume_at.is_some());
 
-        self.watched_tile.1.set_label(if v.watched { "Watched" } else { "Mark watched" });
+        self.watched_tile
+            .1
+            .set_label(if v.watched { "Watched" } else { "Mark watched" });
         if v.watched {
             self.watched_tile.0.add_css_class("on");
         } else {
@@ -457,7 +463,9 @@ impl Watch {
         });
         if matches!(v.offline, Offline::Saved | Offline::Smart) {
             self.download_tile.0.add_css_class("on");
-            self.download_tile.0.set_tooltip_text(Some("Remove the download"));
+            self.download_tile
+                .0
+                .set_tooltip_text(Some("Remove the download"));
         } else {
             self.download_tile.0.remove_css_class("on");
             self.download_tile.0.set_tooltip_text(None);
@@ -479,7 +487,9 @@ impl Watch {
         let this = self.clone();
         bg::spawn(async move {
             let core = this.ctx.core.clone();
-            let subs = bg::run(move || core.subscriptions()).await.unwrap_or_default();
+            let subs = bg::run(move || core.subscriptions())
+                .await
+                .unwrap_or_default();
             let v = this.video.borrow().clone();
             let known = subs.into_iter().find(|c| c.id == v.channel_id);
             let channel = known.unwrap_or_else(|| Channel {
@@ -498,7 +508,10 @@ impl Watch {
             while let Some(child) = slot.first_child() {
                 slot.remove(&child);
             }
-            let open = gtk::Button::builder().css_classes(["flat", "channel-link"]).hexpand(true).build();
+            let open = gtk::Button::builder()
+                .css_classes(["flat", "channel-link"])
+                .hexpand(true)
+                .build();
             let inner = gtk::Box::builder().spacing(12).build();
             inner.append(&widgets::avatar(
                 &this.ctx,
@@ -747,7 +760,8 @@ impl Watch {
         if self.fullscreen.get() {
             self.toggle_fullscreen();
         }
-        self.video_widget.set_media_stream(None::<&gtk::MediaStream>);
+        self.video_widget
+            .set_media_stream(None::<&gtk::MediaStream>);
         self.audio_bar.set_media_stream(None::<&gtk::MediaStream>);
         self.video_widget.set_visible(false);
         self.audio_bar.set_visible(false);
@@ -971,7 +985,10 @@ fn playback_error(e: &glib::Error) -> String {
         format!(
             "This GTK has no video support ({message}). On Linux, install GTK's GStreamer media backend and the GStreamer plugins (see docs/linux.md)."
         )
-    } else if message.contains("decoder") || message.contains("codec") || message.contains("missing") {
+    } else if message.contains("decoder")
+        || message.contains("codec")
+        || message.contains("missing")
+    {
         format!("{message}. Install the GStreamer plugins (good, bad and libav).")
     } else {
         format!("Playback failed: {message}")

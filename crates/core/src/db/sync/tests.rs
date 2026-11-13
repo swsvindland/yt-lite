@@ -32,7 +32,10 @@ fn device(ids: &[&str]) -> Db {
         &Retain::Channels(vec!["UC1".into()]),
     )
     .unwrap();
-    let verdicts: Vec<_> = ids.iter().map(|id| (id.to_string(), Verdict::NotShort)).collect();
+    let verdicts: Vec<_> = ids
+        .iter()
+        .map(|id| (id.to_string(), Verdict::NotShort))
+        .collect();
     db.set_verdicts(&verdicts).unwrap();
     db
 }
@@ -81,8 +84,14 @@ fn video_record(key: &str, modified: i64, state: &VideoState) -> Record {
 fn ids_round_trip() {
     let r = video_record("abc_-123", 1, &VideoState::default());
     assert_eq!(r.id(), "video/abc_-123");
-    assert_eq!(Record::parse_id(&r.id()), Some((Kind::Video, "abc_-123".into())));
-    assert_eq!(Record::parse_id("sub/UC1"), Some((Kind::Subscription, "UC1".into())));
+    assert_eq!(
+        Record::parse_id(&r.id()),
+        Some((Kind::Video, "abc_-123".into()))
+    );
+    assert_eq!(
+        Record::parse_id("sub/UC1"),
+        Some((Kind::Subscription, "UC1".into()))
+    );
     assert_eq!(Record::parse_id("video/"), None);
     assert_eq!(Record::parse_id("nope/x"), None);
     assert_eq!(Record::parse_id("video"), None);
@@ -175,8 +184,12 @@ fn subscriptions_follow_you_and_leaving_sticks() {
     let b = device(&[]);
     let mut server = Server::default();
 
-    a.subscribe("UC9", "Plain Physics", Some("https://example.invalid/a.jpg"))
-        .unwrap();
+    a.subscribe(
+        "UC9",
+        "Plain Physics",
+        Some("https://example.invalid/a.jpg"),
+    )
+    .unwrap();
     server.sync(&a);
     server.sync(&b);
     assert!(subscribed(&b, "UC9"));
@@ -282,7 +295,11 @@ fn equal_clocks_settle_the_same_way_everywhere() {
         ..VideoState::default()
     };
     let (rx, ry) = (video_record("v1", at, &x), video_record("v1", at, &y));
-    let winner = if rx.payload > ry.payload { 100.0 } else { 200.0 };
+    let winner = if rx.payload > ry.payload {
+        100.0
+    } else {
+        200.0
+    };
 
     // One device has x, the other y, same clock; each gets the other's.
     let a = device(&["v1"]);

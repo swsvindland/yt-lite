@@ -70,7 +70,9 @@ impl HistoryPage {
         });
         let weak = Rc::downgrade(&this);
         ctx.listen(move |change| {
-            let Some(this) = weak.upgrade() else { return false };
+            let Some(this) = weak.upgrade() else {
+                return false;
+            };
             if matches!(change, Change::Videos | Change::Downloads) && this.loaded.get() {
                 this.reload();
             }
@@ -117,7 +119,9 @@ impl HistoryPage {
 pub fn confirm_clear(ctx: &Ctx) {
     let dialog = adw::AlertDialog::new(
         Some("Clear history?"),
-        Some("Every video leaves History, along with its resume point and watched mark. For you starts over too."),
+        Some(
+            "Every video leaves History, along with its resume point and watched mark. For you starts over too.",
+        ),
     );
     dialog.add_responses(&[("cancel", "Cancel"), ("clear", "Clear History")]);
     dialog.set_response_appearance("clear", adw::ResponseAppearance::Destructive);

@@ -36,7 +36,9 @@ pub fn run(ctx: &Ctx, search: impl Fn(&str) + 'static) {
 }
 
 fn next(ctx: Ctx, search: Rc<dyn Fn(&str)>, shots: PathBuf, mut steps: VecDeque<String>) {
-    let Some(step) = steps.pop_front() else { return };
+    let Some(step) = steps.pop_front() else {
+        return;
+    };
     log::info!("script: {step}");
     let (cmd, arg) = step.split_once(' ').unwrap_or((step.as_str(), ""));
     let mut delay = Duration::from_millis(300);
@@ -80,7 +82,12 @@ fn next(ctx: Ctx, search: Rc<dyn Fn(&str)>, shots: PathBuf, mut steps: VecDeque<
                             .find(|v| v.progress.is_some() && !v.watched)
                             .cloned()
                             .unwrap_or(v);
-                        let rest = videos.iter().filter(|o| o.id != v.id).take(20).cloned().collect();
+                        let rest = videos
+                            .iter()
+                            .filter(|o| o.id != v.id)
+                            .take(20)
+                            .cloned()
+                            .collect();
                         c.open_video(v, rest);
                     }
                 }
@@ -145,7 +152,9 @@ fn shot(ctx: &Ctx, path: &std::path::Path) {
         log::warn!("script: nothing to draw");
         return;
     };
-    let Some(renderer) = window.renderer() else { return };
+    let Some(renderer) = window.renderer() else {
+        return;
+    };
     let texture = renderer.render_texture(
         &node,
         Some(&graphene::Rect::new(0.0, 0.0, w as f32, h as f32)),

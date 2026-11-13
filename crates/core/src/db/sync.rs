@@ -183,7 +183,8 @@ impl Notifier {
     }
 }
 
-const UPSERT_CLOCK: &str = "INSERT INTO sync_records(kind, key, modified, dirty) VALUES (?1, ?2, ?3, ?4)
+const UPSERT_CLOCK: &str =
+    "INSERT INTO sync_records(kind, key, modified, dirty) VALUES (?1, ?2, ?3, ?4)
      ON CONFLICT(kind, key) DO UPDATE SET modified = excluded.modified, dirty = excluded.dirty";
 
 impl Db {
@@ -267,8 +268,12 @@ impl Db {
                         match record(&tx, r.kind, &r.key, mine)? {
                             Some(ours) if ours.payload == r.payload => {
                                 // The same record: nothing to send.
-                                tx.prepare_cached(UPSERT_CLOCK)?
-                                    .execute(params![r.kind.as_str(), r.key, mine, false])?;
+                                tx.prepare_cached(UPSERT_CLOCK)?.execute(params![
+                                    r.kind.as_str(),
+                                    r.key,
+                                    mine,
+                                    false
+                                ])?;
                                 continue;
                             }
                             Some(ours) => ours.payload > r.payload,
@@ -303,8 +308,12 @@ impl Db {
                 };
                 // The triggers just stamped it as a change made here: put
                 // back the clock it came with.
-                tx.prepare_cached(UPSERT_CLOCK)?
-                    .execute(params![r.kind.as_str(), r.key, r.modified, false])?;
+                tx.prepare_cached(UPSERT_CLOCK)?.execute(params![
+                    r.kind.as_str(),
+                    r.key,
+                    r.modified,
+                    false
+                ])?;
                 if changed {
                     match r.kind {
                         Kind::Subscription => applied.subscriptions += 1,
@@ -344,7 +353,12 @@ impl Db {
 
 /// The record for `key` as things are here, with clock `modified`. `None`
 /// for a channel nothing is known about any more.
-fn record(c: &Connection, kind: Kind, key: &str, modified: i64) -> rusqlite::Result<Option<Record>> {
+fn record(
+    c: &Connection,
+    kind: Kind,
+    key: &str,
+    modified: i64,
+) -> rusqlite::Result<Option<Record>> {
     let payload = match kind {
         Kind::Subscription => {
             let sub = c
@@ -409,7 +423,11 @@ fn record(c: &Connection, kind: Kind, key: &str, modified: i64) -> rusqlite::Res
 /// Returns whether anything changed.
 fn apply_subscription(c: &Connection, id: &str, s: &Subscription) -> rusqlite::Result<bool> {
     let subscriptions = FeedKind::Subscriptions.as_str();
-    let origin = if s.origin.is_empty() { "local" } else { s.origin.as_str() };
+    let origin = if s.origin.is_empty() {
+        "local"
+    } else {
+        s.origin.as_str()
+    };
     if s.subscribed {
         let changed = c
             .prepare_cached(

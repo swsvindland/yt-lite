@@ -40,7 +40,10 @@ impl SearchPage {
             .placeholder_text("Search YouTube")
             .hexpand(true)
             .build();
-        let clamp = adw::Clamp::builder().maximum_size(560).child(&entry).build();
+        let clamp = adw::Clamp::builder()
+            .maximum_size(560)
+            .child(&entry)
+            .build();
         let header = adw::HeaderBar::builder().title_widget(&clamp).build();
 
         let grid = VideoGrid::new(ctx);
@@ -92,7 +95,11 @@ impl SearchPage {
         let weak = Rc::downgrade(&this);
         let chips = Chips::new(&["Videos", "Channels"], 0, move |i| {
             if let Some(this) = weak.upgrade() {
-                this.set_scope(if i == 0 { Scope::Videos } else { Scope::Channels });
+                this.set_scope(if i == 0 {
+                    Scope::Videos
+                } else {
+                    Scope::Channels
+                });
             }
         });
         let top = gtk::Box::builder()
@@ -122,7 +129,9 @@ impl SearchPage {
         });
         let weak = Rc::downgrade(&this);
         ctx.listen(move |change| {
-            let Some(this) = weak.upgrade() else { return false };
+            let Some(this) = weak.upgrade() else {
+                return false;
+            };
             match change {
                 Change::Videos | Change::Downloads => {
                     crate::feed::refresh_states(&this.ctx, &this.grid)
@@ -277,7 +286,9 @@ pub fn channel_row(ctx: &Ctx, channel: Channel) -> adw::ActionRow {
 
 /// "Subscribe" (red) or "Subscribed" (outlined), toggling.
 pub fn subscribe_button(ctx: &Ctx, channel: Channel) -> gtk::Button {
-    let button = gtk::Button::builder().css_classes(["pill", "subscribe"]).build();
+    let button = gtk::Button::builder()
+        .css_classes(["pill", "subscribe"])
+        .build();
     let state = Rc::new(Cell::new(channel.subscribed));
     let show = {
         let button = button.clone();

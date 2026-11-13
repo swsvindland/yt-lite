@@ -395,12 +395,17 @@ pub fn open_core(root: &std::path::Path) -> Result<Arc<YtLite>, String> {
     let root_str = root.to_string_lossy().into_owned();
     let id = CLIENT_ID.unwrap_or_default().to_string();
     let secret = CLIENT_SECRET.unwrap_or_default().to_string();
-    YtLite::with_keyring_service(root_str.clone(), id.clone(), secret.clone(), &keyring_service())
-        .or_else(|e| {
-            log::warn!("{e}; using the default credential store entry");
-            YtLite::new(root_str, id, secret)
-        })
-        .map_err(|e| e.to_string())
+    YtLite::with_keyring_service(
+        root_str.clone(),
+        id.clone(),
+        secret.clone(),
+        &keyring_service(),
+    )
+    .or_else(|e| {
+        log::warn!("{e}; using the default credential store entry");
+        YtLite::new(root_str, id, secret)
+    })
+    .map_err(|e| e.to_string())
 }
 
 /// The GPUI app kept its database directly in this folder and its config
@@ -464,17 +469,29 @@ mod tests {
         std::fs::write(config.join("config.toml"), "[google]").unwrap();
 
         copy_gpui_data(&root, &config);
-        assert_eq!(std::fs::read_to_string(root.join("data/cache.sqlite3")).unwrap(), "db");
-        assert_eq!(std::fs::read_to_string(root.join("data/cache.sqlite3-wal")).unwrap(), "wal");
+        assert_eq!(
+            std::fs::read_to_string(root.join("data/cache.sqlite3")).unwrap(),
+            "db"
+        );
+        assert_eq!(
+            std::fs::read_to_string(root.join("data/cache.sqlite3-wal")).unwrap(),
+            "wal"
+        );
         assert!(!root.join("data/cache.sqlite3-shm").exists());
-        assert_eq!(std::fs::read_to_string(root.join("config.toml")).unwrap(), "[google]");
+        assert_eq!(
+            std::fs::read_to_string(root.join("config.toml")).unwrap(),
+            "[google]"
+        );
         // The originals stay for the GPUI app.
         assert!(root.join("cache.sqlite3").exists());
 
         // Once there, never overwritten.
         std::fs::write(root.join("cache.sqlite3"), "newer").unwrap();
         copy_gpui_data(&root, &config);
-        assert_eq!(std::fs::read_to_string(root.join("data/cache.sqlite3")).unwrap(), "db");
+        assert_eq!(
+            std::fs::read_to_string(root.join("data/cache.sqlite3")).unwrap(),
+            "db"
+        );
         std::fs::remove_dir_all(&base).unwrap();
     }
 }

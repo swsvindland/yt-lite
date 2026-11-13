@@ -84,7 +84,9 @@ impl ChannelPage {
         });
         let weak = Rc::downgrade(&this);
         ctx.listen(move |change| {
-            let Some(this) = weak.upgrade() else { return false };
+            let Some(this) = weak.upgrade() else {
+                return false;
+            };
             if matches!(change, Change::Videos | Change::Downloads) {
                 this.refresh_states();
             }
@@ -163,7 +165,11 @@ impl ChannelPage {
         top.append(&subscribe);
         self.header.append(&top);
 
-        if let Some(description) = channel.description.as_deref().filter(|d| !d.trim().is_empty()) {
+        if let Some(description) = channel
+            .description
+            .as_deref()
+            .filter(|d| !d.trim().is_empty())
+        {
             let label = gtk::Label::builder()
                 .label(description.trim())
                 .xalign(0.0)

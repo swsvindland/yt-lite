@@ -150,7 +150,9 @@ impl Mpris {
                 inner.connection.replace(Some(connection));
             },
             |_, name| log::debug!("MPRIS: owns {name}"),
-            |_, name| log::info!("MPRIS: couldn't own {name} (another instance, or no session bus)"),
+            |_, name| {
+                log::info!("MPRIS: couldn't own {name} (another instance, or no session bus)")
+            },
         );
     }
 
@@ -163,7 +165,8 @@ impl Mpris {
             return;
         }
         self.0.track.replace(track);
-        self.0.changed(&["Metadata", "CanPlay", "CanPause", "CanSeek"]);
+        self.0
+            .changed(&["Metadata", "CanPlay", "CanPause", "CanSeek"]);
     }
 
     /// The position jumped (a seek): MPRIS clients re-read it.
@@ -259,7 +262,11 @@ fn register(inner: &Rc<Inner>, connection: &gio::DBusConnection) -> Result<(), g
     let node = gio::DBusNodeInfo::for_xml(XML)?;
     for iface in [ROOT_IFACE, PLAYER_IFACE] {
         let info = node.lookup_interface(iface).expect("declared above");
-        let (w1, w2, w3) = (Rc::downgrade(inner), Rc::downgrade(inner), Rc::downgrade(inner));
+        let (w1, w2, w3) = (
+            Rc::downgrade(inner),
+            Rc::downgrade(inner),
+            Rc::downgrade(inner),
+        );
         connection
             .register_object(PATH, &info)
             .method_call(move |_, _, _, iface, method, params, invocation| {
@@ -280,7 +287,9 @@ fn register(inner: &Rc<Inner>, connection: &gio::DBusConnection) -> Result<(), g
                 value.unwrap_or_else(|| false.to_variant())
             })
             .set_property(move |_, _, _, _, name, value| {
-                let Some(inner) = w3.upgrade() else { return false };
+                let Some(inner) = w3.upgrade() else {
+                    return false;
+                };
                 match name {
                     "Volume" => {
                         if let Some(v) = value.get::<f64>() {
@@ -360,8 +369,9 @@ fn metadata(track: Option<&Track>) -> Variant {
             }
         }
         None => {
-            let none = glib::variant::ObjectPath::try_from("/org/mpris/MediaPlayer2/TrackList/NoTrack")
-                .expect("a valid path");
+            let none =
+                glib::variant::ObjectPath::try_from("/org/mpris/MediaPlayer2/TrackList/NoTrack")
+                    .expect("a valid path");
             map.insert("mpris:trackid".into(), none.to_variant());
         }
     }
@@ -394,11 +404,13 @@ mod tests {
         assert_eq!(m.type_().as_str(), "a{sv}");
         let dict = glib::VariantDict::new(Some(&m));
         assert_eq!(
-            dict.lookup_value("mpris:length", None).and_then(|v| v.get::<i64>()),
+            dict.lookup_value("mpris:length", None)
+                .and_then(|v| v.get::<i64>()),
             Some(5_000_000)
         );
         assert_eq!(
-            dict.lookup_value("mpris:trackid", None).map(|v| v.type_().as_str().to_string()),
+            dict.lookup_value("mpris:trackid", None)
+                .map(|v| v.type_().as_str().to_string()),
             Some("o".to_string())
         );
         let empty = metadata(None);

@@ -74,7 +74,8 @@ impl DownloadsPage {
             .child(&toolbar)
             .build();
         let c = ctx.clone();
-        folder.connect_clicked(move |_| c.open_folder(std::path::Path::new(&c.core.downloads_dir())));
+        folder
+            .connect_clicked(move |_| c.open_folder(std::path::Path::new(&c.core.downloads_dir())));
         let this = Rc::new(Self {
             ctx: ctx.clone(),
             page,
@@ -87,7 +88,9 @@ impl DownloadsPage {
         });
         let weak = Rc::downgrade(&this);
         ctx.listen(move |change| {
-            let Some(this) = weak.upgrade() else { return false };
+            let Some(this) = weak.upgrade() else {
+                return false;
+            };
             if matches!(change, Change::Downloads | Change::Videos) && this.loaded.get() {
                 this.reload();
             }
@@ -179,11 +182,16 @@ fn row(ctx: &Ctx, d: Download) -> adw::ActionRow {
             }
             s
         }
-        DownloadState::Failed => format!("Failed: {}", d.error.as_deref().unwrap_or("unknown error")),
+        DownloadState::Failed => {
+            format!("Failed: {}", d.error.as_deref().unwrap_or("unknown error"))
+        }
     };
     let row = adw::ActionRow::builder()
         .title(gtk::glib::markup_escape_text(&d.video.title))
-        .subtitle(gtk::glib::markup_escape_text(&format!("{} · {state}", d.video.channel)))
+        .subtitle(gtk::glib::markup_escape_text(&format!(
+            "{} · {state}",
+            d.video.channel
+        )))
         .title_lines(2)
         .subtitle_lines(2)
         .activatable(true)
@@ -220,7 +228,11 @@ fn row(ctx: &Ctx, d: Download) -> adw::ActionRow {
     }
     let remove = widgets::icon_button(
         "yt-trash-symbolic",
-        if d.state == DownloadState::Done { "Delete download" } else { "Cancel" },
+        if d.state == DownloadState::Done {
+            "Delete download"
+        } else {
+            "Cancel"
+        },
     );
     remove.add_css_class("flat");
     remove.set_valign(gtk::Align::Center);

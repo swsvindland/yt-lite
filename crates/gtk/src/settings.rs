@@ -10,7 +10,12 @@ use crate::bg;
 use crate::format;
 use crate::widgets;
 
-const QUALITIES: [(u32, &str); 4] = [(720, "720p"), (1080, "1080p"), (1440, "1440p"), (2160, "4K")];
+const QUALITIES: [(u32, &str); 4] = [
+    (720, "720p"),
+    (1080, "1080p"),
+    (1440, "1440p"),
+    (2160, "4K"),
+];
 const DOWNLOAD_QUALITIES: [(u32, &str); 4] =
     [(360, "360p"), (480, "480p"), (720, "720p"), (1080, "1080p")];
 
@@ -66,7 +71,13 @@ impl SettingsPage {
             .description("Audio only plays just the sound (good for podcasts), with much less data. A video's Listen button does it for that video.")
             .build();
         let prefs = ctx.prefs.borrow().clone();
-        let quality = combo_row(ctx, "Maximum quality", &QUALITIES, prefs.max_height, |p, v| p.max_height = v);
+        let quality = combo_row(
+            ctx,
+            "Maximum quality",
+            &QUALITIES,
+            prefs.max_height,
+            |p, v| p.max_height = v,
+        );
         playback.add(&quality);
         let audio = adw::SwitchRow::builder()
             .title("Audio only")
@@ -127,12 +138,12 @@ impl SettingsPage {
         prefs_page.add(&downloads);
 
         // Data
-        let data = adw::PreferencesGroup::builder()
-            .title("Data")
-            .build();
+        let data = adw::PreferencesGroup::builder().title("Data").build();
         let folder = adw::ActionRow::builder()
             .title("Data folder")
-            .subtitle(gtk::glib::markup_escape_text(&ctx.root_dir.display().to_string()))
+            .subtitle(gtk::glib::markup_escape_text(
+                &ctx.root_dir.display().to_string(),
+            ))
             .subtitle_selectable(true)
             .build();
         let open = widgets::icon_button("yt-folder-symbolic", "Open the folder");
@@ -209,7 +220,9 @@ impl SettingsPage {
         });
         let weak = Rc::downgrade(&this);
         ctx.listen(move |change| {
-            let Some(this) = weak.upgrade() else { return false };
+            let Some(this) = weak.upgrade() else {
+                return false;
+            };
             match change {
                 Change::Account => this.update_account(),
                 Change::Downloads => this.update_storage(),
@@ -232,7 +245,11 @@ impl SettingsPage {
             let signed_in = bg::run(move || core.is_signed_in()).await;
             let has_client = this.ctx.core.has_google_client();
             this.signed_in.set(signed_in);
-            this.account.set_title(if signed_in { "Signed in with Google" } else { "Not signed in" });
+            this.account.set_title(if signed_in {
+                "Signed in with Google"
+            } else {
+                "Not signed in"
+            });
             this.account_button
                 .set_label(if signed_in { "Sign Out" } else { "Sign In…" });
             this.account_button.set_sensitive(signed_in || has_client);

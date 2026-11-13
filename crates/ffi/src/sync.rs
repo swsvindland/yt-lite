@@ -58,7 +58,12 @@ impl YtLite {
         let Some((kind, key)) = Record::parse_id(&id) else {
             return Ok(None);
         };
-        Ok(self.services.db.sync_record(kind, &key)?.as_ref().map(to_ffi))
+        Ok(self
+            .services
+            .db
+            .sync_record(kind, &key)?
+            .as_ref()
+            .map(to_ffi))
     }
 
     /// These reached the server. Any changed again since stay pending.

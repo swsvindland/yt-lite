@@ -89,7 +89,11 @@ impl Thumbs {
 
     /// An image by URL (channel avatars).
     pub fn url(&self, url: &str, f: impl FnOnce(&gdk::Texture) + 'static) {
-        self.request(format!("url:{url}"), Source::Url(url.to_string()), Box::new(f));
+        self.request(
+            format!("url:{url}"),
+            Source::Url(url.to_string()),
+            Box::new(f),
+        );
     }
 
     fn request(&self, key: String, source: Source, f: Callback) {

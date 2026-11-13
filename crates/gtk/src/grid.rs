@@ -70,7 +70,9 @@ impl VideoGrid {
                     grid.popup_menu(&c.root, video, x, y);
                 }
             };
-            let click = gtk::GestureClick::builder().button(gdk::BUTTON_SECONDARY).build();
+            let click = gtk::GestureClick::builder()
+                .button(gdk::BUTTON_SECONDARY)
+                .build();
             let m = menu.clone();
             click.connect_pressed(move |g, _, x, y| {
                 g.set_state(gtk::EventSequenceState::Claimed);
@@ -190,7 +192,11 @@ pub fn video_menu(
     menu.append_section(None, &play);
     let manage = gio::Menu::new();
     manage.append(
-        Some(if video.watched { "Mark as unwatched" } else { "Mark as watched" }),
+        Some(if video.watched {
+            "Mark as unwatched"
+        } else {
+            "Mark as watched"
+        }),
         Some("card.watched"),
     );
     match video.offline {
@@ -241,11 +247,17 @@ pub fn video_menu(
         }),
     );
     let (c, v) = (ctx.clone(), video.clone());
-    add("watched", Box::new(move || c.set_watched(v.id.clone(), !v.watched)));
+    add(
+        "watched",
+        Box::new(move || c.set_watched(v.id.clone(), !v.watched)),
+    );
     let (c, v) = (ctx.clone(), video.clone());
     add("download", Box::new(move || c.download(v.id.clone())));
     let (c, v) = (ctx.clone(), video.clone());
-    add("remove-download", Box::new(move || c.remove_download(v.id.clone())));
+    add(
+        "remove-download",
+        Box::new(move || c.remove_download(v.id.clone())),
+    );
     let (c, v) = (ctx.clone(), video.clone());
     add(
         "remove-history",
@@ -262,7 +274,10 @@ pub fn video_menu(
         }),
     );
     let (c, v) = (ctx.clone(), video.clone());
-    add("channel", Box::new(move || c.open_channel(&v.channel_id, &v.channel)));
+    add(
+        "channel",
+        Box::new(move || c.open_channel(&v.channel_id, &v.channel)),
+    );
     let (c, v) = (ctx.clone(), video.clone());
     add("copy-link", Box::new(move || c.copy_link(&v.id)));
     let (c, v) = (ctx.clone(), video.clone());

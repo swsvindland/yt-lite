@@ -279,13 +279,23 @@ impl StatsStrip {
         numbers.append(&lb);
         numbers.append(&db);
 
-        let like_bar = gtk::Box::builder().hexpand(true).css_classes(["ratio-like"]).build();
+        let like_bar = gtk::Box::builder()
+            .hexpand(true)
+            .css_classes(["ratio-like"])
+            .build();
         let dislike_bar = gtk::Box::builder().css_classes(["ratio-dislike"]).build();
         let bars = gtk::Box::builder().spacing(3).build();
         bars.append(&like_bar);
         bars.append(&dislike_bar);
-        let liked = gtk::Label::builder().xalign(0.0).hexpand(true).css_classes(["stat-label"]).build();
-        let rated = gtk::Label::builder().xalign(1.0).css_classes(["stat-label"]).build();
+        let liked = gtk::Label::builder()
+            .xalign(0.0)
+            .hexpand(true)
+            .css_classes(["stat-label"])
+            .build();
+        let rated = gtk::Label::builder()
+            .xalign(1.0)
+            .css_classes(["stat-label"])
+            .build();
         let captions = gtk::Box::builder().spacing(8).build();
         captions.append(&liked);
         captions.append(&rated);
@@ -327,7 +337,8 @@ impl StatsStrip {
         show(&self.likes, s.likes, "");
         show(&self.dislikes, s.dislikes_estimated, "~");
         let available = s.views.is_some() || s.likes.is_some();
-        self.root.set_tooltip_text((!available).then_some("View and like counts aren't available yet"));
+        self.root
+            .set_tooltip_text((!available).then_some("View and like counts aren't available yet"));
         match (s.likes, s.dislikes_estimated) {
             (Some(likes), Some(dislikes)) if likes + dislikes > 0 => {
                 let total = (likes + dislikes) as f64;
@@ -336,7 +347,8 @@ impl StatsStrip {
                 self.dislike_bar
                     .set_width_request(((1.0 - share) * 300.0).round().max(6.0) as i32);
                 self.like_bar.set_hexpand(true);
-                self.liked.set_label(&format!("{:.1}% liked", share * 100.0));
+                self.liked
+                    .set_label(&format!("{:.1}% liked", share * 100.0));
                 self.rated.set_label(&match s.views {
                     Some(views) if views > 0 => {
                         format!("{:.1}% of viewers rated", total / views as f64 * 100.0)
@@ -398,7 +410,10 @@ impl Status {
             .css_classes(["pill", "suggested-action"])
             .visible(false)
             .build();
-        let page = adw::StatusPage::builder().child(&button).vexpand(true).build();
+        let page = adw::StatusPage::builder()
+            .child(&button)
+            .vexpand(true)
+            .build();
         let stack = gtk::Stack::builder()
             .transition_type(gtk::StackTransitionType::Crossfade)
             .vexpand(true)
@@ -439,7 +454,8 @@ impl Status {
         self.spinner.stop();
         self.page.set_icon_name(Some(icon));
         self.page.set_title(title);
-        self.page.set_description(Some(&glib::markup_escape_text(description)));
+        self.page
+            .set_description(Some(&glib::markup_escape_text(description)));
         if let Some(id) = self.button_handler.take() {
             self.button.disconnect(id);
         }

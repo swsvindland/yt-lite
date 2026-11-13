@@ -83,7 +83,11 @@ impl FeedPage {
         let narrow = adw::Breakpoint::new(
             adw::BreakpointCondition::parse("max-width: 600sp").expect("a valid condition"),
         );
-        narrow.add_setter(&top, "orientation", Some(&gtk::Orientation::Vertical.to_value()));
+        narrow.add_setter(
+            &top,
+            "orientation",
+            Some(&gtk::Orientation::Vertical.to_value()),
+        );
         narrow.add_setter(&top, "margin-start", Some(&16.to_value()));
         narrow.add_setter(&top, "margin-end", Some(&16.to_value()));
         bin.add_breakpoint(narrow);
@@ -97,7 +101,11 @@ impl FeedPage {
             .build();
 
         let hide_watched = ctx.prefs.borrow().hide_watched;
-        let initial = if hide_watched { Filter::Unwatched } else { Filter::All };
+        let initial = if hide_watched {
+            Filter::Unwatched
+        } else {
+            Filter::All
+        };
         let this = Rc::new_cyclic(|weak: &std::rc::Weak<Self>| {
             let chips = (feed == Feed::Subscriptions).then(|| {
                 let weak = weak.clone();
@@ -106,7 +114,8 @@ impl FeedPage {
                     initial as usize,
                     move |i| {
                         if let Some(this) = weak.upgrade() {
-                            this.filter.set([Filter::All, Filter::Unwatched, Filter::InProgress][i]);
+                            this.filter
+                                .set([Filter::All, Filter::Unwatched, Filter::InProgress][i]);
                             this.reload();
                         }
                     },
@@ -115,7 +124,8 @@ impl FeedPage {
             if let Some(chips) = &chips {
                 let controls = gtk::Box::builder().spacing(8).build();
                 controls.append(&chips.root);
-                let channels = widgets::icon_button("yt-channels-symbolic", "Channels you subscribe to");
+                let channels =
+                    widgets::icon_button("yt-channels-symbolic", "Channels you subscribe to");
                 channels.add_css_class("flat");
                 let ctx = ctx.clone();
                 channels.connect_clicked(move |_| crate::channel::ChannelsPage::open(&ctx));
@@ -147,7 +157,9 @@ impl FeedPage {
         });
         let weak = Rc::downgrade(&this);
         ctx.listen(move |change| {
-            let Some(this) = weak.upgrade() else { return false };
+            let Some(this) = weak.upgrade() else {
+                return false;
+            };
             match change {
                 Change::Videos | Change::Downloads | Change::Filters => {
                     if this.loaded.get() {
@@ -263,7 +275,11 @@ impl FeedPage {
             return;
         }
         let ctx = self.ctx.clone();
-        match (self.feed, self.problem.borrow().is_some(), self.filter.get()) {
+        match (
+            self.feed,
+            self.problem.borrow().is_some(),
+            self.filter.get(),
+        ) {
             (Feed::Subscriptions, true, _) => {
                 let description = if ctx.core.has_google_client() {
                     "Sign in with Google to bring in your YouTube subscriptions, or search for channels and subscribe here."
@@ -386,7 +402,9 @@ impl ExplorePage {
         });
         let weak = Rc::downgrade(&this);
         ctx.listen(move |change| {
-            let Some(this) = weak.upgrade() else { return false };
+            let Some(this) = weak.upgrade() else {
+                return false;
+            };
             if matches!(change, Change::Videos | Change::Downloads | Change::Filters)
                 && this.loaded.get()
             {

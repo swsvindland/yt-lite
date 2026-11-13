@@ -31,7 +31,11 @@ pub enum Section {
 }
 
 const SIDEBAR: [(Section, &str, &str); 7] = [
-    (Section::Subscriptions, "Subscriptions", "yt-subscriptions-symbolic"),
+    (
+        Section::Subscriptions,
+        "Subscriptions",
+        "yt-subscriptions-symbolic",
+    ),
     (Section::ForYou, "For you", "yt-foryou-symbolic"),
     (Section::Explore, "Explore", "yt-explore-symbolic"),
     (Section::Search, "Search", "yt-search-symbolic"),
@@ -285,7 +289,8 @@ pub fn activate(app: &adw::Application) {
 
     let c = ctx.clone();
     let quit_app = app.clone();
-    ctx.mpris.start(move || c.window.present(), move || quit_app.quit());
+    ctx.mpris
+        .start(move || c.window.present(), move || quit_app.quit());
 
     win.show(Section::Subscriptions);
     window.present();
@@ -306,7 +311,11 @@ pub fn activate(app: &adw::Application) {
     let c = ctx.clone();
     crate::bg::spawn(async move {
         let core = c.core.clone();
-        if crate::bg::run(move || core.downloads_waiting()).await.unwrap_or(0) > 0 {
+        if crate::bg::run(move || core.downloads_waiting())
+            .await
+            .unwrap_or(0)
+            > 0
+        {
             c.run_downloads();
         }
     });
@@ -323,7 +332,8 @@ impl Window {
         };
         if let Some(i) = SIDEBAR.iter().position(|(s, _, _)| *s == target) {
             self.selecting.set(true);
-            self.list.select_row(self.list.row_at_index(i as i32).as_ref());
+            self.list
+                .select_row(self.list.row_at_index(i as i32).as_ref());
             self.selecting.set(false);
         }
         // Leaving the video pages behind: stop playback.
@@ -332,7 +342,12 @@ impl Window {
         }
         self.current.set(target);
         let page = self.page(target);
-        let page_ref = self.pages.borrow().get(&target).cloned().expect("just created");
+        let page_ref = self
+            .pages
+            .borrow()
+            .get(&target)
+            .cloned()
+            .expect("just created");
         self.ctx.nav.replace(std::slice::from_ref(&page));
         self.content.set_title(&page.title());
         self.ctx.split.set_show_content(true);
@@ -454,9 +469,18 @@ fn add_fullscreen_keys(ctx: &Ctx) {
         ));
     };
     add("Escape|f", Box::new(|ctx| ctx.toggle_fullscreen()));
-    add("space|k", Box::new(|ctx| ctx.player_command(Command::PlayPause)));
-    add("Left|j", Box::new(|ctx| ctx.player_command(Command::Seek(-10_000_000))));
-    add("Right|l", Box::new(|ctx| ctx.player_command(Command::Seek(10_000_000))));
+    add(
+        "space|k",
+        Box::new(|ctx| ctx.player_command(Command::PlayPause)),
+    );
+    add(
+        "Left|j",
+        Box::new(|ctx| ctx.player_command(Command::Seek(-10_000_000))),
+    );
+    add(
+        "Right|l",
+        Box::new(|ctx| ctx.player_command(Command::Seek(10_000_000))),
+    );
     add("m", Box::new(|ctx| ctx.player_command(Command::ToggleMute)));
     ctx.fullscreen_host.add_controller(controller);
     let c = Rc::downgrade(ctx);

@@ -350,7 +350,7 @@ struct SettingsScreen: View {
                     }
                     .disabled(model.signingIn)
                 } else {
-                    Text("No Google OAuth client was bundled. Run scripts/build-apple.sh on a Mac whose desktop config has one.")
+                    Text("No Google OAuth client was bundled. Run scripts/build-apple.sh on a Mac whose config.toml has one.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -362,6 +362,7 @@ struct SettingsScreen: View {
                         .foregroundStyle(.orange)
                 }
             }
+            CloudSyncSection()
             Section {
                 Picker("Maximum quality", selection: $model.maxHeight) {
                     Text("720p").tag(720)

@@ -252,16 +252,18 @@ the phone).
   retried until the next launch.
 - **Receiving:** every fetched record goes to `syncApply` (deletions are ignored). If anything
   changed, the lists reload; new subscriptions also refresh Subscriptions, once per burst.
-- **First sync** on a device, or after signing in to or switching iCloud accounts: fetch first,
-  then `syncReset()` (everything here becomes pending, History from before sync included), then
-  send. Older records here can't overwrite newer ones in iCloud: the core settles each conflict
-  either way. Signing out of iCloud keeps everything here and forgets the old account's sync
+- **First sync** on a device, or after signing in to or switching iCloud accounts: `syncReset()`
+  (everything here becomes pending, History from before sync included), then fetch, then send.
+  Each fetched record that matches or beats the one here stops being pending as it's applied, so
+  only what iCloud lacks or has older goes up. The reset runs before any fetch, including one the
+  engine starts on its own, and only once per first sync (`iCloudResetDone`). Nothing is sent
+  until the fetch is done, so older records here can't overwrite newer ones in iCloud. Signing out of iCloud keeps everything here and forgets the old account's sync
   state.
 - **When:** at launch, when the app comes forward (at most once a minute), on **Sync now**, on
   iCloud's pushes while the app runs, and whenever the engine schedules itself.
 - **State:** `Application Support/yt-lite/icloud/` (`engine-state.json`: the engine's
-  `State.Serialization`; `records.plist`: system fields), plus `iCloudSync`, `iCloudNeedsReset`
-  and `iCloudLastSynced` in UserDefaults. Deleting the folder is safe: the next sync fetches again
+  `State.Serialization`; `records.plist`: system fields), plus `iCloudSync`, `iCloudNeedsReset`,
+  `iCloudResetDone` and `iCloudLastSynced` in UserDefaults. Deleting the folder is safe: the next sync fetches again
   and conflicts settle themselves.
 - **Settings → iCloud:** on/off (on by default in builds that have it), the iCloud account's
   status, when it last reached iCloud, **Sync now**, and the last problem. Builds without iCloud

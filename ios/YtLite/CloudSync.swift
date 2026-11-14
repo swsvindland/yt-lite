@@ -269,10 +269,10 @@ final class CloudEngine: CKSyncEngineDelegate, @unchecked Sendable {
         await engine.cancelOperations()
     }
 
-    /// The first sync with this iCloud account: fetch what's there, and only then make
-    /// everything here pending (History from before sync included), so older records here
-    /// can't overwrite newer ones there. The core settles each record either way; this just
-    /// saves a conflict per record.
+    /// The first sync with this iCloud account: make everything here pending (History from
+    /// before sync included), fetch what's there, and only then send. Fetched records that
+    /// match or beat the ones here stop being pending as they're applied, so only what iCloud
+    /// lacks or has older goes up, and older records here can't overwrite newer ones there.
     private func firstSync() async {
         let start = lock.withLock {
             defer { firstSyncRunning = true }
@@ -282,16 +282,27 @@ final class CloudEngine: CKSyncEngineDelegate, @unchecked Sendable {
         defer { lock.withLock { firstSyncRunning = false } }
         engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: Self.zoneID))])
         do {
+            try resetIfNeeded()
             try await engine.fetchChanges()
-            try core.syncReset()
             store.needsReset = false
-            Self.log.info("first sync: fetched, everything here is pending")
+            Self.log.info("first sync: fetched; what iCloud lacks or has older is pending")
             queuePending()
             try await engine.sendChanges()
             report(.synced)
         } catch {
             // Still to do: the next launch or trip to the foreground tries again.
             problem(error)
+        }
+    }
+
+    /// Before anything is fetched in a first sync (by `firstSync`, or by a fetch the engine
+    /// starts on its own): everything here becomes pending once. Resetting after a fetch
+    /// would send back everything just fetched.
+    private func resetIfNeeded() throws {
+        try lock.withLock {
+            guard store.needsReset, !store.resetDone else { return }
+            try core.syncReset()
+            store.resetDone = true
         }
     }
 
@@ -339,6 +350,11 @@ final class CloudEngine: CKSyncEngineDelegate, @unchecked Sendable {
             }
 
         case .fetchedRecordZoneChanges(let changes):
+            do {
+                try resetIfNeeded()
+            } catch {
+                problem(error)
+            }
             // Deletions are ignored: records are never deleted, only changed.
             let records = changes.modifications.compactMap { change -> SyncRecord? in
                 store.remember(change.record)
@@ -553,10 +569,20 @@ final class CloudStore: @unchecked Sendable {
         records = (try? PropertyListDecoder().decode([String: Data].self, from: Data(contentsOf: url))) ?? [:]
     }
 
-    /// The first sync with this account is still to do (fetch, then send everything).
+    /// The first sync with this account is still to do (reset, fetch, then send).
     var needsReset: Bool {
         get { UserDefaults.standard.bool(forKey: "iCloudNeedsReset") }
-        set { UserDefaults.standard.set(newValue, forKey: "iCloudNeedsReset") }
+        set {
+            UserDefaults.standard.set(newValue, forKey: "iCloudNeedsReset")
+            if newValue { resetDone = false }
+        }
+    }
+
+    /// That first sync's `syncReset()` is done (it stays done if the fetch is interrupted:
+    /// the pending marks are in the database).
+    var resetDone: Bool {
+        get { UserDefaults.standard.bool(forKey: "iCloudResetDone") }
+        set { UserDefaults.standard.set(newValue, forKey: "iCloudResetDone") }
     }
 
     func loadState() -> CKSyncEngine.State.Serialization? {

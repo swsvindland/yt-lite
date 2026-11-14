@@ -330,6 +330,11 @@ impl Db {
     /// syncing existed (dated by when it happened, so a device with newer
     /// records wins). For a first sync, or when the transport's copies are
     /// gone (another account, a wiped server).
+    ///
+    /// On a first sync, reset *before* fetching: `sync_apply` takes each
+    /// fetched record that matches or beats the one here off the pending
+    /// list, so only what the server lacks or has older goes up. Resetting
+    /// after the fetch would send everything just fetched back again.
     pub fn sync_reset(&self) -> Result<()> {
         self.with(|c| {
             let tx = c.transaction()?;

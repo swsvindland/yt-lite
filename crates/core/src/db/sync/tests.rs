@@ -360,6 +360,45 @@ fn reset_sends_what_came_before_syncing_dated_by_when() {
 }
 
 #[test]
+fn a_first_sync_sends_up_only_what_the_server_lacks() {
+    let a = device(&["v1", "v2"]);
+    let mut server = Server::default();
+    a.subscribe("UC9", "Plain Physics", None).unwrap();
+    a.set_watched("v1", true).unwrap();
+    a.save_progress("v2", 90.0, Some(600.0)).unwrap();
+    server.sync(&a);
+
+    // A second device, with History from before syncing existed.
+    let b = device(&["v3"]);
+    b.set_watched("v3", true).unwrap();
+    b.with(|c| c.execute_batch("DELETE FROM sync_records;"))
+        .unwrap();
+
+    // Reset, then fetch: what came from the server isn't sent back.
+    b.sync_reset().unwrap();
+    b.sync_apply(&server.0.values().cloned().collect::<Vec<_>>())
+        .unwrap();
+    let pending: Vec<String> = b.sync_pending(10).unwrap().iter().map(Record::id).collect();
+    assert_eq!(pending, ["video/v3"]);
+
+    // A first sync cut short and started over from scratch: the records
+    // fetched last time are rebuilt here exactly as the server has them.
+    b.sync_reset().unwrap();
+    b.sync_apply(&server.0.values().cloned().collect::<Vec<_>>())
+        .unwrap();
+    let again: Vec<String> = b.sync_pending(10).unwrap().iter().map(Record::id).collect();
+    assert_eq!(again, ["video/v3"]);
+
+    server.sync(&b);
+    server.sync(&a);
+    let mut h = history_ids(&a);
+    h.sort();
+    assert_eq!(h, ["v1", "v3"]);
+    assert!(subscribed(&b, "UC9"));
+    assert_eq!(b.resume_position("v2").unwrap(), Some(90.0));
+}
+
+#[test]
 fn bad_payloads_are_skipped() {
     let a = device(&["v1"]);
     let applied = a

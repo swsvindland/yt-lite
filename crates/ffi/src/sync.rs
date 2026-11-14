@@ -88,10 +88,15 @@ impl YtLite {
 
     /// Makes everything here pending, including what was done before sync
     /// was on (dated by when it happened). For the first sync on this device
-    /// and whenever the server's copies are gone (another account, a deleted
-    /// zone). Fetch what the server has before sending, or handle the
-    /// conflicts sending reports: older records here must not overwrite newer
-    /// ones there.
+    /// or with another account, and whenever the server's copies are gone (a
+    /// deleted zone).
+    ///
+    /// On a first sync, call it *before* fetching what the server has: each
+    /// fetched record that matches or beats the one here stops being pending,
+    /// so only what the server lacks or has older goes up. (Called after the
+    /// fetch, it sends everything just fetched back again.) Don't send until
+    /// that fetch is done, or handle the conflicts sending reports: older
+    /// records here must not overwrite newer ones there.
     pub fn sync_reset(&self) -> Result<()> {
         Ok(self.services.db.sync_reset()?)
     }

@@ -11,6 +11,56 @@ install. The apps never load YouTube's web player or a web view.
 > third-party clients may conflict with YouTube's Terms of Service; use it at your own discretion.
 > No credentials, tokens or Google OAuth clients are included in this repository.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/iphone/subscriptions.png" width="185" alt="iPhone: Subscriptions feed with a resume bar on the first video">
+  <img src="docs/screenshots/iphone/channel.png" width="185" alt="iPhone: a channel page">
+  <img src="docs/screenshots/android/subscriptions.png" width="185" alt="Android: Subscriptions feed">
+  <img src="docs/screenshots/android/explore.png" width="185" alt="Android: Explore with topic chips">
+</p>
+<p align="center"><sub>iPhone (SwiftUI) and Android (Jetpack Compose)</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/mac/subscriptions.png" width="760" alt="Mac: sidebar, Subscriptions grid and the details inspector for the selected video">
+</p>
+<p align="center"><sub>Mac (SwiftUI): sidebar, grid and the details inspector</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/linux/watch.png" width="760" alt="Linux: the GTK app's watch page playing a video, with Up next beside the player">
+</p>
+<p align="center"><sub>Linux (GTK 4 + libadwaita): the watch page, playing through GStreamer</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/ipad/subscriptions.png" height="200" alt="iPad: sidebar and Subscriptions grid">
+  <img src="docs/screenshots/vision/subscriptions.png" height="200" alt="Apple Vision Pro: the main window">
+  <img src="docs/screenshots/watch/now-playing.png" height="200" alt="Apple Watch: Now Playing, controlling the phone">
+</p>
+<p align="center"><sub>iPad, Apple Vision Pro and Apple Watch</sub></p>
+
+These are the real apps showing real feeds, without signing in to Google. Every screen of every
+app is in [docs/screenshots.md](docs/screenshots.md). There are none of the Windows app yet: it
+hasn't been run on Windows.
+
+## Performance
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/benchmarks/summary-dark.svg">
+    <img src="docs/benchmarks/summary-light.svg" width="760" alt="Bar chart. Memory with a list of videos on screen: yt-lite's Mac app 58 MB, youtube.com in Chrome 883 MB, in WebKit 826 MB. CPU time to play 30 seconds of the same 1080p video: yt-lite 2.92 CPU-seconds, Chrome 13.7, WebKit 7.89.">
+  </picture>
+</p>
+
+Measured on 2026-11-14 on one Mac, signed out, with the same videos. On Android, against the
+YouTube app in the same emulator, yt-lite's APK is 12 MB against 133 MB, it cold-starts in
+216 ms against 487 ms, and it plays a video in 69 MB of memory against 392 MB.
+
+It is not ahead everywhere. When no ad plays, youtube.com shows a video's first frame as fast as
+yt-lite does. On Android the YouTube app scrolls more smoothly and downloaded less during
+playback. And this compares a small client with a full one: no comments, no recommendations
+beside the player, no ads. [docs/benchmarks.md](docs/benchmarks.md) has every figure, how it was
+measured and what it does not show.
+
 ## What the core does
 
 `crates/core` (`yt-lite-core`) has no UI. Everything in it is blocking and thread-safe; each app
@@ -417,7 +467,9 @@ android/             Jetpack Compose Android app (see docs/android.md)
 windows/             WinUI 3 Windows app (see docs/windows.md)
 scripts/build-apple.sh, scripts/build-android.sh, scripts/build-windows.ps1
 scripts/make-icons.swift   the Apple and Windows app icons (Android's is a vector)
+scripts/bench/             the benchmarks against youtube.com and the YouTube app (see docs/benchmarks.md)
 docs/apple.md, docs/android.md, docs/linux.md, docs/windows.md
+docs/screenshots.md, docs/benchmarks.md
 ```
 
 ### Planned

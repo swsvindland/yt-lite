@@ -1,0 +1,416 @@
+{
+  "schema": "yt-lite-bench/1",
+  "name": "ytlite-browse-cold",
+  "official": true,
+  "written": "2026-11-14T18:48:08.995Z",
+  "machine": {
+    "model": "MacBookPro18,2",
+    "chip": "Apple M1 Max",
+    "cores": 10,
+    "memory_gb": 32,
+    "macos": "27.2.1 (26B131)",
+    "power_source": "AC Power",
+    "displays": [
+      {
+        "name": "Color LCD",
+        "pixels": "3456 x 2234",
+        "resolution": "1728 x 1117 @ 120.00Hz",
+        "main": true
+      }
+    ],
+    "node": "v24.14.0",
+    "repo_commit": "dc13ed9",
+    "repo_dirty": true,
+    "load_avg": [
+      2.56,
+      3.09,
+      4.04
+    ]
+  },
+  "subject": {
+    "name": "yt-lite",
+    "engine": "yt-lite Mac app (SwiftUI + Rust core, AVPlayer)",
+    "version": "0.1 (4)",
+    "bundle_id": "local.ytlite.bench",
+    "configuration": "Release, arm64, ad-hoc signed, App Sandbox, DEBUG Swift condition for the launch hooks only",
+    "built_from": "a scratch copy of the repository at dc13ed9 whose only source difference is the keyring service name in crates/ffi/src/lib.rs (\"yt-lite\" becomes \"yt-lite-demo\"), so the app cannot pick up an existing yt-lite sign-in"
+  },
+  "scenario": "browse",
+  "params": {
+    "section": "Subscriptions",
+    "state": "cold",
+    "idle_s": 30,
+    "signed_in": false,
+    "channels": {
+      "UCHnyfMqiRRG1u-2MsSQLbXA": "Veritasium",
+      "UCsXVk37bltHxD1rDPwtNM8Q": "Kurzgesagt – In a Nutshell",
+      "UCYO_jab_esuFRV4b17AJtAw": "3Blue1Brown",
+      "UCLA_DiR1FfKNvjuUpBHmylQ": "NASA",
+      "UC9-y-6csu5WGm29I7JiwpnA": "Computerphile",
+      "UCy0tKL1T7wFoYcxCe0xjN6Q": "Technology Connections"
+    },
+    "smart_downloads": "off (on by default; they would download videos in the background)"
+  },
+  "invalid_runs": 0,
+  "summary": {
+    "process_started_ms": {
+      "n": 3,
+      "missing": 0,
+      "median": 112,
+      "min": 109,
+      "max": 126,
+      "samples": [
+        126,
+        112,
+        109
+      ]
+    },
+    "window_on_screen_ms": {
+      "n": 3,
+      "missing": 0,
+      "median": 790,
+      "min": 782,
+      "max": 801,
+      "samples": [
+        801,
+        790,
+        782
+      ]
+    },
+    "feed_first_rows_in_database_ms": {
+      "n": 3,
+      "missing": 0,
+      "median": 798,
+      "min": 796,
+      "max": 807,
+      "samples": [
+        807,
+        796,
+        798
+      ]
+    },
+    "feed_complete_in_database_ms": {
+      "n": 3,
+      "missing": 0,
+      "median": 1056,
+      "min": 1055,
+      "max": 1065,
+      "samples": [
+        1065,
+        1055,
+        1056
+      ]
+    },
+    "memory_app_process_mb": {
+      "n": 3,
+      "missing": 0,
+      "median": 55.5,
+      "min": 55.2,
+      "max": 56.1,
+      "samples": [
+        56.1,
+        55.5,
+        55.2
+      ]
+    },
+    "memory_with_attributed_helpers_mb": {
+      "n": 3,
+      "missing": 0,
+      "median": 57.5,
+      "min": 57.2,
+      "max": 58.2,
+      "samples": [
+        58.2,
+        57.5,
+        57.2
+      ]
+    },
+    "processes": {
+      "n": 3,
+      "missing": 0,
+      "median": 2,
+      "min": 2,
+      "max": 2,
+      "samples": [
+        2,
+        2,
+        2
+      ]
+    },
+    "cpu_s_launch_to_idle": {
+      "n": 3,
+      "missing": 0,
+      "median": 0.82,
+      "min": 0.82,
+      "max": 0.85,
+      "samples": [
+        0.82,
+        0.85,
+        0.82
+      ]
+    },
+    "energy_j_launch_to_idle": {
+      "n": 3,
+      "missing": 0,
+      "median": 1.37,
+      "min": 1.37,
+      "max": 1.39,
+      "samples": [
+        1.37,
+        1.37,
+        1.39
+      ]
+    },
+    "process_tree_received_kb": {
+      "n": 3,
+      "missing": 0,
+      "median": 1517.79,
+      "min": 1517.62,
+      "max": 1517.83,
+      "samples": [
+        1517.83,
+        1517.79,
+        1517.62
+      ]
+    },
+    "feed_videos": {
+      "n": 3,
+      "missing": 0,
+      "median": 90,
+      "min": 90,
+      "max": 90,
+      "samples": [
+        90,
+        90,
+        90
+      ]
+    },
+    "machine_busy_cpu_s": {
+      "n": 3,
+      "missing": 0,
+      "median": 52.64,
+      "min": 51.24,
+      "max": 53.46,
+      "samples": [
+        53.46,
+        52.64,
+        51.24
+      ]
+    }
+  },
+  "runs": [
+    {
+      "state": "cold",
+      "timing_proxy_ms": {
+        "process_started": 126,
+        "window_on_screen": 801,
+        "feed_first_rows_in_database": 807,
+        "feed_complete_in_database": 1065
+      },
+      "feed_videos": 90,
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "yt-lite",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "after_idle": {
+        "processes": 2,
+        "footprint_mb": 58.2,
+        "footprint_source": "footprint(1)",
+        "main_footprint_mb": 56.1,
+        "cpu_s": 0.817,
+        "cpu_s_live_processes": 0.817,
+        "energy_j": 1.37,
+        "by_process": [
+          {
+            "pid": 42889,
+            "name": "yt-lite",
+            "footprint_mb": 56.1,
+            "cpu_s": 0.79
+          },
+          {
+            "pid": 42893,
+            "name": "SetStoreUpdateService",
+            "via": "responsible",
+            "footprint_mb": 2.1,
+            "cpu_s": 0.027
+          }
+        ]
+      },
+      "launch_to_idle_s": 34.4,
+      "machine_busy_cpu_s": 53.46,
+      "process_tree_network": {
+        "bytes_in": 1554262,
+        "bytes_out": 44599,
+        "by_process": [
+          {
+            "pid": 42889,
+            "name": "yt-lite",
+            "in": 1554262,
+            "out": 44599
+          }
+        ],
+        "nettop_samples": 31
+      },
+      "account_check": {
+        "ok": true,
+        "subscribed_channels": 0,
+        "feed_videos": 90,
+        "feed_videos_from_other_channels": 0,
+        "db_present": true
+      },
+      "load_avg_1m": 2.3
+    },
+    {
+      "state": "cold",
+      "timing_proxy_ms": {
+        "process_started": 112,
+        "window_on_screen": 790,
+        "feed_first_rows_in_database": 796,
+        "feed_complete_in_database": 1055
+      },
+      "feed_videos": 90,
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "yt-lite",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "after_idle": {
+        "processes": 2,
+        "footprint_mb": 57.5,
+        "footprint_source": "footprint(1)",
+        "main_footprint_mb": 55.5,
+        "cpu_s": 0.846,
+        "cpu_s_live_processes": 0.846,
+        "energy_j": 1.37,
+        "by_process": [
+          {
+            "pid": 43058,
+            "name": "yt-lite",
+            "footprint_mb": 55.5,
+            "cpu_s": 0.819
+          },
+          {
+            "pid": 43063,
+            "name": "SetStoreUpdateService",
+            "via": "responsible",
+            "footprint_mb": 2,
+            "cpu_s": 0.026
+          }
+        ]
+      },
+      "launch_to_idle_s": 34.6,
+      "machine_busy_cpu_s": 52.64,
+      "process_tree_network": {
+        "bytes_in": 1554214,
+        "bytes_out": 44794,
+        "by_process": [
+          {
+            "pid": 43058,
+            "name": "yt-lite",
+            "in": 1554214,
+            "out": 44794
+          }
+        ],
+        "nettop_samples": 33
+      },
+      "account_check": {
+        "ok": true,
+        "subscribed_channels": 0,
+        "feed_videos": 90,
+        "feed_videos_from_other_channels": 0,
+        "db_present": true
+      },
+      "load_avg_1m": 2.54
+    },
+    {
+      "state": "cold",
+      "timing_proxy_ms": {
+        "process_started": 109,
+        "window_on_screen": 782,
+        "feed_first_rows_in_database": 798,
+        "feed_complete_in_database": 1056
+      },
+      "feed_videos": 90,
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "yt-lite",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "after_idle": {
+        "processes": 2,
+        "footprint_mb": 57.2,
+        "footprint_source": "footprint(1)",
+        "main_footprint_mb": 55.2,
+        "cpu_s": 0.82,
+        "cpu_s_live_processes": 0.82,
+        "energy_j": 1.39,
+        "by_process": [
+          {
+            "pid": 43222,
+            "name": "yt-lite",
+            "footprint_mb": 55.2,
+            "cpu_s": 0.794
+          },
+          {
+            "pid": 43227,
+            "name": "SetStoreUpdateService",
+            "via": "responsible",
+            "footprint_mb": 2,
+            "cpu_s": 0.027
+          }
+        ]
+      },
+      "launch_to_idle_s": 34.4,
+      "machine_busy_cpu_s": 51.24,
+      "process_tree_network": {
+        "bytes_in": 1554038,
+        "bytes_out": 44612,
+        "by_process": [
+          {
+            "pid": 43222,
+            "name": "yt-lite",
+            "in": 1554038,
+            "out": 44612
+          }
+        ],
+        "nettop_samples": 34
+      },
+      "account_check": {
+        "ok": true,
+        "subscribed_channels": 0,
+        "feed_videos": 90,
+        "feed_videos_from_other_channels": 0,
+        "db_present": true
+      },
+      "load_avg_1m": 2.56
+    }
+  ]
+}

@@ -8,6 +8,15 @@ with the progress notification, playing a download as video and audio with the n
 downloads (periodic and "Update now", staying within the budget), a download you ask for taking
 over from smart downloads, and turning them off.
 
+<p>
+  <img src="screenshots/android/subscriptions.png" width="200" alt="Subscriptions with a resume bar, a watched video and a download badge">
+  <img src="screenshots/android/channel.png" width="200" alt="A channel page">
+  <img src="screenshots/android/mini-player.png" width="200" alt="Audio-only mini player over the feed">
+  <img src="screenshots/android/downloads.png" width="200" alt="Downloads and storage">
+</p>
+
+More in [screenshots.md](screenshots.md#android) (emulator, 2026-11-14, not signed in).
+
 ## Run it on your phone
 
 ```sh

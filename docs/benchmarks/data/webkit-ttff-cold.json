@@ -1,0 +1,540 @@
+{
+  "schema": "yt-lite-bench/1",
+  "name": "webkit-ttff-cold",
+  "official": true,
+  "written": "2026-11-14T20:40:07.460Z",
+  "machine": {
+    "model": "MacBookPro18,2",
+    "chip": "Apple M1 Max",
+    "cores": 10,
+    "memory_gb": 32,
+    "macos": "27.2.1 (26B131)",
+    "power_source": "AC Power",
+    "displays": [
+      {
+        "name": "Color LCD",
+        "pixels": "3456 x 2234",
+        "resolution": "1728 x 1117 @ 120.00Hz",
+        "main": true
+      }
+    ],
+    "node": "v24.14.0",
+    "repo_commit": "dc13ed9",
+    "repo_dirty": true,
+    "load_avg": [
+      4.66,
+      6.42,
+      8.05
+    ]
+  },
+  "subject": {
+    "name": "webkit",
+    "engine": "WKWebView (system WebKit, the engine Safari uses)",
+    "version": "WebKit 22625.2.8.11.9 (Safari 27.2)",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+    "flags": [
+      "non-persistent data store",
+      "autoplay allowed",
+      "user agent suffix \"Version/27.2 Safari/605.1.15\"",
+      "window 1440x900"
+    ],
+    "notes": "Not Safari itself: no Safari UI, extensions or content blockers."
+  },
+  "scenario": "ttff-cold",
+  "params": {
+    "video_id": "kX9Lgt-EWWM",
+    "logged_in": false,
+    "from": "navigation start of /watch (fresh browser profile)",
+    "ads": "left to play, nothing clicked; a run stops waiting for the video's own first frame 60 s after the first frame"
+  },
+  "aborted": null,
+  "superseded_runs": [
+    {
+      "run": 1,
+      "replaced": "2026-11-14T20:36:55.452Z",
+      "why": "load spike: 1-minute load average 211.3, above the 8 performance cores",
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "timing_ms": {
+        "response_start": 121,
+        "dom_content_loaded": 1596,
+        "first_frame": 1856,
+        "first_frame_callback": 1856,
+        "first_content_frame": 33055
+      },
+      "first_frame_was_ad": true,
+      "ads_before_content": 2,
+      "first_frame": {
+        "width": 1920,
+        "height": 1080
+      },
+      "first_content_frame": {
+        "width": 1920,
+        "height": 1080,
+        "media_time": 0
+      },
+      "video_id": "kX9Lgt-EWWM",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "webkit-host",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 211.26,
+      "invalid": "load spike: 1-minute load average 211.3, above the 8 performance cores",
+      "flagged_after_the_pass": true
+    },
+    {
+      "run": 2,
+      "replaced": "2026-11-14T20:37:56.675Z",
+      "why": "load spike: 1-minute load average 177.0, above the 8 performance cores",
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "timing_ms": {
+        "response_start": 106,
+        "dom_content_loaded": 1436,
+        "first_frame": 1689,
+        "first_frame_callback": 1689,
+        "first_content_frame": 17335
+      },
+      "first_frame_was_ad": true,
+      "ads_before_content": 1,
+      "first_frame": {
+        "width": 1920,
+        "height": 1080
+      },
+      "first_content_frame": {
+        "width": 1920,
+        "height": 1080,
+        "media_time": 0
+      },
+      "video_id": "kX9Lgt-EWWM",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "webkit-host",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 177.01,
+      "invalid": "load spike: 1-minute load average 177.0, above the 8 performance cores",
+      "flagged_after_the_pass": true
+    },
+    {
+      "run": 3,
+      "replaced": "2026-11-14T20:38:39.303Z",
+      "why": "load spike: 1-minute load average 80.9, above the 8 performance cores",
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "timing_ms": {
+        "response_start": 73,
+        "dom_content_loaded": 1106,
+        "first_frame": 1348,
+        "first_frame_callback": 1348,
+        "first_content_frame": 54640
+      },
+      "first_frame_was_ad": true,
+      "ads_before_content": 2,
+      "first_frame": {
+        "width": 1920,
+        "height": 1080
+      },
+      "first_content_frame": {
+        "width": 1920,
+        "height": 1080,
+        "media_time": 0
+      },
+      "video_id": "kX9Lgt-EWWM",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "webkit-host",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 80.9,
+      "invalid": "load spike: 1-minute load average 80.9, above the 8 performance cores",
+      "flagged_after_the_pass": true
+    },
+    {
+      "run": 4,
+      "replaced": "2026-11-14T20:39:30.529Z",
+      "why": "load spike: 1-minute load average 51.7, above the 8 performance cores",
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "timing_ms": {
+        "response_start": 64,
+        "dom_content_loaded": 1437,
+        "first_frame": 1679,
+        "first_frame_callback": 1679,
+        "first_content_frame": 17273
+      },
+      "first_frame_was_ad": true,
+      "ads_before_content": 1,
+      "first_frame": {
+        "width": 1920,
+        "height": 1080
+      },
+      "first_content_frame": {
+        "width": 1920,
+        "height": 1080,
+        "media_time": 0
+      },
+      "video_id": "kX9Lgt-EWWM",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "webkit-host",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 51.69,
+      "invalid": "load spike: 1-minute load average 51.7, above the 8 performance cores",
+      "flagged_after_the_pass": true
+    },
+    {
+      "run": 5,
+      "replaced": "2026-11-14T20:40:07.459Z",
+      "why": "load spike: 1-minute load average 32.2, above the 8 performance cores",
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "timing_ms": {
+        "response_start": 87,
+        "dom_content_loaded": 1245,
+        "first_frame": 1486,
+        "first_frame_callback": 1486,
+        "first_content_frame": 17099
+      },
+      "first_frame_was_ad": true,
+      "ads_before_content": 1,
+      "first_frame": {
+        "width": 1920,
+        "height": 1080
+      },
+      "first_content_frame": {
+        "width": 1920,
+        "height": 1080,
+        "media_time": 0
+      },
+      "video_id": "kX9Lgt-EWWM",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "webkit-host",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 32.22,
+      "invalid": "load spike: 1-minute load average 32.2, above the 8 performance cores",
+      "flagged_after_the_pass": true
+    }
+  ],
+  "first_written": "2026-11-14T19:32:34.065Z",
+  "runs_with_ad_first": 5,
+  "invalid_runs": 1,
+  "summary": {
+    "first_frame_ms": {
+      "n": 4,
+      "missing": 0,
+      "median": 1263,
+      "min": 1091,
+      "max": 1334,
+      "samples": [
+        1091,
+        1334,
+        1205,
+        1321
+      ]
+    },
+    "first_content_frame_ms": {
+      "n": 4,
+      "missing": 0,
+      "median": 26410.5,
+      "min": 16618,
+      "max": 38353,
+      "samples": [
+        16618,
+        29433,
+        38353,
+        23388
+      ]
+    },
+    "response_start_ms": {
+      "n": 4,
+      "missing": 0,
+      "median": 76,
+      "min": 69,
+      "max": 92,
+      "samples": [
+        77,
+        75,
+        92,
+        69
+      ]
+    },
+    "dom_content_loaded_ms": {
+      "n": 4,
+      "missing": 0,
+      "median": 968.5,
+      "min": 884,
+      "max": 1153,
+      "samples": [
+        884,
+        1153,
+        1011,
+        926
+      ]
+    }
+  },
+  "runs": [
+    {
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "timing_ms": {
+        "response_start": 77,
+        "dom_content_loaded": 884,
+        "first_frame": 1091,
+        "first_frame_callback": 1091,
+        "first_content_frame": 16618
+      },
+      "first_frame_was_ad": true,
+      "ads_before_content": 1,
+      "first_frame": {
+        "width": 1920,
+        "height": 1080
+      },
+      "first_content_frame": {
+        "width": 1920,
+        "height": 1080,
+        "media_time": 0
+      },
+      "video_id": "kX9Lgt-EWWM",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "webkit-host",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 4.58
+    },
+    {
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "timing_ms": {
+        "response_start": 62,
+        "dom_content_loaded": 1205,
+        "first_frame": 1431,
+        "first_frame_callback": 1431,
+        "first_content_frame": 48036
+      },
+      "first_frame_was_ad": true,
+      "ads_before_content": 2,
+      "first_frame": {
+        "width": 854,
+        "height": 480
+      },
+      "first_content_frame": {
+        "width": 1920,
+        "height": 1080,
+        "media_time": 0
+      },
+      "video_id": "kX9Lgt-EWWM",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 0,
+            "covered_by": [
+              "Claude"
+            ]
+          }
+        ],
+        "min_visible_fraction": 0,
+        "front_window_visible_fraction": 0,
+        "frontmost_app": "Claude",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "invalid": "the page was hidden (browser window covered or minimized)",
+      "load_avg_1m": 6.29
+    },
+    {
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "timing_ms": {
+        "response_start": 75,
+        "dom_content_loaded": 1153,
+        "first_frame": 1334,
+        "first_frame_callback": 1334,
+        "first_content_frame": 29433
+      },
+      "first_frame_was_ad": true,
+      "ads_before_content": 2,
+      "first_frame": {
+        "width": 1920,
+        "height": 1080
+      },
+      "first_content_frame": {
+        "width": 1920,
+        "height": 1080,
+        "media_time": 0
+      },
+      "video_id": "kX9Lgt-EWWM",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "webkit-host",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 4.69
+    },
+    {
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "timing_ms": {
+        "response_start": 92,
+        "dom_content_loaded": 1011,
+        "first_frame": 1205,
+        "first_frame_callback": 1205,
+        "first_content_frame": 38353
+      },
+      "first_frame_was_ad": true,
+      "ads_before_content": 2,
+      "first_frame": {
+        "width": 1920,
+        "height": 1080
+      },
+      "first_content_frame": {
+        "width": 1920,
+        "height": 1080,
+        "media_time": 0
+      },
+      "video_id": "kX9Lgt-EWWM",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "webkit-host",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 3.87
+    },
+    {
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "timing_ms": {
+        "response_start": 69,
+        "dom_content_loaded": 926,
+        "first_frame": 1321,
+        "first_frame_callback": 1321,
+        "first_content_frame": 23388
+      },
+      "first_frame_was_ad": true,
+      "ads_before_content": 2,
+      "first_frame": {
+        "width": 1920,
+        "height": 1080
+      },
+      "first_content_frame": {
+        "width": 1920,
+        "height": 1080,
+        "media_time": 0
+      },
+      "video_id": "kX9Lgt-EWWM",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "webkit-host",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 4.66
+    }
+  ]
+}

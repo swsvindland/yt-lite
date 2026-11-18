@@ -1,0 +1,553 @@
+{
+  "schema": "yt-lite-bench/1",
+  "name": "chrome-ttff-click",
+  "official": true,
+  "written": "2026-11-14T20:16:59.640Z",
+  "machine": {
+    "model": "MacBookPro18,2",
+    "chip": "Apple M1 Max",
+    "cores": 10,
+    "memory_gb": 32,
+    "macos": "27.2.1 (26B131)",
+    "power_source": "AC Power",
+    "displays": [
+      {
+        "name": "Color LCD",
+        "pixels": "3456 x 2234",
+        "resolution": "1728 x 1117 @ 120.00Hz",
+        "main": true
+      }
+    ],
+    "node": "v24.14.0",
+    "repo_commit": "dc13ed9",
+    "repo_dirty": true,
+    "load_avg": [
+      6.89,
+      4.6,
+      7.13
+    ]
+  },
+  "subject": {
+    "name": "chrome",
+    "engine": "Chrome for Testing",
+    "version": "Chrome/156.0.8078.4",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+    "flags": [
+      "--remote-debugging-port=0",
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--disable-search-engine-choice-screen",
+      "--use-mock-keychain",
+      "--password-store=basic",
+      "--autoplay-policy=no-user-gesture-required",
+      "--window-size=1440,900",
+      "--window-position=60,60",
+      "--lang=en-US"
+    ]
+  },
+  "scenario": "ttff-click",
+  "params": {
+    "video_id": "kX9Lgt-EWWM",
+    "logged_in": false,
+    "from": "click on the result in a loaded results page",
+    "ads": "left to play, nothing clicked; a run stops waiting for the video's own first frame 60 s after the first frame"
+  },
+  "aborted": null,
+  "superseded_runs": [
+    {
+      "run": 1,
+      "replaced": "2026-11-14T20:15:41.958Z",
+      "why": "load spike: 1-minute load average 56.5, above the 8 performance cores",
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "clicked": {
+        "video_id": "0yuPEMbVkZA",
+        "exact_match": false,
+        "results": 9
+      },
+      "timing_ms": {
+        "first_frame": 1566.3,
+        "first_content_frame": 1566.3
+      },
+      "first_frame_was_ad": false,
+      "ads_before_content": 0,
+      "first_frame": {
+        "width": 640,
+        "height": 360
+      },
+      "first_content_frame": {
+        "width": 640,
+        "height": 360,
+        "media_time": 0
+      },
+      "video_id": "0yuPEMbVkZA",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "Google Chrome for Testing",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 56.54,
+      "invalid": "load spike: 1-minute load average 56.5, above the 8 performance cores",
+      "flagged_after_the_pass": true
+    },
+    {
+      "run": 2,
+      "replaced": "2026-11-14T20:16:01.720Z",
+      "why": "load spike: 1-minute load average 141.4, above the 8 performance cores",
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "clicked": {
+        "video_id": "kX9Lgt-EWWM",
+        "exact_match": true,
+        "results": 10
+      },
+      "timing_ms": {
+        "first_frame": 989.7,
+        "first_content_frame": 31556.7
+      },
+      "first_frame_was_ad": true,
+      "ads_before_content": 2,
+      "first_frame": {
+        "width": 1080,
+        "height": 608
+      },
+      "first_content_frame": {
+        "width": 1920,
+        "height": 1080,
+        "media_time": 0
+      },
+      "video_id": "kX9Lgt-EWWM",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "Google Chrome for Testing",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 141.36,
+      "invalid": "load spike: 1-minute load average 141.4, above the 8 performance cores",
+      "flagged_after_the_pass": true
+    },
+    {
+      "run": 3,
+      "replaced": "2026-11-14T20:16:20.968Z",
+      "why": "load spike: 1-minute load average 104.9, above the 8 performance cores",
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "clicked": {
+        "video_id": "0yuPEMbVkZA",
+        "exact_match": false,
+        "results": 9
+      },
+      "timing_ms": {
+        "first_frame": 605.7,
+        "first_content_frame": 605.7
+      },
+      "first_frame_was_ad": false,
+      "ads_before_content": 0,
+      "first_frame": {
+        "width": 640,
+        "height": 360
+      },
+      "first_content_frame": {
+        "width": 640,
+        "height": 360,
+        "media_time": 0
+      },
+      "video_id": "0yuPEMbVkZA",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "Google Chrome for Testing",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 104.92,
+      "invalid": "load spike: 1-minute load average 104.9, above the 8 performance cores",
+      "flagged_after_the_pass": true
+    },
+    {
+      "run": 4,
+      "replaced": "2026-11-14T20:16:40.266Z",
+      "why": "the window was only 0% visible (covered by Claude)",
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "clicked": {
+        "video_id": "kX9Lgt-EWWM",
+        "exact_match": true,
+        "results": 9
+      },
+      "timing_ms": {
+        "first_frame": 1061.1,
+        "first_content_frame": 57609.1
+      },
+      "first_frame_was_ad": true,
+      "ads_before_content": 2,
+      "first_frame": {
+        "width": 1280,
+        "height": 720
+      },
+      "first_content_frame": {
+        "width": 1920,
+        "height": 1080,
+        "media_time": 0
+      },
+      "video_id": "kX9Lgt-EWWM",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 0,
+            "covered_by": [
+              "Claude"
+            ]
+          }
+        ],
+        "min_visible_fraction": 0,
+        "front_window_visible_fraction": 0,
+        "frontmost_app": "Claude",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "invalid": "the window was only 0% visible (covered by Claude)",
+      "load_avg_1m": 126.21
+    },
+    {
+      "run": 5,
+      "replaced": "2026-11-14T20:16:59.639Z",
+      "why": "load spike: 1-minute load average 236.7, above the 8 performance cores",
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "clicked": {
+        "video_id": "kX9Lgt-EWWM",
+        "exact_match": true,
+        "results": 8
+      },
+      "timing_ms": {
+        "first_frame": 1162.5,
+        "first_content_frame": 31796
+      },
+      "first_frame_was_ad": true,
+      "ads_before_content": 2,
+      "first_frame": {
+        "width": 1080,
+        "height": 608
+      },
+      "first_content_frame": {
+        "width": 1920,
+        "height": 1080,
+        "media_time": 0
+      },
+      "video_id": "kX9Lgt-EWWM",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "Google Chrome for Testing",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 236.73,
+      "invalid": "load spike: 1-minute load average 236.7, above the 8 performance cores",
+      "flagged_after_the_pass": true
+    }
+  ],
+  "first_written": "2026-11-14T19:16:42.389Z",
+  "runs_with_ad_first": 0,
+  "invalid_runs": 0,
+  "summary": {
+    "first_frame_ms": {
+      "n": 5,
+      "missing": 0,
+      "median": 505,
+      "min": 393.6,
+      "max": 1064,
+      "samples": [
+        1064,
+        784.5,
+        505,
+        393.6,
+        456.6
+      ]
+    },
+    "first_content_frame_ms": {
+      "n": 5,
+      "missing": 0,
+      "median": 505,
+      "min": 393.6,
+      "max": 1064,
+      "samples": [
+        1064,
+        784.5,
+        505,
+        393.6,
+        456.6
+      ]
+    },
+    "first_content_frame_ms_runs_without_ad": {
+      "n": 5,
+      "missing": 0,
+      "median": 505,
+      "min": 393.6,
+      "max": 1064,
+      "samples": [
+        1064,
+        784.5,
+        505,
+        393.6,
+        456.6
+      ]
+    }
+  },
+  "runs": [
+    {
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "clicked": {
+        "video_id": "ZMNK03MKevU",
+        "exact_match": false,
+        "results": 5
+      },
+      "timing_ms": {
+        "first_frame": 1064,
+        "first_content_frame": 1064
+      },
+      "first_frame_was_ad": false,
+      "ads_before_content": 0,
+      "first_frame": {
+        "width": 640,
+        "height": 360
+      },
+      "first_content_frame": {
+        "width": 640,
+        "height": 360,
+        "media_time": 0
+      },
+      "video_id": "ZMNK03MKevU",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "Google Chrome for Testing",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 3.09
+    },
+    {
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "clicked": {
+        "video_id": "ZMNK03MKevU",
+        "exact_match": false,
+        "results": 7
+      },
+      "timing_ms": {
+        "first_frame": 784.5,
+        "first_content_frame": 784.5
+      },
+      "first_frame_was_ad": false,
+      "ads_before_content": 0,
+      "first_frame": {
+        "width": 640,
+        "height": 360
+      },
+      "first_content_frame": {
+        "width": 640,
+        "height": 360,
+        "media_time": 0
+      },
+      "video_id": "ZMNK03MKevU",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "Google Chrome for Testing",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 2.93
+    },
+    {
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "clicked": {
+        "video_id": "0yuPEMbVkZA",
+        "exact_match": false,
+        "results": 10
+      },
+      "timing_ms": {
+        "first_frame": 505,
+        "first_content_frame": 505
+      },
+      "first_frame_was_ad": false,
+      "ads_before_content": 0,
+      "first_frame": {
+        "width": 640,
+        "height": 360
+      },
+      "first_content_frame": {
+        "width": 640,
+        "height": 360,
+        "media_time": 0
+      },
+      "video_id": "0yuPEMbVkZA",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "Google Chrome for Testing",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 3.45
+    },
+    {
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "clicked": {
+        "video_id": "ZMNK03MKevU",
+        "exact_match": false,
+        "results": 7
+      },
+      "timing_ms": {
+        "first_frame": 393.6,
+        "first_content_frame": 393.6
+      },
+      "first_frame_was_ad": false,
+      "ads_before_content": 0,
+      "first_frame": {
+        "width": 640,
+        "height": 360
+      },
+      "first_content_frame": {
+        "width": 640,
+        "height": 360,
+        "media_time": 0
+      },
+      "video_id": "ZMNK03MKevU",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "Google Chrome for Testing",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 3.64
+    },
+    {
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "clicked": {
+        "video_id": "0yuPEMbVkZA",
+        "exact_match": false,
+        "results": 10
+      },
+      "timing_ms": {
+        "first_frame": 456.6,
+        "first_content_frame": 456.6
+      },
+      "first_frame_was_ad": false,
+      "ads_before_content": 0,
+      "first_frame": {
+        "width": 640,
+        "height": 360
+      },
+      "first_content_frame": {
+        "width": 640,
+        "height": 360,
+        "media_time": 0
+      },
+      "video_id": "0yuPEMbVkZA",
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "Google Chrome for Testing",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "load_avg_1m": 3.4
+    }
+  ]
+}

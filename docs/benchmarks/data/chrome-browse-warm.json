@@ -1,0 +1,1112 @@
+{
+  "schema": "yt-lite-bench/1",
+  "name": "chrome-browse-warm",
+  "official": true,
+  "written": "2026-11-14T19:05:25.971Z",
+  "machine": {
+    "model": "MacBookPro18,2",
+    "chip": "Apple M1 Max",
+    "cores": 10,
+    "memory_gb": 32,
+    "macos": "27.2.1 (26B131)",
+    "power_source": "AC Power",
+    "displays": [
+      {
+        "name": "Color LCD",
+        "pixels": "3456 x 2234",
+        "resolution": "1728 x 1117 @ 120.00Hz",
+        "main": true
+      }
+    ],
+    "node": "v24.14.0",
+    "repo_commit": "dc13ed9",
+    "repo_dirty": true,
+    "load_avg": [
+      5.87,
+      4.23,
+      3.79
+    ]
+  },
+  "subject": {
+    "name": "chrome",
+    "engine": "Chrome for Testing",
+    "version": "Chrome/156.0.8078.4",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+    "flags": [
+      "--remote-debugging-port=0",
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--disable-search-engine-choice-screen",
+      "--use-mock-keychain",
+      "--password-store=basic",
+      "--autoplay-policy=no-user-gesture-required",
+      "--window-size=1440,900",
+      "--window-position=60,60",
+      "--lang=en-US"
+    ]
+  },
+  "scenario": "browse",
+  "params": {
+    "url": "https://www.youtube.com/results?search_query=rust+programming+language",
+    "query": "rust programming language",
+    "idle_s": 30,
+    "state": "warm",
+    "window": "1440x900",
+    "logged_in": false
+  },
+  "aborted": null,
+  "invalid_runs": 0,
+  "summary": {
+    "dom_content_loaded_ms": {
+      "n": 3,
+      "missing": 0,
+      "median": 1523,
+      "min": 1522.1,
+      "max": 2180,
+      "samples": [
+        1523,
+        2180,
+        1522.1
+      ]
+    },
+    "load_ms": {
+      "n": 3,
+      "missing": 0,
+      "median": 1548.3,
+      "min": 1547.1,
+      "max": 2202.4,
+      "samples": [
+        1548.3,
+        2202.4,
+        1547.1
+      ]
+    },
+    "first_contentful_paint_ms": {
+      "n": 3,
+      "missing": 0,
+      "median": 1500,
+      "min": 1500,
+      "max": 2152,
+      "samples": [
+        1500,
+        2152,
+        1500
+      ]
+    },
+    "largest_contentful_paint_ms": {
+      "n": 3,
+      "missing": 0,
+      "median": 2032,
+      "min": 1968,
+      "max": 2516,
+      "samples": [
+        1968,
+        2516,
+        2032
+      ]
+    },
+    "first_thumbnail_painted_ms": {
+      "n": 3,
+      "missing": 0,
+      "median": 1817,
+      "min": 1761.3,
+      "max": 2408,
+      "samples": [
+        1761.3,
+        2408,
+        1817
+      ]
+    },
+    "viewport_thumbnails_painted_ms": {
+      "n": 3,
+      "missing": 0,
+      "median": 1932,
+      "min": 1816.5,
+      "max": 2461.9,
+      "samples": [
+        1816.5,
+        2461.9,
+        1932
+      ]
+    },
+    "requests_at_idle": {
+      "n": 3,
+      "missing": 0,
+      "median": 85,
+      "min": 82,
+      "max": 114,
+      "samples": [
+        114,
+        82,
+        85
+      ]
+    },
+    "transferred_kb_at_idle": {
+      "n": 3,
+      "missing": 0,
+      "median": 741.32,
+      "min": 546.94,
+      "max": 5573.39,
+      "samples": [
+        5573.39,
+        546.94,
+        741.32
+      ]
+    },
+    "script_transferred_kb": {
+      "n": 3,
+      "missing": 0,
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "samples": [
+        0,
+        0,
+        0
+      ]
+    },
+    "script_decoded_kb": {
+      "n": 3,
+      "missing": 0,
+      "median": 12741.61,
+      "min": 12741.61,
+      "max": 22421.49,
+      "samples": [
+        22421.49,
+        12741.61,
+        12741.61
+      ]
+    },
+    "main_thread_script_s_at_ready": {
+      "n": 3,
+      "missing": 0,
+      "median": 1.02,
+      "min": 0.8,
+      "max": 1.04,
+      "samples": [
+        1.02,
+        1.04,
+        0.8
+      ]
+    },
+    "main_thread_script_s_at_idle": {
+      "n": 3,
+      "missing": 0,
+      "median": 1.24,
+      "min": 1.05,
+      "max": 1.25,
+      "samples": [
+        1.24,
+        1.25,
+        1.05
+      ]
+    },
+    "main_thread_task_s_at_idle": {
+      "n": 3,
+      "missing": 0,
+      "median": 2.41,
+      "min": 2.1,
+      "max": 2.46,
+      "samples": [
+        2.46,
+        2.41,
+        2.1
+      ]
+    },
+    "memory_all_processes_mb": {
+      "n": 3,
+      "missing": 0,
+      "median": 707.7,
+      "min": 685.8,
+      "max": 769.6,
+      "samples": [
+        707.7,
+        685.8,
+        769.6
+      ]
+    },
+    "memory_tab_renderer_mb": {
+      "n": 3,
+      "missing": 0,
+      "median": 315.9,
+      "min": 282.3,
+      "max": 365.2,
+      "samples": [
+        315.9,
+        282.3,
+        365.2
+      ]
+    },
+    "processes": {
+      "n": 3,
+      "missing": 0,
+      "median": 12,
+      "min": 11,
+      "max": 12,
+      "samples": [
+        11,
+        12,
+        12
+      ]
+    },
+    "cpu_s_launch_to_idle": {
+      "n": 3,
+      "missing": 0,
+      "median": 10.01,
+      "min": 9.58,
+      "max": 11.94,
+      "samples": [
+        11.94,
+        10.01,
+        9.58
+      ]
+    },
+    "energy_j_launch_to_idle": {
+      "n": 3,
+      "missing": 0,
+      "median": 15.29,
+      "min": 12.93,
+      "max": 17.98,
+      "samples": [
+        17.98,
+        15.29,
+        12.93
+      ]
+    },
+    "process_tree_received_kb": {
+      "n": 3,
+      "missing": 0,
+      "median": 1091.19,
+      "min": 948.99,
+      "max": 6036.19,
+      "samples": [
+        6036.19,
+        1091.19,
+        948.99
+      ]
+    },
+    "machine_busy_cpu_s": {
+      "n": 3,
+      "missing": 0,
+      "median": 54.24,
+      "min": 50.51,
+      "max": 75.13,
+      "samples": [
+        54.24,
+        75.13,
+        50.51
+      ]
+    }
+  },
+  "runs": [
+    {
+      "launch_ms": 606.7,
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "ready_after_navigate_ms": 3926.9,
+      "timing_ms": {
+        "response_start": 139.7,
+        "dom_content_loaded": 1523,
+        "load": 1548.3,
+        "first_contentful_paint": 1500,
+        "first_thumbnail_painted": 1761.3,
+        "viewport_thumbnails_painted": 1816.5,
+        "fetch_start": 3.6,
+        "largest_contentful_paint": 1968
+      },
+      "viewport": [
+        1440,
+        757
+      ],
+      "dpr": 2,
+      "visibility": "visible",
+      "thumbnails_in_viewport": 3,
+      "network_at_ready": {
+        "requests": 88,
+        "transferred_bytes": 5113852,
+        "decoded_bytes": 35259282,
+        "failed": 9,
+        "by_type": {
+          "document": {
+            "requests": 3,
+            "transferred": 1909,
+            "decoded": 4002732
+          },
+          "other": {
+            "requests": 7,
+            "transferred": 247110,
+            "decoded": 7390
+          },
+          "script": {
+            "requests": 23,
+            "transferred": 0,
+            "decoded": 22907174
+          },
+          "css": {
+            "requests": 10,
+            "transferred": 0,
+            "decoded": 7116839
+          },
+          "xhr_fetch": {
+            "requests": 27,
+            "transferred": 4821739,
+            "decoded": 1053120
+          },
+          "font": {
+            "requests": 3,
+            "transferred": 0,
+            "decoded": 91732
+          },
+          "image": {
+            "requests": 11,
+            "transferred": 16713,
+            "decoded": 54010
+          },
+          "media": {
+            "requests": 4,
+            "transferred": 26381,
+            "decoded": 26285
+          }
+        }
+      },
+      "main_thread_at_ready": {
+        "script_s": 1.018888,
+        "layout_s": 0.048452,
+        "style_s": 0.064895,
+        "task_s": 1.541094,
+        "js_heap_used_mb": 108.16635131835938,
+        "dom_nodes": 29801
+      },
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "Google Chrome for Testing",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "lcp_element": {
+        "tag": "IMG",
+        "size": 140625
+      },
+      "resource_entries": 14,
+      "network_at_idle": {
+        "requests": 114,
+        "transferred_bytes": 5707152,
+        "decoded_bytes": 36024814,
+        "failed": 14,
+        "by_type": {
+          "document": {
+            "requests": 3,
+            "transferred": 1909,
+            "decoded": 4002732
+          },
+          "other": {
+            "requests": 8,
+            "transferred": 247110,
+            "decoded": 207146
+          },
+          "script": {
+            "requests": 26,
+            "transferred": 0,
+            "decoded": 22959607
+          },
+          "css": {
+            "requests": 10,
+            "transferred": 0,
+            "decoded": 7116839
+          },
+          "xhr_fetch": {
+            "requests": 47,
+            "transferred": 5414906,
+            "decoded": 1566379
+          },
+          "font": {
+            "requests": 3,
+            "transferred": 0,
+            "decoded": 91732
+          },
+          "image": {
+            "requests": 13,
+            "transferred": 16846,
+            "decoded": 54094
+          },
+          "media": {
+            "requests": 4,
+            "transferred": 26381,
+            "decoded": 26285
+          }
+        }
+      },
+      "main_thread_at_idle": {
+        "script_s": 1.244333,
+        "layout_s": 0.054847,
+        "style_s": 0.07796,
+        "task_s": 2.4556,
+        "js_heap_used_mb": 78.94594955444336,
+        "dom_nodes": 24019
+      },
+      "after_idle": {
+        "processes": 11,
+        "footprint_mb": 707.7,
+        "footprint_source": "footprint(1)",
+        "main_footprint_mb": 315.9,
+        "cpu_s": 11.935,
+        "cpu_s_live_processes": 11.639,
+        "energy_j": 17.98,
+        "by_process": [
+          {
+            "pid": 45204,
+            "name": "Google Chrome for Testing",
+            "footprint_mb": 96.5,
+            "cpu_s": 1.584
+          },
+          {
+            "pid": 45211,
+            "name": "Google Chrome for Testing Helper (Aperitif)",
+            "kind": "--type=gpu-process",
+            "footprint_mb": 153.4,
+            "cpu_s": 1.98
+          },
+          {
+            "pid": 45212,
+            "name": "Google Chrome for Testing Helper (Aperitif)",
+            "kind": "--type=utility --utility-sub-type=network.mojom.NetworkService",
+            "footprint_mb": 23,
+            "cpu_s": 0.435
+          },
+          {
+            "pid": 45213,
+            "name": "Google Chrome for Testing Helper (Aperitif)",
+            "kind": "--type=utility --utility-sub-type=storage.mojom.StorageService",
+            "footprint_mb": 8.7,
+            "cpu_s": 0.038
+          },
+          {
+            "pid": 45216,
+            "name": "Google Chrome for Testing Helper (Aperitif Renderer)",
+            "kind": "--type=renderer",
+            "footprint_mb": 51.7,
+            "cpu_s": 0.461
+          },
+          {
+            "pid": 45217,
+            "name": "Google Chrome for Testing Helper (Aperitif Renderer)",
+            "kind": "--type=renderer",
+            "footprint_mb": 315.9,
+            "cpu_s": 6.456
+          },
+          {
+            "pid": 45221,
+            "name": "Google Chrome for Testing Helper (Aperitif Renderer)",
+            "kind": "--type=renderer",
+            "footprint_mb": 13.1,
+            "cpu_s": 0.057
+          },
+          {
+            "pid": 45222,
+            "name": "Google Chrome for Testing Helper (Aperitif)",
+            "kind": "--type=utility --utility-sub-type=audio.mojom.AudioService",
+            "footprint_mb": 11.2,
+            "cpu_s": 0.15
+          },
+          {
+            "pid": 45223,
+            "name": "VTEncoderXPCService",
+            "via": "responsible",
+            "footprint_mb": 6.9,
+            "cpu_s": 0.059
+          },
+          {
+            "pid": 45224,
+            "name": "Google Chrome for Testing Helper (Aperitif)",
+            "kind": "--type=utility --utility-sub-type=video_capture.mojom.VideoCaptureService",
+            "footprint_mb": 13.5,
+            "cpu_s": 0.227
+          },
+          {
+            "pid": 45226,
+            "name": "Google Chrome for Testing Helper (Aperitif Renderer)",
+            "kind": "--type=renderer",
+            "footprint_mb": 13.9,
+            "cpu_s": 0.192
+          }
+        ]
+      },
+      "launch_to_idle_s": 34.9,
+      "machine_busy_cpu_s": 54.24,
+      "process_tree_network": {
+        "bytes_in": 6181056,
+        "bytes_out": 986535,
+        "by_process": [
+          {
+            "pid": 45204,
+            "name": "Google Chrome f",
+            "in": 34566,
+            "out": 775336
+          },
+          {
+            "pid": 45212,
+            "name": "Google Chrome f",
+            "in": 6146490,
+            "out": 211199
+          }
+        ],
+        "nettop_samples": 37
+      },
+      "load_avg_1m": 4.03
+    },
+    {
+      "launch_ms": 660,
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "ready_after_navigate_ms": 3133.2,
+      "timing_ms": {
+        "response_start": 315.8,
+        "dom_content_loaded": 2180,
+        "load": 2202.4,
+        "first_contentful_paint": 2152,
+        "first_thumbnail_painted": 2408,
+        "viewport_thumbnails_painted": 2461.9,
+        "fetch_start": 7.3,
+        "largest_contentful_paint": 2516
+      },
+      "viewport": [
+        1440,
+        757
+      ],
+      "dpr": 2,
+      "visibility": "visible",
+      "thumbnails_in_viewport": 3,
+      "network_at_ready": {
+        "requests": 52,
+        "transferred_bytes": 44356,
+        "decoded_bytes": 20540939,
+        "failed": 7,
+        "by_type": {
+          "document": {
+            "requests": 1,
+            "transferred": 0,
+            "decoded": 3640106
+          },
+          "other": {
+            "requests": 3,
+            "transferred": 117,
+            "decoded": 3695
+          },
+          "script": {
+            "requests": 11,
+            "transferred": 0,
+            "decoded": 12763705
+          },
+          "css": {
+            "requests": 7,
+            "transferred": 0,
+            "decoded": 3856014
+          },
+          "xhr_fetch": {
+            "requests": 13,
+            "transferred": 22545,
+            "decoded": 141366
+          },
+          "font": {
+            "requests": 2,
+            "transferred": 0,
+            "decoded": 54212
+          },
+          "image": {
+            "requests": 11,
+            "transferred": 21638,
+            "decoded": 55556
+          },
+          "media": {
+            "requests": 4,
+            "transferred": 56,
+            "decoded": 26285
+          }
+        }
+      },
+      "main_thread_at_ready": {
+        "script_s": 1.038679,
+        "layout_s": 0.058459,
+        "style_s": 0.069338,
+        "task_s": 1.581111,
+        "js_heap_used_mb": 80.022216796875,
+        "dom_nodes": 26714
+      },
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "Google Chrome for Testing",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "lcp_element": {
+        "tag": "IMG",
+        "size": 140625
+      },
+      "resource_entries": 16,
+      "network_at_idle": {
+        "requests": 82,
+        "transferred_bytes": 560063,
+        "decoded_bytes": 21339992,
+        "failed": 12,
+        "by_type": {
+          "document": {
+            "requests": 1,
+            "transferred": 0,
+            "decoded": 3640106
+          },
+          "other": {
+            "requests": 3,
+            "transferred": 117,
+            "decoded": 3695
+          },
+          "script": {
+            "requests": 19,
+            "transferred": 0,
+            "decoded": 13047410
+          },
+          "css": {
+            "requests": 7,
+            "transferred": 0,
+            "decoded": 3856014
+          },
+          "xhr_fetch": {
+            "requests": 33,
+            "transferred": 538123,
+            "decoded": 656630
+          },
+          "font": {
+            "requests": 2,
+            "transferred": 0,
+            "decoded": 54212
+          },
+          "image": {
+            "requests": 13,
+            "transferred": 21767,
+            "decoded": 55640
+          },
+          "media": {
+            "requests": 4,
+            "transferred": 56,
+            "decoded": 26285
+          }
+        }
+      },
+      "main_thread_at_idle": {
+        "script_s": 1.249911,
+        "layout_s": 0.066099,
+        "style_s": 0.080432,
+        "task_s": 2.412454,
+        "js_heap_used_mb": 70.27356338500977,
+        "dom_nodes": 25332
+      },
+      "after_idle": {
+        "processes": 12,
+        "footprint_mb": 685.8,
+        "footprint_source": "footprint(1)",
+        "main_footprint_mb": 282.3,
+        "cpu_s": 10.008,
+        "cpu_s_live_processes": 9.937,
+        "energy_j": 15.29,
+        "by_process": [
+          {
+            "pid": 45262,
+            "name": "Google Chrome for Testing",
+            "footprint_mb": 90.8,
+            "cpu_s": 1.252
+          },
+          {
+            "pid": 45270,
+            "name": "Google Chrome for Testing Helper (Aperitif)",
+            "kind": "--type=gpu-process",
+            "footprint_mb": 154.5,
+            "cpu_s": 1.919
+          },
+          {
+            "pid": 45271,
+            "name": "Google Chrome for Testing Helper (Aperitif)",
+            "kind": "--type=utility --utility-sub-type=network.mojom.NetworkService",
+            "footprint_mb": 18.2,
+            "cpu_s": 0.251
+          },
+          {
+            "pid": 45272,
+            "name": "Google Chrome for Testing Helper (Aperitif)",
+            "kind": "--type=utility --utility-sub-type=storage.mojom.StorageService",
+            "footprint_mb": 6.7,
+            "cpu_s": 0.038
+          },
+          {
+            "pid": 45275,
+            "name": "Google Chrome for Testing Helper (Aperitif Renderer)",
+            "kind": "--type=renderer",
+            "footprint_mb": 51.4,
+            "cpu_s": 0.304
+          },
+          {
+            "pid": 45276,
+            "name": "Google Chrome for Testing Helper (Aperitif Renderer)",
+            "kind": "--type=renderer",
+            "footprint_mb": 282.3,
+            "cpu_s": 5.402
+          },
+          {
+            "pid": 45277,
+            "name": "Google Chrome for Testing Helper (Aperitif Renderer)",
+            "kind": "--type=renderer",
+            "footprint_mb": 23.3,
+            "cpu_s": 0.117
+          },
+          {
+            "pid": 45279,
+            "name": "Google Chrome for Testing Helper (Aperitif Renderer)",
+            "kind": "--type=renderer",
+            "footprint_mb": 13.1,
+            "cpu_s": 0.052
+          },
+          {
+            "pid": 45282,
+            "name": "Google Chrome for Testing Helper (Aperitif)",
+            "kind": "--type=utility --utility-sub-type=audio.mojom.AudioService",
+            "footprint_mb": 11.1,
+            "cpu_s": 0.15
+          },
+          {
+            "pid": 45283,
+            "name": "VTEncoderXPCService",
+            "via": "responsible",
+            "footprint_mb": 7,
+            "cpu_s": 0.059
+          },
+          {
+            "pid": 45285,
+            "name": "Google Chrome for Testing Helper (Aperitif)",
+            "kind": "--type=utility --utility-sub-type=video_capture.mojom.VideoCaptureService",
+            "footprint_mb": 13.5,
+            "cpu_s": 0.221
+          },
+          {
+            "pid": 45286,
+            "name": "Google Chrome for Testing Helper (Aperitif Renderer)",
+            "kind": "--type=renderer",
+            "footprint_mb": 13.9,
+            "cpu_s": 0.173
+          }
+        ]
+      },
+      "launch_to_idle_s": 34.4,
+      "machine_busy_cpu_s": 75.13,
+      "process_tree_network": {
+        "bytes_in": 1117378,
+        "bytes_out": 615459,
+        "by_process": [
+          {
+            "pid": 45262,
+            "name": "Google Chrome f",
+            "in": 30565,
+            "out": 444816
+          },
+          {
+            "pid": 45271,
+            "name": "Google Chrome f",
+            "in": 1086813,
+            "out": 170643
+          }
+        ],
+        "nettop_samples": 36
+      },
+      "load_avg_1m": 7.5
+    },
+    {
+      "launch_ms": 661.7,
+      "consent": {
+        "wall": false,
+        "clicked": false
+      },
+      "ready_after_navigate_ms": 2482.3,
+      "timing_ms": {
+        "response_start": 333.5,
+        "dom_content_loaded": 1522.1,
+        "load": 1547.1,
+        "first_contentful_paint": 1500,
+        "first_thumbnail_painted": 1817,
+        "viewport_thumbnails_painted": 1932,
+        "fetch_start": 14.9,
+        "largest_contentful_paint": 2032
+      },
+      "viewport": [
+        1440,
+        757
+      ],
+      "dpr": 2,
+      "visibility": "visible",
+      "thumbnails_in_viewport": 3,
+      "network_at_ready": {
+        "requests": 52,
+        "transferred_bytes": 335116,
+        "decoded_bytes": 19372974,
+        "failed": 7,
+        "by_type": {
+          "document": {
+            "requests": 1,
+            "transferred": 0,
+            "decoded": 2654742
+          },
+          "other": {
+            "requests": 4,
+            "transferred": 300199,
+            "decoded": 3695
+          },
+          "script": {
+            "requests": 11,
+            "transferred": 0,
+            "decoded": 12657334
+          },
+          "css": {
+            "requests": 7,
+            "transferred": 0,
+            "decoded": 3856014
+          },
+          "xhr_fetch": {
+            "requests": 11,
+            "transferred": 17849,
+            "decoded": 65705
+          },
+          "font": {
+            "requests": 2,
+            "transferred": 0,
+            "decoded": 54212
+          },
+          "image": {
+            "requests": 12,
+            "transferred": 17012,
+            "decoded": 54987
+          },
+          "media": {
+            "requests": 4,
+            "transferred": 56,
+            "decoded": 26285
+          }
+        }
+      },
+      "main_thread_at_ready": {
+        "script_s": 0.799109,
+        "layout_s": 0.056486,
+        "style_s": 0.064299,
+        "task_s": 1.248984,
+        "js_heap_used_mb": 76.72571563720703,
+        "dom_nodes": 24955
+      },
+      "window_visibility": {
+        "windows": [
+          {
+            "size": "1440x900",
+            "visible_fraction": 1,
+            "covered_by": []
+          }
+        ],
+        "min_visible_fraction": 1,
+        "front_window_visible_fraction": 1,
+        "frontmost_app": "Google Chrome for Testing",
+        "screen_locked": false,
+        "display_asleep": false
+      },
+      "lcp_element": {
+        "tag": "IMG",
+        "size": 140625
+      },
+      "resource_entries": 17,
+      "network_at_idle": {
+        "requests": 85,
+        "transferred_bytes": 759112,
+        "decoded_bytes": 20186634,
+        "failed": 12,
+        "by_type": {
+          "document": {
+            "requests": 1,
+            "transferred": 0,
+            "decoded": 2654742
+          },
+          "other": {
+            "requests": 4,
+            "transferred": 300199,
+            "decoded": 3695
+          },
+          "script": {
+            "requests": 19,
+            "transferred": 0,
+            "decoded": 13047410
+          },
+          "css": {
+            "requests": 7,
+            "transferred": 0,
+            "decoded": 3856014
+          },
+          "xhr_fetch": {
+            "requests": 34,
+            "transferred": 441716,
+            "decoded": 489205
+          },
+          "font": {
+            "requests": 2,
+            "transferred": 0,
+            "decoded": 54212
+          },
+          "image": {
+            "requests": 14,
+            "transferred": 17141,
+            "decoded": 55071
+          },
+          "media": {
+            "requests": 4,
+            "transferred": 56,
+            "decoded": 26285
+          }
+        }
+      },
+      "main_thread_at_idle": {
+        "script_s": 1.052781,
+        "layout_s": 0.066783,
+        "style_s": 0.076082,
+        "task_s": 2.103981,
+        "js_heap_used_mb": 75.05438995361328,
+        "dom_nodes": 24874
+      },
+      "after_idle": {
+        "processes": 12,
+        "footprint_mb": 769.6,
+        "footprint_source": "footprint(1)",
+        "main_footprint_mb": 365.2,
+        "cpu_s": 9.583,
+        "cpu_s_live_processes": 9.513,
+        "energy_j": 12.93,
+        "by_process": [
+          {
+            "pid": 45771,
+            "name": "Google Chrome for Testing",
+            "footprint_mb": 88.8,
+            "cpu_s": 1.189
+          },
+          {
+            "pid": 45779,
+            "name": "Google Chrome for Testing Helper (Aperitif)",
+            "kind": "--type=gpu-process",
+            "footprint_mb": 157.5,
+            "cpu_s": 2.089
+          },
+          {
+            "pid": 45780,
+            "name": "Google Chrome for Testing Helper (Aperitif)",
+            "kind": "--type=utility --utility-sub-type=network.mojom.NetworkService",
+            "footprint_mb": 18.3,
+            "cpu_s": 0.266
+          },
+          {
+            "pid": 45781,
+            "name": "Google Chrome for Testing Helper (Aperitif)",
+            "kind": "--type=utility --utility-sub-type=storage.mojom.StorageService",
+            "footprint_mb": 6.8,
+            "cpu_s": 0.037
+          },
+          {
+            "pid": 45784,
+            "name": "Google Chrome for Testing Helper (Aperitif Renderer)",
+            "kind": "--type=renderer",
+            "footprint_mb": 50.8,
+            "cpu_s": 0.326
+          },
+          {
+            "pid": 45785,
+            "name": "Google Chrome for Testing Helper (Aperitif Renderer)",
+            "kind": "--type=renderer",
+            "footprint_mb": 365.2,
+            "cpu_s": 4.769
+          },
+          {
+            "pid": 45786,
+            "name": "Google Chrome for Testing Helper (Aperitif Renderer)",
+            "kind": "--type=renderer",
+            "footprint_mb": 24.3,
+            "cpu_s": 0.295
+          },
+          {
+            "pid": 45788,
+            "name": "Google Chrome for Testing Helper (Aperitif Renderer)",
+            "kind": "--type=renderer",
+            "footprint_mb": 13.2,
+            "cpu_s": 0.05
+          },
+          {
+            "pid": 45789,
+            "name": "Google Chrome for Testing Helper (Aperitif)",
+            "kind": "--type=utility --utility-sub-type=audio.mojom.AudioService",
+            "footprint_mb": 11.2,
+            "cpu_s": 0.15
+          },
+          {
+            "pid": 45790,
+            "name": "VTEncoderXPCService",
+            "via": "responsible",
+            "footprint_mb": 6.8,
+            "cpu_s": 0.055
+          },
+          {
+            "pid": 45797,
+            "name": "Google Chrome for Testing Helper (Aperitif)",
+            "kind": "--type=utility --utility-sub-type=video_capture.mojom.VideoCaptureService",
+            "footprint_mb": 13.4,
+            "cpu_s": 0.233
+          },
+          {
+            "pid": 45798,
+            "name": "Google Chrome for Testing Helper (Aperitif Renderer)",
+            "kind": "--type=renderer",
+            "footprint_mb": 13.3,
+            "cpu_s": 0.053
+          }
+        ]
+      },
+      "launch_to_idle_s": 33.5,
+      "machine_busy_cpu_s": 50.51,
+      "process_tree_network": {
+        "bytes_in": 971763,
+        "bytes_out": 597290,
+        "by_process": [
+          {
+            "pid": 45771,
+            "name": "Google Chrome f",
+            "in": 26522,
+            "out": 434495
+          },
+          {
+            "pid": 45780,
+            "name": "Google Chrome f",
+            "in": 945241,
+            "out": 162795
+          }
+        ],
+        "nettop_samples": 35
+      },
+      "load_avg_1m": 5.87
+    }
+  ]
+}

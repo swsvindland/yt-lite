@@ -8,9 +8,45 @@ Android.
 Status (2026-11-13): built and run on macOS against Homebrew's GTK 4.24 / libadwaita 1.10 with
 real feeds. Checked there: Subscriptions (58 channels refreshed over RSS without signing in),
 For you, Explore, Search (videos and channels), History, Downloads, Settings, channel pages,
-subscribe/unsubscribe, the watch page, and the wide and phone-width layouts. **Not yet run on
-Linux**: playback (Homebrew's GTK is built without its GStreamer backend, see below), MPRIS,
-the Secret Service keyring, and Google sign-in.
+subscribe/unsubscribe, the watch page, and the wide and phone-width layouts.
+
+**Run on Linux 2026-11-14**: Ubuntu 24.04 (arm64) in a container, GTK 4.14.5, libadwaita 1.5.0,
+GStreamer 1.24, drawn by Xvfb with software GL (see [In a container](#in-a-container)). All of
+the above works there, and so does what macOS couldn't show:
+
+- **Playback**: YouTube's HLS through GStreamer, with sound, resuming at the saved point and
+  saving progress on pause and on quit.
+- **MPRIS**: `playerctl` lists `yt_lite`; status, metadata, position, pause, play and seeking work.
+- **Downloads**: four videos fetched and listed (playing one back from its file wasn't tried).
+- **Secret Service**: reading works against gnome-keyring.
+
+**Still not tried**: Google sign-in and storing its token, a real desktop session (Wayland, a
+GPU), and x86_64.
+
+<p>
+  <img src="screenshots/linux/subscriptions.png" width="420" alt="Subscriptions grid with durations, resume bars and download badges">
+  <img src="screenshots/linux/watch.png" width="420" alt="The watch page playing a video, Up next beside the player">
+</p>
+
+More in [screenshots.md](screenshots.md#linux-gtk-4--libadwaita); the player frame is real
+playback in that container.
+
+Found on that run, not fixed yet:
+
+- **Without a Secret Service, a signed-out Subscriptions feed stays empty** ("No recent uploads",
+  though the videos were fetched). The log shows `opening credential store: No default store has
+  been set` from `feed::subscriptions` and from duration enrichment: the error isn't treated as
+  "not signed in", so videos wait for durations that never come. With gnome-keyring running the
+  same profile shows its videos.
+- **Signed out, videos have no duration until you open their channel's page** (RSS carries none),
+  so those cards show no resume bar, *Resume at* or In progress: progress is the resume point
+  over the duration. Resuming itself works.
+- **The grid jumps to the top** when a video's state changes (for example Mark watched from the
+  menu while scrolled down).
+- **One stall** at 2x scale under software rendering: the position froze and pause and seek did
+  nothing. A second 2x run and the 1x run were fine, so it may only be llvmpipe at 2880x1800.
+- From reading the code, not measured: *Maximum quality* may not be applied, because GStreamer
+  gets the HLS master playlist as it is.
 
 ## Build and run
 
@@ -170,6 +206,33 @@ YT_LITE_GTK_SCRIPT="wait 6; shot subs; open-first; wait 3; shot watch; size 390 
 ```
 
 Steps are listed at the top of `src/devtools.rs`.
+
+### In a container
+
+The run above used `ubuntu:24.04` with the build packages from [Build and run](#build-and-run),
+the GStreamer playback set, and what a headless session needs:
+
+```sh
+apt-get install -y xvfb xauth dbus libgl1-mesa-dri libegl1 libgles2 \
+  pulseaudio gstreamer1.0-pulseaudio gnome-keyring fonts-inter playerctl
+```
+
+Then, as a normal user, with the repository at `/src` and `CARGO_TARGET_DIR` outside it:
+
+```sh
+cargo build -p yt-lite-gtk --locked
+export XDG_RUNTIME_DIR=/tmp/xdg-runtime; mkdir -p $XDG_RUNTIME_DIR; chmod 700 $XDG_RUNTIME_DIR
+dbus-run-session -- bash -c '
+  pulseaudio --start --exit-idle-time=-1
+  YT_LITE_HOME=$HOME/.local/share/yt-lite YT_LITE_GTK_SHOTS=/shots \
+  YT_LITE_GTK_SCRIPT="wait 8; shot subs; open-first; wait 3; play; wait 16; shot watch; quit" \
+  xvfb-run -a -s "-screen 0 2560x1600x24" $CARGO_TARGET_DIR/debug/yt-lite-gtk'
+```
+
+PulseAudio gives GStreamer a (null) audio device to play into, and gnome-keyring is there
+because of the first problem listed under Status. `shot` always renders at 1x, with square
+window corners when no compositor runs. For 2x images, run Xvfb and `xcompmgr` yourself, start
+the app with `GDK_SCALE=2`, and grab the X root window instead.
 
 ## On macOS (development only)
 

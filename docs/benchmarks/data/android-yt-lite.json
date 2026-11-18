@@ -1,0 +1,1974 @@
+{
+  "schema": "yt-lite-bench/1",
+  "name": "android-yt-lite",
+  "official": true,
+  "written": "2026-11-14T16:34:27-05:00",
+  "full_pass_written": "2026-11-14T16:29:22-05:00",
+  "machine": {
+    "model": "MacBookPro18,2",
+    "chip": "Apple M1 Max",
+    "cores": 10,
+    "memory_gb": 32,
+    "macos": "27.2.1 (26B131)",
+    "power_source": "AC Power",
+    "load_avg": [
+      1.92,
+      2.42,
+      3.11
+    ],
+    "repo_commit": "dc13ed9",
+    "repo_dirty": true
+  },
+  "device": {
+    "serial": "emulator-5554",
+    "emulator": true,
+    "avd": "ytlite_shots",
+    "model": "sdk_gphone64_arm64",
+    "android": "16",
+    "sdk": "36",
+    "build": "google/sdk_gphone64_arm64/emu64a:16/BE4B.251210.005/14574095:user/release-keys",
+    "abi": "arm64-v8a",
+    "cores": 4,
+    "memory_kb": 4010744,
+    "display": "1080x2424",
+    "density": "420",
+    "night_mode": "Night mode: yes",
+    "clk_tck": 100,
+    "avd_config": {
+      "hw.cpu.ncore": "4",
+      "hw.device.name": "pixel_9",
+      "hw.gpu.enabled": "yes",
+      "hw.gpu.mode": "host",
+      "hw.ramSize": "4096M",
+      "image.sysdir.1": "system-images/android-36.1/google_apis_playstore/arm64-v8a/"
+    },
+    "emulator_version": "37.2.12.0"
+  },
+  "subject": {
+    "package": "local.ytlite.android",
+    "version": "0.1.0",
+    "version_code": "1",
+    "uid": 10224,
+    "system_app": false,
+    "debuggable": false,
+    "first_install": "2026-11-14 11:22:02",
+    "last_update": "2026-11-14 11:55:13",
+    "installer": null,
+    "launcher": "local.ytlite.android/local.ytlite.ui.MainActivity",
+    "apks": [
+      {
+        "path": "/data/app/~~Wnsne-sUXb6U9IFD3rj_Mg==/local.ytlite.android-ouPYItH2rN4tenT73-UlMw==/base.apk",
+        "bytes": 12755635
+      }
+    ],
+    "apk_bytes": 12755635,
+    "dexopt": [
+      {
+        "status": "verify",
+        "reason": "install"
+      }
+    ],
+    "start_screen": "Subscriptions feed, from the local cache (it refreshes from YouTube when the cache is over 15 minutes old)"
+  },
+  "scenario": "android",
+  "settings": {
+    "query": "rust programming language",
+    "video_id": "5C_HPTJg5ek",
+    "video_title": "Rust in 100 Seconds",
+    "start_runs": 10,
+    "load_runs": 3,
+    "idle_seconds": 30,
+    "window_seconds": 60,
+    "window_from_ms": 25000,
+    "flings": [
+      5,
+      3
+    ],
+    "compared_with": [
+      "com.google.android.youtube"
+    ]
+  },
+  "preparation": {
+    "notes": [
+      "device set to \"on battery, discharging\" (dumpsys battery unplug; set status 3) so charging-only background work cannot start during a window: yt-lite's smart downloads (on by default, charging + Wi-Fi, up to 5 GB) and Play services jobs. That background work is therefore not measured. Battery as the device reported it: AC powered: false USB powered: false status: 3"
+    ],
+    "quiet": {
+      "device_load": 0.97,
+      "waited_s": 80
+    }
+  },
+  "caveats": [
+    "An emulator on a Mac, not a phone: absolute numbers do not transfer to hardware; compare the two apps, on this device only.",
+    "Cold start is `am start -W` TotalTime: time to the first frame of the activity, not to useful content. The two apps show different things at that point (see subject.start_screen).",
+    "Both apps run as ART left them (subject.dexopt). Neither has profile-guided compilation here, which a phone gets after some days of use.",
+    "Memory is PSS/RSS of the processes running as the package UID. Decoder memory in the media services and GPU memory (reported as 0 on the emulator) are not included, for either app.",
+    "Network is the kernel per-UID byte count. Traffic that Play services or other system components carry for an app is listed under other_uids, not added. During playback it reflects each player's chosen resolution and read-ahead, not just 60 s of video.",
+    "YouTube ran signed out and is the version preinstalled on the system image; it cannot be updated without a Play Store sign-in.",
+    "Footprint: code / data / cache are what the system accounted when they were read (footprint.measured_at), after whatever the apps had done until then. YouTube is a system app: its code is the APK on the read-only image.",
+    "start_to_video_s compares a tap inside yt-lite, on a video it has played before (from its History), with a watch link sent to YouTube from outside. Ads before the video count; one that the accessibility tree does not expose is not itemized under \"ads\".",
+    "YouTube shows ads (in search results, before videos); yt-lite does not. Ads before the video are skipped when YouTube allows and the playback window starts after them, so the window compares video with video; network_from_start includes the ads.",
+    "Search results are not the same list in both apps (YouTube adds ads and Shorts shelves), so the flings scroll different content.",
+    "Each app played at its own default quality, and they differ: see playback.video in each file. yt-lite hands ExoPlayer the whole HLS ladder (its Maximum quality setting did not limit streamed playback when this was written), YouTube picks for itself.",
+    "Playback CPU on an emulator is indicative only: video is decoded by the emulator's decoder (c2.goldfish.*), which hands the work to the host, so guest CPU time leaves most of the decoding out and says nothing about a phone's hardware decoder.",
+    "yt-lite was started from its demo profile: 9 subscriptions, some history, and downloaded videos that make up nearly all of its data size (68 MB it was asked to download, plus what its smart downloads had already fetched by themselves: 1.4 GB of their 5 GB default budget when the official pass ran). Smart downloads did not run during the pass (see preparation)."
+  ],
+  "validity": {
+    "host_load_limit": 8.0,
+    "rule": "A cold-start run, a session or an idle baseline is not counted when the host's 1-minute load average was above 8 at any point it was sampled (cold start: right before and after; session: at its start, before each step and at its end). A session is also not counted when a step failed, when the video did not advance 60 s (within 5 s) in the playback window (an ad, a stall), when an ad was on screen at the end of the window, or when the wrong video played. A session counts or does not count as a whole.",
+    "reruns": "Everything not counted is kept, with the reason under \"invalid\", and repeated once after the regular runs (\"rerun_of\"); there is no third attempt.",
+    "screenshots": "A screenshot of every step is kept with the run log, outside the repository."
+  },
+  "runs": [
+    {
+      "run": 1,
+      "package": "local.ytlite.android",
+      "started": "2026-11-14T16:10:24",
+      "idle": {
+        "start": {
+          "total_time_ms": 219,
+          "wait_time_ms": 221,
+          "launch_state": "COLD",
+          "status": "ok",
+          "activity": "local.ytlite.android/local.ytlite.ui.MainActivity",
+          "load": {
+            "host": 4.69,
+            "device": 0.27
+          },
+          "host_load_after": 4.69,
+          "waited_for_host_s": 0
+        },
+        "seconds_after_start": 30,
+        "memory": {
+          "processes": [
+            {
+              "pid": 6674,
+              "name": "local.ytlite.android",
+              "pss_kb": 55078,
+              "rss_kb": 202996,
+              "java_heap_pss_kb": 5576,
+              "native_heap_pss_kb": 31144,
+              "code_pss_kb": 10372,
+              "stack_pss_kb": 764,
+              "graphics_pss_kb": 0,
+              "private_other_pss_kb": 1840,
+              "system_pss_kb": 5382
+            }
+          ],
+          "pss_kb": 55078,
+          "rss_kb": 202996
+        },
+        "network": {
+          "rx_bytes": 83063,
+          "tx_bytes": 9310,
+          "rx_packets": 107,
+          "tx_packets": 95,
+          "other_uids": []
+        },
+        "on_screen": [
+          "15:14",
+          "Macbook PROLED Review: It's Not About That",
+          "Marques Brownlee \u00b7 2 days ago",
+          "9:46",
+          "Atomic Operations - Computerphile",
+          "Computerphile \u00b7 2 days ago",
+          "Downloaded",
+          "Channels",
+          "Subscriptions",
+          "Subs",
+          "For you",
+          "Explore",
+          "Search",
+          "You"
+        ]
+      },
+      "search": {
+        "query": "rust programming language",
+        "results_after_s": 4.3,
+        "first_results": [
+          "Rust in 100 Seconds",
+          "Rust Programming Full Course  | Learn \u2699\ufe0f in 2024 | #rustprogramming #rust"
+        ],
+        "network": {
+          "rx_bytes": 80182,
+          "tx_bytes": 3514,
+          "rx_packets": 69,
+          "tx_packets": 40,
+          "other_uids": []
+        },
+        "memory": {
+          "processes": [
+            {
+              "pid": 6674,
+              "name": "local.ytlite.android",
+              "pss_kb": 60980,
+              "rss_kb": 211612,
+              "java_heap_pss_kb": 7020,
+              "native_heap_pss_kb": 34204,
+              "code_pss_kb": 10508,
+              "stack_pss_kb": 772,
+              "graphics_pss_kb": 0,
+              "private_other_pss_kb": 2332,
+              "system_pss_kb": 6144
+            }
+          ],
+          "pss_kb": 60980,
+          "rss_kb": 211612
+        },
+        "load": {
+          "host": 3.83,
+          "device": 0.66
+        }
+      },
+      "scroll_preparation": {
+        "search_field_unfocused": true
+      },
+      "scroll": {
+        "flings_down": 5,
+        "flings_up": 3,
+        "pid": 6674,
+        "process": "local.ytlite.android",
+        "frames": 458,
+        "janky_frames": 18,
+        "janky_pct": 3.93,
+        "janky_legacy_pct": 0.0,
+        "p50_ms": 18,
+        "p90_ms": 21,
+        "p95_ms": 21,
+        "p99_ms": 22,
+        "missed_vsync": 0,
+        "slow_ui_thread": 0,
+        "deadline_missed": 18,
+        "all_processes": [
+          {
+            "pid": 6674,
+            "process": "local.ytlite.android",
+            "frames": 458,
+            "janky_frames": 18,
+            "janky_pct": 3.93,
+            "janky_legacy_pct": 0.0,
+            "p50_ms": 18,
+            "p90_ms": 21,
+            "p95_ms": 21,
+            "p99_ms": 22,
+            "missed_vsync": 0,
+            "slow_ui_thread": 0,
+            "deadline_missed": 18
+          }
+        ],
+        "network": {
+          "rx_bytes": 0,
+          "tx_bytes": 0,
+          "rx_packets": 0,
+          "tx_packets": 0,
+          "other_uids": []
+        }
+      },
+      "playback": {
+        "video_id": "5C_HPTJg5ek",
+        "video_title": "Rust in 100 Seconds",
+        "load": {
+          "host": 3.72,
+          "device": 0.84
+        },
+        "opened_with": "Start over",
+        "found_in": "history",
+        "ads": {
+          "seen": false
+        },
+        "start_to_video_s": 1.8,
+        "session_title": "Rust in 100 Seconds, Fireship, null",
+        "window": {
+          "window_s": 60.07,
+          "machine": {
+            "busy_cpu_s": 35.31,
+            "user_cpu_s": 5.12,
+            "system_cpu_s": 14.65,
+            "irq_cpu_s": 15.54,
+            "idle_cpu_s": 203.56,
+            "iowait_cpu_s": 0.01
+          },
+          "exited_during_window": [
+            "[kworker/u16:5-events_unbound]",
+            "[kworker/u16:6-loop14]",
+            "[kworker/u16:8-loop23]",
+            "[kworker/u16:11-loop49]",
+            "[kworker/u16:13-events_unbound]",
+            "sh",
+            "[kworker/0:0-virtio_vsock]"
+          ],
+          "app_cpu_s": 4.09,
+          "app_processes": [
+            {
+              "uid": 10224,
+              "name": "local.ytlite.android",
+              "cpu_s": 4.09
+            }
+          ],
+          "other_processes": [
+            {
+              "uid": 1013,
+              "name": "android.hardware.media.c2@1.0-service-goldfish",
+              "cpu_s": 6.72
+            },
+            {
+              "uid": 1000,
+              "name": "android.hardware.graphics.composer3-service.ranchu",
+              "cpu_s": 1.86
+            },
+            {
+              "uid": 1000,
+              "name": "surfaceflinger",
+              "cpu_s": 1.1
+            },
+            {
+              "uid": 1046,
+              "name": "media.swcodec",
+              "cpu_s": 0.64
+            },
+            {
+              "uid": 1041,
+              "name": "android.hardware.audio.service",
+              "cpu_s": 0.47
+            },
+            {
+              "uid": 1041,
+              "name": "audioserver",
+              "cpu_s": 0.44
+            },
+            {
+              "uid": 0,
+              "name": "[kworker/0:3+virtio_vsock]",
+              "cpu_s": 0.36
+            },
+            {
+              "uid": 1000,
+              "name": "android.hardware.sensors-service.multihal",
+              "cpu_s": 0.31
+            },
+            {
+              "uid": 1000,
+              "name": "system_server",
+              "cpu_s": 0.28
+            },
+            {
+              "uid": 0,
+              "name": "[ksoftirqd/0]",
+              "cpu_s": 0.14
+            },
+            {
+              "uid": 10194,
+              "name": "com.android.systemui",
+              "cpu_s": 0.08
+            }
+          ],
+          "other_cpu_s": 12.58,
+          "network": {
+            "rx_bytes": 2540450,
+            "tx_bytes": 62334,
+            "rx_packets": 1778,
+            "tx_packets": 753,
+            "other_uids": []
+          },
+          "position_start_ms": 25403,
+          "position_end_ms": 85560,
+          "screenshot_mid_window": "android-yt-lite-run1-default-playback-mid.png",
+          "video_advanced_s": 60.2
+        },
+        "network_from_start": {
+          "rx_bytes": 7165362,
+          "tx_bytes": 159762,
+          "rx_packets": 5013,
+          "tx_packets": 1860,
+          "other_uids": [],
+          "seconds": 87.5
+        },
+        "memory": {
+          "processes": [
+            {
+              "pid": 6674,
+              "name": "local.ytlite.android",
+              "pss_kb": 69258,
+              "rss_kb": 231860,
+              "java_heap_pss_kb": 14624,
+              "native_heap_pss_kb": 29116,
+              "code_pss_kb": 11092,
+              "stack_pss_kb": 1656,
+              "graphics_pss_kb": 0,
+              "private_other_pss_kb": 3132,
+              "system_pss_kb": 9638
+            }
+          ],
+          "pss_kb": 69258,
+          "rss_kb": 231860
+        },
+        "video": {
+          "shown_at_window_start": {
+            "width": 1920,
+            "height": 1080,
+            "frame_rate": 30.0,
+            "on_screen": [
+              0,
+              252,
+              1080,
+              2172
+            ]
+          },
+          "codecs": [
+            "c2.android.aac.decoder",
+            "c2.goldfish.vp9.decoder"
+          ],
+          "shown": {
+            "width": 1920,
+            "height": 1080,
+            "frame_rate": 30.0,
+            "on_screen": [
+              0,
+              252,
+              1080,
+              2172
+            ]
+          },
+          "decoded_sizes_in_order": [
+            [
+              1920,
+              1080
+            ]
+          ]
+        }
+      },
+      "waited_for_host_s": 0,
+      "load_samples": [
+        {
+          "at": "start",
+          "host": 4.93,
+          "device": 0.29
+        },
+        {
+          "at": "before the search",
+          "host": 4.29,
+          "device": 0.65
+        },
+        {
+          "at": "before the flings",
+          "host": 3.83,
+          "device": 0.66
+        },
+        {
+          "at": "before playback",
+          "host": 3.72,
+          "device": 0.84
+        },
+        {
+          "at": "after playback",
+          "host": 2.83,
+          "device": 1.7
+        },
+        {
+          "at": "end",
+          "host": 2.83,
+          "device": 1.7
+        }
+      ],
+      "host_load_max": 4.93
+    },
+    {
+      "run": 2,
+      "package": "local.ytlite.android",
+      "started": "2026-11-14T16:19:03",
+      "idle": {
+        "start": {
+          "total_time_ms": 244,
+          "wait_time_ms": 245,
+          "launch_state": "COLD",
+          "status": "ok",
+          "activity": "local.ytlite.android/local.ytlite.ui.MainActivity",
+          "load": {
+            "host": 2.77,
+            "device": 0.6
+          },
+          "host_load_after": 2.77,
+          "waited_for_host_s": 0
+        },
+        "seconds_after_start": 30,
+        "memory": {
+          "processes": [
+            {
+              "pid": 8966,
+              "name": "local.ytlite.android",
+              "pss_kb": 54100,
+              "rss_kb": 202224,
+              "java_heap_pss_kb": 5560,
+              "native_heap_pss_kb": 30412,
+              "code_pss_kb": 10460,
+              "stack_pss_kb": 732,
+              "graphics_pss_kb": 0,
+              "private_other_pss_kb": 1780,
+              "system_pss_kb": 5156
+            }
+          ],
+          "pss_kb": 54100,
+          "rss_kb": 202224
+        },
+        "network": {
+          "rx_bytes": 64659,
+          "tx_bytes": 9270,
+          "rx_packets": 99,
+          "tx_packets": 94,
+          "other_uids": []
+        },
+        "on_screen": [
+          "15:14",
+          "Macbook PROLED Review: It's Not About That",
+          "Marques Brownlee \u00b7 2 days ago",
+          "9:46",
+          "Atomic Operations - Computerphile",
+          "Computerphile \u00b7 2 days ago",
+          "Downloaded",
+          "Channels",
+          "Subscriptions",
+          "Subs",
+          "For you",
+          "Explore",
+          "Search",
+          "You"
+        ]
+      },
+      "search": {
+        "query": "rust programming language",
+        "results_after_s": 4.3,
+        "first_results": [
+          "Rust Programming Full Course  | Learn \u2699\ufe0f in 2024 | #rustprogramming #rust",
+          "Rust in 100 Seconds"
+        ],
+        "network": {
+          "rx_bytes": 71742,
+          "tx_bytes": 2513,
+          "rx_packets": 57,
+          "tx_packets": 32,
+          "other_uids": []
+        },
+        "memory": {
+          "processes": [
+            {
+              "pid": 8966,
+              "name": "local.ytlite.android",
+              "pss_kb": 60922,
+              "rss_kb": 211672,
+              "java_heap_pss_kb": 7040,
+              "native_heap_pss_kb": 34136,
+              "code_pss_kb": 10608,
+              "stack_pss_kb": 752,
+              "graphics_pss_kb": 0,
+              "private_other_pss_kb": 2252,
+              "system_pss_kb": 6134
+            }
+          ],
+          "pss_kb": 60922,
+          "rss_kb": 211672
+        },
+        "load": {
+          "host": 2.59,
+          "device": 0.66
+        }
+      },
+      "scroll_preparation": {
+        "search_field_unfocused": true
+      },
+      "scroll": {
+        "flings_down": 5,
+        "flings_up": 3,
+        "pid": 8966,
+        "process": "local.ytlite.android",
+        "frames": 452,
+        "janky_frames": 17,
+        "janky_pct": 3.76,
+        "janky_legacy_pct": 0.0,
+        "p50_ms": 18,
+        "p90_ms": 21,
+        "p95_ms": 21,
+        "p99_ms": 22,
+        "missed_vsync": 0,
+        "slow_ui_thread": 0,
+        "deadline_missed": 17,
+        "all_processes": [
+          {
+            "pid": 8966,
+            "process": "local.ytlite.android",
+            "frames": 452,
+            "janky_frames": 17,
+            "janky_pct": 3.76,
+            "janky_legacy_pct": 0.0,
+            "p50_ms": 18,
+            "p90_ms": 21,
+            "p95_ms": 21,
+            "p99_ms": 22,
+            "missed_vsync": 0,
+            "slow_ui_thread": 0,
+            "deadline_missed": 17
+          }
+        ],
+        "network": {
+          "rx_bytes": 0,
+          "tx_bytes": 0,
+          "rx_packets": 0,
+          "tx_packets": 0,
+          "other_uids": []
+        }
+      },
+      "playback": {
+        "video_id": "5C_HPTJg5ek",
+        "video_title": "Rust in 100 Seconds",
+        "load": {
+          "host": 2.34,
+          "device": 0.47
+        },
+        "opened_with": "Start over",
+        "found_in": "history",
+        "ads": {
+          "seen": false
+        },
+        "start_to_video_s": 1.7,
+        "session_title": "Rust in 100 Seconds, Fireship, null",
+        "window": {
+          "window_s": 60.07,
+          "machine": {
+            "busy_cpu_s": 34.69,
+            "user_cpu_s": 4.56,
+            "system_cpu_s": 14.81,
+            "irq_cpu_s": 15.32,
+            "idle_cpu_s": 204.41,
+            "iowait_cpu_s": 0.01
+          },
+          "exited_during_window": [
+            "[kworker/2:2-virtio_vsock]",
+            "sh"
+          ],
+          "app_cpu_s": 3.79,
+          "app_processes": [
+            {
+              "uid": 10224,
+              "name": "local.ytlite.android",
+              "cpu_s": 3.79
+            }
+          ],
+          "other_processes": [
+            {
+              "uid": 1013,
+              "name": "android.hardware.media.c2@1.0-service-goldfish",
+              "cpu_s": 6.71
+            },
+            {
+              "uid": 1000,
+              "name": "android.hardware.graphics.composer3-service.ranchu",
+              "cpu_s": 1.95
+            },
+            {
+              "uid": 1000,
+              "name": "surfaceflinger",
+              "cpu_s": 1.08
+            },
+            {
+              "uid": 1046,
+              "name": "media.swcodec",
+              "cpu_s": 0.66
+            },
+            {
+              "uid": 1041,
+              "name": "android.hardware.audio.service",
+              "cpu_s": 0.46
+            },
+            {
+              "uid": 1041,
+              "name": "audioserver",
+              "cpu_s": 0.43
+            },
+            {
+              "uid": 0,
+              "name": "[kworker/0:3-events]",
+              "cpu_s": 0.26
+            },
+            {
+              "uid": 1000,
+              "name": "system_server",
+              "cpu_s": 0.24
+            },
+            {
+              "uid": 1000,
+              "name": "android.hardware.sensors-service.multihal",
+              "cpu_s": 0.16
+            },
+            {
+              "uid": 0,
+              "name": "[ksoftirqd/0]",
+              "cpu_s": 0.1
+            },
+            {
+              "uid": 10194,
+              "name": "com.android.systemui",
+              "cpu_s": 0.06
+            },
+            {
+              "uid": 1002,
+              "name": "com.google.android.bluetooth",
+              "cpu_s": 0.05
+            }
+          ],
+          "other_cpu_s": 12.3,
+          "network": {
+            "rx_bytes": 2540330,
+            "tx_bytes": 59284,
+            "rx_packets": 1775,
+            "tx_packets": 692,
+            "other_uids": []
+          },
+          "position_start_ms": 25458,
+          "position_end_ms": 85619,
+          "screenshot_mid_window": "android-yt-lite-run2-default-playback-mid.png",
+          "video_advanced_s": 60.2
+        },
+        "network_from_start": {
+          "rx_bytes": 7165240,
+          "tx_bytes": 149127,
+          "rx_packets": 4999,
+          "tx_packets": 1632,
+          "other_uids": [],
+          "seconds": 87.5
+        },
+        "memory": {
+          "processes": [
+            {
+              "pid": 8966,
+              "name": "local.ytlite.android",
+              "pss_kb": 70901,
+              "rss_kb": 233336,
+              "java_heap_pss_kb": 16492,
+              "native_heap_pss_kb": 28876,
+              "code_pss_kb": 11140,
+              "stack_pss_kb": 1652,
+              "graphics_pss_kb": 0,
+              "private_other_pss_kb": 3080,
+              "system_pss_kb": 9661
+            }
+          ],
+          "pss_kb": 70901,
+          "rss_kb": 233336
+        },
+        "video": {
+          "shown_at_window_start": {
+            "width": 1920,
+            "height": 1080,
+            "frame_rate": 30.0,
+            "on_screen": [
+              0,
+              252,
+              1080,
+              2172
+            ]
+          },
+          "codecs": [
+            "c2.android.aac.decoder",
+            "c2.goldfish.vp9.decoder"
+          ],
+          "shown": {
+            "width": 1920,
+            "height": 1080,
+            "frame_rate": 30.0,
+            "on_screen": [
+              0,
+              252,
+              1080,
+              2172
+            ]
+          },
+          "decoded_sizes_in_order": [
+            [
+              1920,
+              1080
+            ]
+          ]
+        }
+      },
+      "waited_for_host_s": 0,
+      "load_samples": [
+        {
+          "at": "start",
+          "host": 2.92,
+          "device": 0.66
+        },
+        {
+          "at": "before the search",
+          "host": 2.61,
+          "device": 0.42
+        },
+        {
+          "at": "before the flings",
+          "host": 2.59,
+          "device": 0.66
+        },
+        {
+          "at": "before playback",
+          "host": 2.34,
+          "device": 0.47
+        },
+        {
+          "at": "after playback",
+          "host": 2.61,
+          "device": 0.68
+        },
+        {
+          "at": "end",
+          "host": 2.61,
+          "device": 0.68
+        }
+      ],
+      "host_load_max": 2.92
+    },
+    {
+      "run": 3,
+      "package": "local.ytlite.android",
+      "started": "2026-11-14T16:22:14",
+      "idle": {
+        "start": {
+          "total_time_ms": 227,
+          "wait_time_ms": 228,
+          "launch_state": "COLD",
+          "status": "ok",
+          "activity": "local.ytlite.android/local.ytlite.ui.MainActivity",
+          "load": {
+            "host": 2.73,
+            "device": 0.63
+          },
+          "host_load_after": 2.73,
+          "waited_for_host_s": 0
+        },
+        "seconds_after_start": 30,
+        "memory": {
+          "processes": [
+            {
+              "pid": 9930,
+              "name": "local.ytlite.android",
+              "pss_kb": 55167,
+              "rss_kb": 203420,
+              "java_heap_pss_kb": 5556,
+              "native_heap_pss_kb": 31616,
+              "code_pss_kb": 10364,
+              "stack_pss_kb": 768,
+              "graphics_pss_kb": 0,
+              "private_other_pss_kb": 1804,
+              "system_pss_kb": 5059
+            }
+          ],
+          "pss_kb": 55167,
+          "rss_kb": 203420
+        },
+        "network": {
+          "rx_bytes": 78619,
+          "tx_bytes": 9028,
+          "rx_packets": 105,
+          "tx_packets": 90,
+          "other_uids": []
+        },
+        "on_screen": [
+          "15:14",
+          "Macbook PROLED Review: It's Not About That",
+          "Marques Brownlee \u00b7 2 days ago",
+          "9:46",
+          "Atomic Operations - Computerphile",
+          "Computerphile \u00b7 2 days ago",
+          "Downloaded",
+          "Channels",
+          "Subscriptions",
+          "Subs",
+          "For you",
+          "Explore",
+          "Search",
+          "You"
+        ]
+      },
+      "search": {
+        "query": "rust programming language",
+        "results_after_s": 4.2,
+        "first_results": [
+          "Rust Programming Full Course  | Learn \u2699\ufe0f in 2024 | #rustprogramming #rust",
+          "Rust in 100 Seconds"
+        ],
+        "network": {
+          "rx_bytes": 86618,
+          "tx_bytes": 3973,
+          "rx_packets": 76,
+          "tx_packets": 43,
+          "other_uids": []
+        },
+        "memory": {
+          "processes": [
+            {
+              "pid": 9930,
+              "name": "local.ytlite.android",
+              "pss_kb": 60773,
+              "rss_kb": 211548,
+              "java_heap_pss_kb": 7032,
+              "native_heap_pss_kb": 34172,
+              "code_pss_kb": 10512,
+              "stack_pss_kb": 752,
+              "graphics_pss_kb": 0,
+              "private_other_pss_kb": 2252,
+              "system_pss_kb": 6053
+            }
+          ],
+          "pss_kb": 60773,
+          "rss_kb": 211548
+        },
+        "load": {
+          "host": 2.71,
+          "device": 0.39
+        }
+      },
+      "scroll_preparation": {
+        "search_field_unfocused": true
+      },
+      "scroll": {
+        "flings_down": 5,
+        "flings_up": 3,
+        "pid": 9930,
+        "process": "local.ytlite.android",
+        "frames": 455,
+        "janky_frames": 16,
+        "janky_pct": 3.52,
+        "janky_legacy_pct": 0.0,
+        "p50_ms": 18,
+        "p90_ms": 21,
+        "p95_ms": 21,
+        "p99_ms": 23,
+        "missed_vsync": 0,
+        "slow_ui_thread": 0,
+        "deadline_missed": 16,
+        "all_processes": [
+          {
+            "pid": 9930,
+            "process": "local.ytlite.android",
+            "frames": 455,
+            "janky_frames": 16,
+            "janky_pct": 3.52,
+            "janky_legacy_pct": 0.0,
+            "p50_ms": 18,
+            "p90_ms": 21,
+            "p95_ms": 21,
+            "p99_ms": 23,
+            "missed_vsync": 0,
+            "slow_ui_thread": 0,
+            "deadline_missed": 16
+          }
+        ],
+        "network": {
+          "rx_bytes": 15616,
+          "tx_bytes": 1707,
+          "rx_packets": 21,
+          "tx_packets": 18,
+          "other_uids": []
+        }
+      },
+      "playback": {
+        "video_id": "5C_HPTJg5ek",
+        "video_title": "Rust in 100 Seconds",
+        "load": {
+          "host": 2.44,
+          "device": 0.33
+        },
+        "opened_with": "Start over",
+        "found_in": "history",
+        "ads": {
+          "seen": false
+        },
+        "start_to_video_s": 1.2,
+        "session_title": "Rust in 100 Seconds, Fireship, null",
+        "window": {
+          "window_s": 60.07,
+          "machine": {
+            "busy_cpu_s": 34.93,
+            "user_cpu_s": 4.73,
+            "system_cpu_s": 14.96,
+            "irq_cpu_s": 15.24,
+            "idle_cpu_s": 204.4,
+            "iowait_cpu_s": 0.01
+          },
+          "exited_during_window": [
+            "sh",
+            "[kworker/3:1-virtio_vsock]"
+          ],
+          "app_cpu_s": 3.94,
+          "app_processes": [
+            {
+              "uid": 10224,
+              "name": "local.ytlite.android",
+              "cpu_s": 3.94
+            }
+          ],
+          "other_processes": [
+            {
+              "uid": 1013,
+              "name": "android.hardware.media.c2@1.0-service-goldfish",
+              "cpu_s": 6.73
+            },
+            {
+              "uid": 1000,
+              "name": "android.hardware.graphics.composer3-service.ranchu",
+              "cpu_s": 2.01
+            },
+            {
+              "uid": 1000,
+              "name": "surfaceflinger",
+              "cpu_s": 1.07
+            },
+            {
+              "uid": 1046,
+              "name": "media.swcodec",
+              "cpu_s": 0.65
+            },
+            {
+              "uid": 1041,
+              "name": "android.hardware.audio.service",
+              "cpu_s": 0.46
+            },
+            {
+              "uid": 1041,
+              "name": "audioserver",
+              "cpu_s": 0.44
+            },
+            {
+              "uid": 1000,
+              "name": "system_server",
+              "cpu_s": 0.25
+            },
+            {
+              "uid": 1000,
+              "name": "android.hardware.sensors-service.multihal",
+              "cpu_s": 0.16
+            },
+            {
+              "uid": 0,
+              "name": "[kworker/0:1-virtio_vsock]",
+              "cpu_s": 0.13
+            },
+            {
+              "uid": 0,
+              "name": "[kworker/0:2-virtio_vsock]",
+              "cpu_s": 0.13
+            },
+            {
+              "uid": 0,
+              "name": "[ksoftirqd/0]",
+              "cpu_s": 0.1
+            },
+            {
+              "uid": 10194,
+              "name": "com.android.systemui",
+              "cpu_s": 0.06
+            }
+          ],
+          "other_cpu_s": 12.34,
+          "network": {
+            "rx_bytes": 2540490,
+            "tx_bytes": 58300,
+            "rx_packets": 1779,
+            "tx_packets": 667,
+            "other_uids": []
+          },
+          "position_start_ms": 26002,
+          "position_end_ms": 86157,
+          "screenshot_mid_window": "android-yt-lite-run3-default-playback-mid.png",
+          "video_advanced_s": 60.2
+        },
+        "network_from_start": {
+          "rx_bytes": 7164017,
+          "tx_bytes": 146442,
+          "rx_packets": 5003,
+          "tx_packets": 1570,
+          "other_uids": [],
+          "seconds": 87.5
+        },
+        "memory": {
+          "processes": [
+            {
+              "pid": 9930,
+              "name": "local.ytlite.android",
+              "pss_kb": 71992,
+              "rss_kb": 234504,
+              "java_heap_pss_kb": 17056,
+              "native_heap_pss_kb": 29272,
+              "code_pss_kb": 11084,
+              "stack_pss_kb": 1824,
+              "graphics_pss_kb": 0,
+              "private_other_pss_kb": 3132,
+              "system_pss_kb": 9624
+            }
+          ],
+          "pss_kb": 71992,
+          "rss_kb": 234504
+        },
+        "video": {
+          "shown_at_window_start": {
+            "width": 1920,
+            "height": 1080,
+            "frame_rate": 30.0,
+            "on_screen": [
+              0,
+              252,
+              1080,
+              2172
+            ]
+          },
+          "codecs": [
+            "c2.goldfish.vp9.decoder",
+            "c2.android.aac.decoder"
+          ],
+          "shown": {
+            "width": 1920,
+            "height": 1080,
+            "frame_rate": 30.0,
+            "on_screen": [
+              0,
+              252,
+              1080,
+              2172
+            ]
+          },
+          "decoded_sizes_in_order": [
+            [
+              1920,
+              1080
+            ]
+          ]
+        }
+      },
+      "waited_for_host_s": 0,
+      "load_samples": [
+        {
+          "at": "start",
+          "host": 2.61,
+          "device": 0.68
+        },
+        {
+          "at": "before the search",
+          "host": 2.74,
+          "device": 0.47
+        },
+        {
+          "at": "before the flings",
+          "host": 2.71,
+          "device": 0.39
+        },
+        {
+          "at": "before playback",
+          "host": 2.44,
+          "device": 0.33
+        },
+        {
+          "at": "after playback",
+          "host": 2.0,
+          "device": 0.56
+        },
+        {
+          "at": "end",
+          "host": 2.0,
+          "device": 0.56
+        }
+      ],
+      "host_load_max": 2.74
+    }
+  ],
+  "footprint": {
+    "apks": [
+      {
+        "path": "/data/app/~~Wnsne-sUXb6U9IFD3rj_Mg==/local.ytlite.android-ouPYItH2rN4tenT73-UlMw==/base.apk",
+        "bytes": 12755635
+      }
+    ],
+    "apk_bytes": 12755635,
+    "code_bytes": 12984320,
+    "data_bytes": 1496268800,
+    "cache_bytes": 5189632,
+    "measured_at": "2026-11-14T16:34:27-05:00",
+    "sizes_from": "dumpsys diskstats (App Sizes / App Data Sizes / Cache Sizes), computed when this was measured"
+  },
+  "summary": {
+    "footprint.apk_bytes": 12755635,
+    "footprint.code_bytes": 12984320,
+    "footprint.data_bytes": 1496268800,
+    "footprint.cache_bytes": 5189632,
+    "cold_start.total_time_ms": {
+      "n": 10,
+      "missing": 0,
+      "median": 216.0,
+      "min": 197,
+      "max": 242,
+      "samples": [
+        202,
+        242,
+        197,
+        219,
+        198,
+        235,
+        214,
+        217,
+        219,
+        201
+      ]
+    },
+    "cold_start.wait_time_ms": {
+      "n": 10,
+      "missing": 0,
+      "median": 216.0,
+      "min": 199,
+      "max": 244,
+      "samples": [
+        203,
+        244,
+        199,
+        221,
+        201,
+        238,
+        215,
+        218,
+        221,
+        202
+      ]
+    },
+    "cold_start.runs_not_counted": 0,
+    "sessions.counted": 3,
+    "sessions.not_counted": 0,
+    "idle30s.pss_kb": {
+      "n": 3,
+      "missing": 0,
+      "median": 55078,
+      "min": 54100,
+      "max": 55167,
+      "samples": [
+        55078,
+        54100,
+        55167
+      ]
+    },
+    "idle30s.rss_kb": {
+      "n": 3,
+      "missing": 0,
+      "median": 202996,
+      "min": 202224,
+      "max": 203420,
+      "samples": [
+        202996,
+        202224,
+        203420
+      ]
+    },
+    "idle30s.rx_bytes": {
+      "n": 3,
+      "missing": 0,
+      "median": 78619,
+      "min": 64659,
+      "max": 83063,
+      "samples": [
+        83063,
+        64659,
+        78619
+      ]
+    },
+    "idle30s.tx_bytes": {
+      "n": 3,
+      "missing": 0,
+      "median": 9270,
+      "min": 9028,
+      "max": 9310,
+      "samples": [
+        9310,
+        9270,
+        9028
+      ]
+    },
+    "search.pss_kb": {
+      "n": 3,
+      "missing": 0,
+      "median": 60922,
+      "min": 60773,
+      "max": 60980,
+      "samples": [
+        60980,
+        60922,
+        60773
+      ]
+    },
+    "search.rss_kb": {
+      "n": 3,
+      "missing": 0,
+      "median": 211612,
+      "min": 211548,
+      "max": 211672,
+      "samples": [
+        211612,
+        211672,
+        211548
+      ]
+    },
+    "search.rx_bytes": {
+      "n": 3,
+      "missing": 0,
+      "median": 80182,
+      "min": 71742,
+      "max": 86618,
+      "samples": [
+        80182,
+        71742,
+        86618
+      ]
+    },
+    "search.tx_bytes": {
+      "n": 3,
+      "missing": 0,
+      "median": 3514,
+      "min": 2513,
+      "max": 3973,
+      "samples": [
+        3514,
+        2513,
+        3973
+      ]
+    },
+    "scroll.frames": {
+      "n": 3,
+      "missing": 0,
+      "median": 455,
+      "min": 452,
+      "max": 458,
+      "samples": [
+        458,
+        452,
+        455
+      ]
+    },
+    "scroll.janky_pct": {
+      "n": 3,
+      "missing": 0,
+      "median": 3.76,
+      "min": 3.52,
+      "max": 3.93,
+      "samples": [
+        3.93,
+        3.76,
+        3.52
+      ]
+    },
+    "scroll.p50_ms": {
+      "n": 3,
+      "missing": 0,
+      "median": 18,
+      "min": 18,
+      "max": 18,
+      "samples": [
+        18,
+        18,
+        18
+      ]
+    },
+    "scroll.p90_ms": {
+      "n": 3,
+      "missing": 0,
+      "median": 21,
+      "min": 21,
+      "max": 21,
+      "samples": [
+        21,
+        21,
+        21
+      ]
+    },
+    "scroll.p95_ms": {
+      "n": 3,
+      "missing": 0,
+      "median": 21,
+      "min": 21,
+      "max": 21,
+      "samples": [
+        21,
+        21,
+        21
+      ]
+    },
+    "scroll.p99_ms": {
+      "n": 3,
+      "missing": 0,
+      "median": 22,
+      "min": 22,
+      "max": 23,
+      "samples": [
+        22,
+        22,
+        23
+      ]
+    },
+    "scroll.rx_bytes": {
+      "n": 3,
+      "missing": 0,
+      "median": 0,
+      "min": 0,
+      "max": 15616,
+      "samples": [
+        0,
+        0,
+        15616
+      ]
+    },
+    "scroll.tx_bytes": {
+      "n": 3,
+      "missing": 0,
+      "median": 0,
+      "min": 0,
+      "max": 1707,
+      "samples": [
+        0,
+        0,
+        1707
+      ]
+    },
+    "host_load_max_per_session": {
+      "n": 3,
+      "missing": 0,
+      "median": 2.92,
+      "min": 2.74,
+      "max": 4.93,
+      "samples": [
+        4.93,
+        2.92,
+        2.74
+      ]
+    },
+    "playback.pss_kb": {
+      "n": 3,
+      "missing": 0,
+      "median": 70901,
+      "min": 69258,
+      "max": 71992,
+      "samples": [
+        69258,
+        70901,
+        71992
+      ]
+    },
+    "playback.rss_kb": {
+      "n": 3,
+      "missing": 0,
+      "median": 233336,
+      "min": 231860,
+      "max": 234504,
+      "samples": [
+        231860,
+        233336,
+        234504
+      ]
+    },
+    "playback.app_cpu_s_per_60s": {
+      "n": 3,
+      "missing": 0,
+      "median": 3.94,
+      "min": 3.79,
+      "max": 4.09,
+      "samples": [
+        4.09,
+        3.79,
+        3.94
+      ]
+    },
+    "playback.machine_busy_cpu_s_per_60s": {
+      "n": 3,
+      "missing": 0,
+      "median": 34.93,
+      "min": 34.69,
+      "max": 35.31,
+      "samples": [
+        35.31,
+        34.69,
+        34.93
+      ]
+    },
+    "playback.other_processes_cpu_s_per_60s": {
+      "n": 3,
+      "missing": 0,
+      "median": 12.34,
+      "min": 12.3,
+      "max": 12.58,
+      "samples": [
+        12.58,
+        12.3,
+        12.34
+      ]
+    },
+    "playback.window_rx_bytes": {
+      "n": 3,
+      "missing": 0,
+      "median": 2540450,
+      "min": 2540330,
+      "max": 2540490,
+      "samples": [
+        2540450,
+        2540330,
+        2540490
+      ]
+    },
+    "playback.window_tx_bytes": {
+      "n": 3,
+      "missing": 0,
+      "median": 59284,
+      "min": 58300,
+      "max": 62334,
+      "samples": [
+        62334,
+        59284,
+        58300
+      ]
+    },
+    "playback.from_start_rx_bytes": {
+      "n": 3,
+      "missing": 0,
+      "median": 7165240,
+      "min": 7164017,
+      "max": 7165362,
+      "samples": [
+        7165362,
+        7165240,
+        7164017
+      ]
+    },
+    "playback.from_start_seconds": {
+      "n": 3,
+      "missing": 0,
+      "median": 87.5,
+      "min": 87.5,
+      "max": 87.5,
+      "samples": [
+        87.5,
+        87.5,
+        87.5
+      ]
+    },
+    "playback.video_height_at_window_start": {
+      "n": 3,
+      "missing": 0,
+      "median": 1080,
+      "min": 1080,
+      "max": 1080,
+      "samples": [
+        1080,
+        1080,
+        1080
+      ]
+    },
+    "playback.video_height_at_window_end": {
+      "n": 3,
+      "missing": 0,
+      "median": 1080,
+      "min": 1080,
+      "max": 1080,
+      "samples": [
+        1080,
+        1080,
+        1080
+      ]
+    },
+    "playback.start_to_video_s": {
+      "n": 3,
+      "missing": 0,
+      "median": 1.7,
+      "min": 1.2,
+      "max": 1.8,
+      "samples": [
+        1.8,
+        1.7,
+        1.2
+      ]
+    },
+    "playback.ad_seconds_before_video": {
+      "n": 3,
+      "missing": 0,
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "samples": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "cold_start": {
+    "runs": [
+      {
+        "run": 1,
+        "total_time_ms": 202,
+        "wait_time_ms": 203,
+        "launch_state": "COLD",
+        "status": "ok",
+        "activity": "local.ytlite.android/local.ytlite.ui.MainActivity",
+        "load": {
+          "host": 3.24,
+          "device": 0.71
+        },
+        "host_load_after": 3.24,
+        "waited_for_host_s": 0
+      },
+      {
+        "run": 2,
+        "total_time_ms": 242,
+        "wait_time_ms": 244,
+        "launch_state": "COLD",
+        "status": "ok",
+        "activity": "local.ytlite.android/local.ytlite.ui.MainActivity",
+        "load": {
+          "host": 3.13,
+          "device": 0.59
+        },
+        "host_load_after": 3.12,
+        "waited_for_host_s": 0
+      },
+      {
+        "run": 3,
+        "total_time_ms": 197,
+        "wait_time_ms": 199,
+        "launch_state": "COLD",
+        "status": "ok",
+        "activity": "local.ytlite.android/local.ytlite.ui.MainActivity",
+        "load": {
+          "host": 2.95,
+          "device": 0.54
+        },
+        "host_load_after": 2.95,
+        "waited_for_host_s": 0
+      },
+      {
+        "run": 4,
+        "total_time_ms": 219,
+        "wait_time_ms": 221,
+        "launch_state": "COLD",
+        "status": "ok",
+        "activity": "local.ytlite.android/local.ytlite.ui.MainActivity",
+        "load": {
+          "host": 2.87,
+          "device": 0.81
+        },
+        "host_load_after": 2.87,
+        "waited_for_host_s": 0
+      },
+      {
+        "run": 5,
+        "total_time_ms": 198,
+        "wait_time_ms": 201,
+        "launch_state": "COLD",
+        "status": "ok",
+        "activity": "local.ytlite.android/local.ytlite.ui.MainActivity",
+        "load": {
+          "host": 3.04,
+          "device": 0.75
+        },
+        "host_load_after": 3.04,
+        "waited_for_host_s": 0
+      },
+      {
+        "run": 6,
+        "total_time_ms": 235,
+        "wait_time_ms": 238,
+        "launch_state": "COLD",
+        "status": "ok",
+        "activity": "local.ytlite.android/local.ytlite.ui.MainActivity",
+        "load": {
+          "host": 2.94,
+          "device": 0.57
+        },
+        "host_load_after": 2.94,
+        "waited_for_host_s": 0
+      },
+      {
+        "run": 7,
+        "total_time_ms": 214,
+        "wait_time_ms": 215,
+        "launch_state": "COLD",
+        "status": "ok",
+        "activity": "local.ytlite.android/local.ytlite.ui.MainActivity",
+        "load": {
+          "host": 3.02,
+          "device": 0.53
+        },
+        "host_load_after": 3.02,
+        "waited_for_host_s": 0
+      },
+      {
+        "run": 8,
+        "total_time_ms": 217,
+        "wait_time_ms": 218,
+        "launch_state": "COLD",
+        "status": "ok",
+        "activity": "local.ytlite.android/local.ytlite.ui.MainActivity",
+        "load": {
+          "host": 3.36,
+          "device": 0.57
+        },
+        "host_load_after": 3.36,
+        "waited_for_host_s": 0
+      },
+      {
+        "run": 9,
+        "total_time_ms": 219,
+        "wait_time_ms": 221,
+        "launch_state": "COLD",
+        "status": "ok",
+        "activity": "local.ytlite.android/local.ytlite.ui.MainActivity",
+        "load": {
+          "host": 3.09,
+          "device": 0.53
+        },
+        "host_load_after": 3.09,
+        "waited_for_host_s": 0
+      },
+      {
+        "run": 10,
+        "total_time_ms": 201,
+        "wait_time_ms": 202,
+        "launch_state": "COLD",
+        "status": "ok",
+        "activity": "local.ytlite.android/local.ytlite.ui.MainActivity",
+        "load": {
+          "host": 3.61,
+          "device": 0.57
+        },
+        "host_load_after": 3.61,
+        "waited_for_host_s": 0
+      }
+    ],
+    "warm_up_launches": 1,
+    "on_screen_after_4s": [
+      "15:14",
+      "Macbook PROLED Review: It's Not About That",
+      "Marques Brownlee \u00b7 2 days ago",
+      "9:46",
+      "Atomic Operations - Computerphile",
+      "Computerphile \u00b7 2 days ago",
+      "Downloaded",
+      "Channels",
+      "Subscriptions",
+      "Subs",
+      "For you",
+      "Explore",
+      "Search",
+      "You"
+    ]
+  },
+  "idle_baseline": [
+    {
+      "label": "before",
+      "load": {
+        "host": 5.04,
+        "device": 0.63
+      },
+      "host_load_after": 8.19,
+      "waited_for_host_s": 0,
+      "window_s": 60.08,
+      "machine": {
+        "busy_cpu_s": 10.82,
+        "user_cpu_s": 1.47,
+        "system_cpu_s": 3.47,
+        "irq_cpu_s": 5.88,
+        "idle_cpu_s": 228.86,
+        "iowait_cpu_s": 0.02
+      },
+      "exited_during_window": [
+        "sh"
+      ],
+      "processes": [
+        {
+          "uid": 1000,
+          "name": "android.hardware.sensors-service.multihal",
+          "cpu_s": 0.93
+        },
+        {
+          "uid": 1000,
+          "name": "system_server",
+          "cpu_s": 0.73
+        },
+        {
+          "uid": 1000,
+          "name": "android.hardware.graphics.composer3-service.ranchu",
+          "cpu_s": 0.66
+        },
+        {
+          "uid": 1000,
+          "name": "surfaceflinger",
+          "cpu_s": 0.35
+        },
+        {
+          "uid": 0,
+          "name": "[kworker/0:4-virtio_vsock]",
+          "cpu_s": 0.33
+        },
+        {
+          "uid": 0,
+          "name": "[kworker/0:1-virtio_vsock]",
+          "cpu_s": 0.27
+        },
+        {
+          "uid": 0,
+          "name": "[ksoftirqd/0]",
+          "cpu_s": 0.09
+        },
+        {
+          "uid": 10194,
+          "name": "com.android.systemui",
+          "cpu_s": 0.05
+        }
+      ],
+      "all_processes_cpu_s": 3.68,
+      "invalid": "host load 8.19 is above 8"
+    },
+    {
+      "label": "before (again)",
+      "load": {
+        "host": 7.15,
+        "device": 0.59
+      },
+      "host_load_after": 4.93,
+      "waited_for_host_s": 0,
+      "window_s": 60.09,
+      "machine": {
+        "busy_cpu_s": 12.88,
+        "user_cpu_s": 1.81,
+        "system_cpu_s": 4.2,
+        "irq_cpu_s": 6.87,
+        "idle_cpu_s": 226.9,
+        "iowait_cpu_s": 0.01
+      },
+      "exited_during_window": [
+        "sh"
+      ],
+      "processes": [
+        {
+          "uid": 1000,
+          "name": "android.hardware.sensors-service.multihal",
+          "cpu_s": 0.96
+        },
+        {
+          "uid": 1000,
+          "name": "android.hardware.graphics.composer3-service.ranchu",
+          "cpu_s": 0.78
+        },
+        {
+          "uid": 1000,
+          "name": "system_server",
+          "cpu_s": 0.76
+        },
+        {
+          "uid": 1000,
+          "name": "surfaceflinger",
+          "cpu_s": 0.53
+        },
+        {
+          "uid": 10191,
+          "name": "com.google.android.apps.nexuslauncher",
+          "cpu_s": 0.38
+        },
+        {
+          "uid": 0,
+          "name": "[kworker/0:4-virtio_vsock]",
+          "cpu_s": 0.36
+        },
+        {
+          "uid": 0,
+          "name": "[kworker/0:1-events_power_efficient]",
+          "cpu_s": 0.23
+        },
+        {
+          "uid": 0,
+          "name": "[ksoftirqd/0]",
+          "cpu_s": 0.08
+        },
+        {
+          "uid": 10194,
+          "name": "com.android.systemui",
+          "cpu_s": 0.06
+        }
+      ],
+      "all_processes_cpu_s": 4.35,
+      "rerun_of": "before"
+    },
+    {
+      "label": "after",
+      "load": {
+        "host": 2.68,
+        "device": 0.5
+      },
+      "host_load_after": 1.92,
+      "waited_for_host_s": 0,
+      "window_s": 60.08,
+      "machine": {
+        "busy_cpu_s": 7.22,
+        "user_cpu_s": 1.23,
+        "system_cpu_s": 2.21,
+        "irq_cpu_s": 3.78,
+        "idle_cpu_s": 232.81,
+        "iowait_cpu_s": 0.02
+      },
+      "exited_during_window": [
+        "sh",
+        "[kworker/2:0-virtio_vsock]",
+        "[kworker/0:0-virtio_vsock]"
+      ],
+      "processes": [
+        {
+          "uid": 1000,
+          "name": "system_server",
+          "cpu_s": 0.69
+        },
+        {
+          "uid": 1000,
+          "name": "android.hardware.graphics.composer3-service.ranchu",
+          "cpu_s": 0.63
+        },
+        {
+          "uid": 1000,
+          "name": "android.hardware.sensors-service.multihal",
+          "cpu_s": 0.28
+        },
+        {
+          "uid": 1000,
+          "name": "surfaceflinger",
+          "cpu_s": 0.28
+        },
+        {
+          "uid": 0,
+          "name": "[kworker/0:3-virtio_vsock]",
+          "cpu_s": 0.18
+        },
+        {
+          "uid": 0,
+          "name": "[ksoftirqd/0]",
+          "cpu_s": 0.09
+        },
+        {
+          "uid": 10155,
+          "name": "com.google.android.gms",
+          "cpu_s": 0.06
+        },
+        {
+          "uid": 10194,
+          "name": "com.android.systemui",
+          "cpu_s": 0.05
+        }
+      ],
+      "all_processes_cpu_s": 2.44
+    }
+  ],
+  "partial_runs": [
+    {
+      "scenarios": [
+        "footprint"
+      ],
+      "at": "2026-11-14T16:34:10-05:00",
+      "host_load": 2.61,
+      "why": "footprint read again after the pass: the first reading was a stale cache (the system job that computes these sizes only works while the device reports charging, and the harness had already set the battery to discharging)"
+    }
+  ]
+}

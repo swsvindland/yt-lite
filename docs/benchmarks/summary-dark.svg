@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="414" viewBox="0 0 760 414" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif' role="img" aria-label="yt-lite's Mac app next to youtube.com">
+<rect x="0.5" y="0.5" width="759" height="413" rx="10" fill="#1a1a19" stroke="#2c2c2a"/>
+<text x="20" y="36" font-size="16" font-weight="600" fill="#f0efec">yt-lite's Mac app next to youtube.com</text>
+<text x="20" y="58" font-size="12" fill="#c3c2b7">Medians on the same Mac (Apple M1 Max). Shorter bars are better.</text>
+<text x="20" y="89" font-size="13" font-weight="600" fill="#f0efec">Memory with a list of videos on screen</text>
+<text x="20" y="106" font-size="11.5" fill="#898781">The app, or a fresh browser with one tab: every process, 30 s after loading</text>
+<text x="173" y="139.0" font-size="12.5" font-weight="600" text-anchor="end" fill="#f0efec">yt-lite (Mac app)</text>
+<path d="M183.0,127.0 h22.5 a4,4 0 0 1 4,4 v8.0 a4,4 0 0 1 -4,4 h-22.5 z" fill="#3987e5"/>
+<text x="217.5" y="139.0" font-size="12.5" font-weight="600" fill="#f0efec" style="font-variant-numeric: tabular-nums">58 MB</text>
+<text x="173" y="169.0" font-size="12.5" font-weight="400" text-anchor="end" fill="#f0efec">youtube.com in Chrome</text>
+<path d="M183.0,157.0 h403.0 a4,4 0 0 1 4,4 v8.0 a4,4 0 0 1 -4,4 h-403.0 z" fill="#6a6963"/>
+<text x="598.0" y="169.0" font-size="12.5" font-weight="400" fill="#f0efec" style="font-variant-numeric: tabular-nums">883 MB</text>
+<text x="173" y="199.0" font-size="12.5" font-weight="400" text-anchor="end" fill="#f0efec">youtube.com in WebKit</text>
+<path d="M183.0,187.0 h376.9 a4,4 0 0 1 4,4 v8.0 a4,4 0 0 1 -4,4 h-376.9 z" fill="#6a6963"/>
+<text x="571.9" y="199.0" font-size="12.5" font-weight="400" fill="#f0efec" style="font-variant-numeric: tabular-nums">826 MB</text>
+<line x1="183" y1="118" x2="183" y2="212" stroke="#383835" stroke-width="1"/>
+<text x="20" y="243" font-size="13" font-weight="600" fill="#f0efec">CPU time to play 30 s of the same 1080p video</text>
+<text x="20" y="260" font-size="11.5" fill="#898781">YouTube gave each a different codec at 1080p: H.264 to yt-lite, AV1 to Chrome, VP9 to WebKit.</text>
+<text x="173" y="293.0" font-size="12.5" font-weight="600" text-anchor="end" fill="#f0efec">yt-lite (Mac app)</text>
+<path d="M183.0,281.0 h82.7 a4,4 0 0 1 4,4 v8.0 a4,4 0 0 1 -4,4 h-82.7 z" fill="#3987e5"/>
+<text x="277.7" y="293.0" font-size="12.5" font-weight="600" fill="#f0efec" style="font-variant-numeric: tabular-nums">2.92 CPU-s</text>
+<text x="173" y="323.0" font-size="12.5" font-weight="400" text-anchor="end" fill="#f0efec">youtube.com in Chrome</text>
+<path d="M183.0,311.0 h403.0 a4,4 0 0 1 4,4 v8.0 a4,4 0 0 1 -4,4 h-403.0 z" fill="#6a6963"/>
+<text x="598.0" y="323.0" font-size="12.5" font-weight="400" fill="#f0efec" style="font-variant-numeric: tabular-nums">13.7 CPU-s</text>
+<text x="173" y="353.0" font-size="12.5" font-weight="400" text-anchor="end" fill="#f0efec">youtube.com in WebKit</text>
+<path d="M183.0,341.0 h230.4 a4,4 0 0 1 4,4 v8.0 a4,4 0 0 1 -4,4 h-230.4 z" fill="#6a6963"/>
+<text x="425.4" y="353.0" font-size="12.5" font-weight="400" fill="#f0efec" style="font-variant-numeric: tabular-nums">7.89 CPU-s</text>
+<line x1="183" y1="272" x2="183" y2="366" stroke="#383835" stroke-width="1"/>
+<text x="20" y="390" font-size="11.5" fill="#898781">WebKit is the engine Safari uses, here in a bare window. Details and caveats: docs/benchmarks.md</text>
+</svg>

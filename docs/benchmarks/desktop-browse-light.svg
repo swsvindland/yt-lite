@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="396" viewBox="0 0 760 396" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif' role="img" aria-label="Opening a list of videos: yt-lite's Mac app and youtube.com">
+<rect x="0.5" y="0.5" width="759" height="395" rx="10" fill="#fcfcfb" stroke="#e1e0d9"/>
+<text x="20" y="36" font-size="16" font-weight="600" fill="#0b0b0b">Opening a list of videos: yt-lite's Mac app and youtube.com</text>
+<text x="20" y="58" font-size="12" fill="#52514e">Medians, cold start. yt-lite shows its Subscriptions feed; the browsers a youtube.com results page.</text>
+<text x="20" y="89" font-size="13" font-weight="600" fill="#0b0b0b">Memory once the list is idle</text>
+<text x="20" y="106" font-size="11.5" fill="#898781">Physical footprint of every process, 30 s after loading</text>
+<text x="173" y="139.0" font-size="12.5" font-weight="600" text-anchor="end" fill="#0b0b0b">yt-lite (Mac app)</text>
+<path d="M183.0,127.0 h22.5 a4,4 0 0 1 4,4 v8.0 a4,4 0 0 1 -4,4 h-22.5 z" fill="#2a78d6"/>
+<text x="217.5" y="139.0" font-size="12.5" font-weight="600" fill="#0b0b0b" style="font-variant-numeric: tabular-nums">58 MB</text>
+<text x="173" y="169.0" font-size="12.5" font-weight="400" text-anchor="end" fill="#0b0b0b">youtube.com in Chrome</text>
+<path d="M183.0,157.0 h403.0 a4,4 0 0 1 4,4 v8.0 a4,4 0 0 1 -4,4 h-403.0 z" fill="#93918a"/>
+<text x="598.0" y="169.0" font-size="12.5" font-weight="400" fill="#0b0b0b" style="font-variant-numeric: tabular-nums">883 MB</text>
+<text x="173" y="199.0" font-size="12.5" font-weight="400" text-anchor="end" fill="#0b0b0b">youtube.com in WebKit</text>
+<path d="M183.0,187.0 h376.9 a4,4 0 0 1 4,4 v8.0 a4,4 0 0 1 -4,4 h-376.9 z" fill="#93918a"/>
+<text x="571.9" y="199.0" font-size="12.5" font-weight="400" fill="#0b0b0b" style="font-variant-numeric: tabular-nums">826 MB</text>
+<line x1="183" y1="118" x2="183" y2="212" stroke="#c3c2b7" stroke-width="1"/>
+<text x="20" y="243" font-size="13" font-weight="600" fill="#0b0b0b">CPU time from launch to idle</text>
+<text x="173" y="275.0" font-size="12.5" font-weight="600" text-anchor="end" fill="#0b0b0b">yt-lite (Mac app)</text>
+<path d="M183.0,263.0 h14.8 a4,4 0 0 1 4,4 v8.0 a4,4 0 0 1 -4,4 h-14.8 z" fill="#2a78d6"/>
+<text x="209.8" y="275.0" font-size="12.5" font-weight="600" fill="#0b0b0b" style="font-variant-numeric: tabular-nums">0.82 CPU-s</text>
+<text x="173" y="305.0" font-size="12.5" font-weight="400" text-anchor="end" fill="#0b0b0b">youtube.com in Chrome</text>
+<path d="M183.0,293.0 h403.0 a4,4 0 0 1 4,4 v8.0 a4,4 0 0 1 -4,4 h-403.0 z" fill="#93918a"/>
+<text x="598.0" y="305.0" font-size="12.5" font-weight="400" fill="#0b0b0b" style="font-variant-numeric: tabular-nums">17.8 CPU-s</text>
+<text x="173" y="335.0" font-size="12.5" font-weight="400" text-anchor="end" fill="#0b0b0b">youtube.com in WebKit</text>
+<path d="M183.0,323.0 h172.5 a4,4 0 0 1 4,4 v8.0 a4,4 0 0 1 -4,4 h-172.5 z" fill="#93918a"/>
+<text x="367.5" y="335.0" font-size="12.5" font-weight="400" fill="#0b0b0b" style="font-variant-numeric: tabular-nums">7.70 CPU-s</text>
+<line x1="183" y1="254" x2="183" y2="348" stroke="#c3c2b7" stroke-width="1"/>
+<text x="20" y="372" font-size="11.5" fill="#898781">WebKit is the engine Safari uses, here in a bare window.</text>
+</svg>

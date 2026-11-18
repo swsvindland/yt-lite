@@ -1,0 +1,2580 @@
+{
+  "schema": "yt-lite-bench/1",
+  "name": "ytlite-playback",
+  "official": true,
+  "written": "2026-11-14T18:56:11.490Z",
+  "machine": {
+    "model": "MacBookPro18,2",
+    "chip": "Apple M1 Max",
+    "cores": 10,
+    "memory_gb": 32,
+    "macos": "27.2.1 (26B131)",
+    "power_source": "AC Power",
+    "displays": [
+      {
+        "name": "Color LCD",
+        "pixels": "3456 x 2234",
+        "resolution": "1728 x 1117 @ 120.00Hz",
+        "main": true
+      }
+    ],
+    "node": "v24.14.0",
+    "repo_commit": "dc13ed9",
+    "repo_dirty": true,
+    "load_avg": [
+      3.5,
+      3.31,
+      3.71
+    ]
+  },
+  "subject": {
+    "name": "yt-lite",
+    "engine": "yt-lite Mac app (SwiftUI + Rust core, AVPlayer)",
+    "version": "0.1 (4)",
+    "bundle_id": "local.ytlite.bench",
+    "configuration": "Release, arm64, ad-hoc signed, App Sandbox, DEBUG Swift condition for the launch hooks only",
+    "built_from": "a scratch copy of the repository at dc13ed9 whose only source difference is the keyring service name in crates/ffi/src/lib.rs (\"yt-lite\" becomes \"yt-lite-demo\"), so the app cannot pick up an existing yt-lite sign-in"
+  },
+  "scenario": "playback",
+  "params": {
+    "how": "launched with -ScreenshotSection explore -ScreenshotPlayFirst YES: the app plays the first Explore video in its player window",
+    "settle_s": 20,
+    "window_s": 60,
+    "signed_in": false,
+    "max_quality": 1080
+  },
+  "video_id": "kX9Lgt-EWWM",
+  "video_ids_differ_between_runs": [
+    "kX9Lgt-EWWM",
+    "Wjew3Rc1PYI"
+  ],
+  "videos": [
+    {
+      "video_id": "kX9Lgt-EWWM",
+      "duration_s": 130,
+      "live": false,
+      "decoded": {
+        "codec": "avc1",
+        "width": 1920,
+        "height": 1080,
+        "fps": 24.3,
+        "variant_bitrate_kbps": 4679,
+        "how": "Same AVPlayer settings and stream as the app, played outside it for 30 s."
+      }
+    },
+    {
+      "video_id": "Wjew3Rc1PYI",
+      "duration_s": 191,
+      "live": false,
+      "decoded": {
+        "codec": "avc1",
+        "width": 1830,
+        "height": 1080,
+        "fps": 24.12,
+        "variant_bitrate_kbps": 4532,
+        "how": "Same AVPlayer settings and stream as the app, played outside it for 30 s."
+      }
+    },
+    {
+      "video_id": "Wjew3Rc1PYI",
+      "duration_s": 191,
+      "live": false,
+      "decoded": {
+        "codec": "avc1",
+        "width": 1830,
+        "height": 1080,
+        "fps": 24.12,
+        "variant_bitrate_kbps": 4532,
+        "how": "Same AVPlayer settings and stream as the app, played outside it for 30 s."
+      }
+    }
+  ],
+  "invalid_runs": 0,
+  "summary": {
+    "cpu_s_per_window": {
+      "n": 3,
+      "missing": 0,
+      "median": 5.11,
+      "min": 5,
+      "max": 8.41,
+      "samples": [
+        8.41,
+        5,
+        5.11
+      ]
+    },
+    "cpu_pct": {
+      "n": 3,
+      "missing": 0,
+      "median": 8.5,
+      "min": 8.31,
+      "max": 14,
+      "samples": [
+        14,
+        8.31,
+        8.5
+      ]
+    },
+    "energy_j": {
+      "n": 3,
+      "missing": 0,
+      "median": 1.07,
+      "min": 1.06,
+      "max": 7.75,
+      "samples": [
+        7.75,
+        1.07,
+        1.06
+      ]
+    },
+    "avg_power_w": {
+      "n": 3,
+      "missing": 0,
+      "median": 0.02,
+      "min": 0.02,
+      "max": 0.13,
+      "samples": [
+        0.13,
+        0.02,
+        0.02
+      ]
+    },
+    "top_power": {
+      "n": 3,
+      "missing": 0,
+      "median": 8.48,
+      "min": 8.34,
+      "max": 13.82,
+      "samples": [
+        13.82,
+        8.34,
+        8.48
+      ]
+    },
+    "machine_busy_cpu_s": {
+      "n": 3,
+      "missing": 0,
+      "median": 89.92,
+      "min": 85.07,
+      "max": 104.72,
+      "samples": [
+        104.72,
+        89.92,
+        85.07
+      ]
+    },
+    "machine_other_than_subject_cpu_s": {
+      "n": 3,
+      "missing": 0,
+      "median": 84.92,
+      "min": 79.96,
+      "max": 96.31,
+      "samples": [
+        96.31,
+        84.92,
+        79.96
+      ]
+    },
+    "gpu_utilization_pct": {
+      "n": 3,
+      "missing": 0,
+      "median": 15.4,
+      "min": 15.3,
+      "max": 15.8,
+      "samples": [
+        15.8,
+        15.4,
+        15.3
+      ]
+    },
+    "memory_app_process_mb": {
+      "n": 3,
+      "missing": 0,
+      "median": 126,
+      "min": 123.6,
+      "max": 126.9,
+      "samples": [
+        126.9,
+        123.6,
+        126
+      ]
+    },
+    "memory_with_attributed_helpers_mb": {
+      "n": 3,
+      "missing": 0,
+      "median": 198.5,
+      "min": 196.2,
+      "max": 203,
+      "samples": [
+        203,
+        196.2,
+        198.5
+      ]
+    },
+    "received_mb_nettop": {
+      "n": 3,
+      "missing": 0,
+      "median": 0,
+      "min": 0,
+      "max": 17.81,
+      "samples": [
+        17.81,
+        0,
+        0
+      ]
+    },
+    "estimated_bitrate_kbps": {
+      "n": 3,
+      "missing": 0,
+      "median": 0,
+      "min": 0,
+      "max": 2334,
+      "samples": [
+        2334,
+        0,
+        0
+      ]
+    }
+  },
+  "runs": [
+    {
+      "video_id": "kX9Lgt-EWWM",
+      "resolved_after_launch_ms": 3272,
+      "duration_s": 130,
+      "live": false,
+      "playing": {
+        "video_id": "kX9Lgt-EWWM",
+        "max_quality_setting": "1080p (the app default; AVPlayer picks the HLS variant up to that)",
+        "windows": [
+          "1280x720",
+          "1440x900"
+        ],
+        "displays": [
+          {
+            "height": 1117,
+            "refresh_hz": 120,
+            "scale": 2,
+            "width": 1728
+          }
+        ],
+        "saved_position_s": 60.000059737,
+        "seconds_since_playback_started": 86.5
+      },
+      "window": {
+        "seconds": 60.092,
+        "cpu_s": 8.411,
+        "cpu_pct": 14,
+        "energy_j": 7.75,
+        "avg_power_w": 0.129,
+        "top_power": 13.82,
+        "wakeups_per_s": 75.8,
+        "gpu_utilization_pct": {
+          "mean": 15.8,
+          "max": 22,
+          "samples": 12
+        },
+        "received_bytes_nettop": 18675299,
+        "received_over_seconds": 64,
+        "estimated_bitrate_kbps": 2334,
+        "machine": {
+          "busy_cpu_s": 104.72,
+          "idle_cpu_s": 494.39,
+          "busy_pct_of_one_core": 174.3,
+          "user_owned_processes_cpu_s": 39.16,
+          "not_user_owned_cpu_s": 65.56,
+          "other_users_itemized_cpu_s": 35.34,
+          "kernel_and_unlisted_cpu_s": 30.22,
+          "other_than_subject_cpu_s": 96.31
+        },
+        "processes": [
+          {
+            "pid": 43616,
+            "ppid": 1,
+            "comm": "yt-lite",
+            "path": "<scratch>/DerivedData/Build/Products/Release/yt-lite.app/Contents/MacOS/yt-lite",
+            "cpu_s": 4.7207,
+            "cpu_pct": 7.86,
+            "subject": true,
+            "energy_j": 1.2532,
+            "wakeups": 4360,
+            "footprint_rusage": 133088408,
+            "footprint_tool": 133088408,
+            "top_cpu_pct": 7.73,
+            "top_power": 7.82
+          },
+          {
+            "pid": 43642,
+            "ppid": 1,
+            "comm": "localspeechreco",
+            "path": "/System/Library/Frameworks/Speech.framework/Versions/A/XPCServices/localspeechrecognition.xpc/Contents/MacOS/localspeechrecognition",
+            "via": "responsible",
+            "cpu_s": 2.4907,
+            "cpu_pct": 4.14,
+            "subject": true,
+            "energy_j": 6.2547,
+            "wakeups": 1,
+            "footprint_rusage": 23085488,
+            "footprint_tool": 23085488,
+            "top_cpu_pct": 4.06,
+            "top_power": 4.06
+          },
+          {
+            "pid": 43646,
+            "ppid": 1,
+            "comm": "VTDecoderXPCSer",
+            "path": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+            "via": "responsible",
+            "cpu_s": 1.1998,
+            "cpu_pct": 2,
+            "subject": true,
+            "energy_j": 0.2423,
+            "wakeups": 192,
+            "footprint_rusage": 49103640,
+            "footprint_tool": 49103640,
+            "top_cpu_pct": 1.94,
+            "top_power": 1.94
+          },
+          {
+            "pid": 43643,
+            "ppid": 1,
+            "comm": "com.apple.audio",
+            "path": "/System/Library/Frameworks/AudioToolbox.framework/XPCServices/com.apple.audio.SandboxHelper.xpc/Contents/MacOS/com.apple.audio.SandboxHelper",
+            "via": "responsible",
+            "cpu_s": 0,
+            "cpu_pct": 0,
+            "subject": true,
+            "energy_j": 0,
+            "wakeups": 0,
+            "footprint_rusage": 5390792,
+            "footprint_tool": 5390792,
+            "top_cpu_pct": 0,
+            "top_power": 0
+          },
+          {
+            "pid": 43620,
+            "ppid": 1,
+            "comm": "SetStoreUpdateS",
+            "path": "/System/Library/PrivateFrameworks/CascadeSets.framework/Versions/A/XPCServices/SetStoreUpdateService.xpc/Contents/MacOS/SetStoreUpdateService",
+            "via": "responsible",
+            "cpu_s": 0,
+            "cpu_pct": 0,
+            "subject": true,
+            "energy_j": 0,
+            "wakeups": 0,
+            "footprint_rusage": 2212176,
+            "footprint_tool": 2212176,
+            "top_cpu_pct": 0,
+            "top_power": 0
+          }
+        ],
+        "other_processes": [
+          {
+            "pid": 414,
+            "ppid": 1,
+            "comm": "WindowServer",
+            "path": "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/Resources/WindowServer",
+            "cpu_s": 21.8,
+            "cpu_pct": 36.28,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 36.19,
+            "top_power": 36.47
+          },
+          {
+            "pid": 930,
+            "ppid": 914,
+            "comm": "Claude Helper",
+            "path": "/Applications/Claude.app/Contents/Frameworks/Claude Helper.app/Contents/MacOS/Claude Helper",
+            "cpu_s": 9.9033,
+            "cpu_pct": 16.48,
+            "subject": false,
+            "energy_j": 2.7408,
+            "wakeups": 13681,
+            "top_cpu_pct": 16.23,
+            "top_power": 16.65
+          },
+          {
+            "pid": 542,
+            "ppid": 1,
+            "comm": "coreaudiod",
+            "path": "/usr/sbin/coreaudiod",
+            "cpu_s": 7.17,
+            "cpu_pct": 11.93,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 11.85,
+            "top_power": 11.98
+          },
+          {
+            "pid": 955,
+            "ppid": 914,
+            "comm": "Claude Helper (",
+            "path": "/Applications/Claude.app/Contents/Frameworks/Claude Helper (Renderer).app/Contents/MacOS/Claude Helper (Renderer)",
+            "cpu_s": 4.942,
+            "cpu_pct": 8.22,
+            "subject": false,
+            "energy_j": 1.5583,
+            "wakeups": 3616,
+            "top_cpu_pct": 8.07,
+            "top_power": 8.13
+          },
+          {
+            "pid": 804,
+            "ppid": 1,
+            "comm": "corespeechd",
+            "path": "/System/Library/PrivateFrameworks/CoreSpeech.framework/corespeechd",
+            "cpu_s": 4.6024,
+            "cpu_pct": 7.66,
+            "subject": false,
+            "energy_j": 0.4692,
+            "wakeups": 3,
+            "top_cpu_pct": 7.56,
+            "top_power": 7.56
+          },
+          {
+            "pid": 1304,
+            "ppid": 1303,
+            "comm": "claude",
+            "path": "~/…/claude",
+            "cpu_s": 1.9223,
+            "cpu_pct": 3.2,
+            "subject": false,
+            "energy_j": 0.8139,
+            "wakeups": 1368,
+            "top_cpu_pct": 3.08,
+            "top_power": 3.1
+          },
+          {
+            "pid": 407,
+            "ppid": 1,
+            "comm": "bluetoothd",
+            "path": "/usr/sbin/bluetoothd",
+            "cpu_s": 1.75,
+            "cpu_pct": 2.91,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 2.84,
+            "top_power": 2.84
+          },
+          {
+            "pid": 713,
+            "ppid": 1,
+            "comm": "sharingd",
+            "path": "/usr/libexec/sharingd",
+            "cpu_s": 1.3261,
+            "cpu_pct": 2.21,
+            "subject": false,
+            "energy_j": 0.2456,
+            "wakeups": 26,
+            "top_cpu_pct": 2.14,
+            "top_power": 2.14
+          },
+          {
+            "pid": 24335,
+            "ppid": 1,
+            "comm": "DeviceHub",
+            "path": "/Applications/Xcode.app/Contents/Applications/DeviceHub.app/Contents/MacOS/DeviceHub",
+            "cpu_s": 1.0129,
+            "cpu_pct": 1.69,
+            "subject": false,
+            "energy_j": 0.0806,
+            "wakeups": 290,
+            "top_cpu_pct": 1.64,
+            "top_power": 1.64
+          },
+          {
+            "pid": 2025,
+            "ppid": 2024,
+            "comm": "claude",
+            "path": "~/…/claude",
+            "cpu_s": 0.9983,
+            "cpu_pct": 1.66,
+            "subject": false,
+            "energy_j": 0.2731,
+            "wakeups": 1790,
+            "top_cpu_pct": 1.59,
+            "top_power": 1.6
+          },
+          {
+            "pid": 914,
+            "ppid": 1,
+            "comm": "Claude",
+            "path": "/Applications/Claude.app/Contents/MacOS/Claude",
+            "cpu_s": 0.7692,
+            "cpu_pct": 1.28,
+            "subject": false,
+            "energy_j": 0.1819,
+            "wakeups": 1372,
+            "top_cpu_pct": 1.21,
+            "top_power": 1.22
+          },
+          {
+            "pid": 561,
+            "ppid": 1,
+            "comm": "com.apple.Drive",
+            "path": "/System/Library/DriverExtensions/com.apple.DriverKit-AppleBCMWLAN.dext/com.apple.DriverKit-AppleBCMWLAN",
+            "cpu_s": 0.73,
+            "cpu_pct": 1.21,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 1.17,
+            "top_power": 1.5
+          },
+          {
+            "pid": 1,
+            "ppid": 0,
+            "comm": "launchd",
+            "path": "/sbin/launchd",
+            "cpu_s": 0.65,
+            "cpu_pct": 1.08,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 1.04,
+            "top_power": 1.04
+          },
+          {
+            "pid": 746,
+            "ppid": 1,
+            "comm": "nearbyd",
+            "path": "/usr/libexec/nearbyd",
+            "cpu_s": 0.64,
+            "cpu_pct": 1.07,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 1.01,
+            "top_power": 1.01
+          },
+          {
+            "pid": 822,
+            "ppid": 1,
+            "comm": "jetbrains-toolb",
+            "path": "/Applications/JetBrains Toolbox.app/Contents/MacOS/jetbrains-toolbox",
+            "cpu_s": 0.6189,
+            "cpu_pct": 1.03,
+            "subject": false,
+            "energy_j": 0.4067,
+            "wakeups": 1408,
+            "top_cpu_pct": 0.97,
+            "top_power": 0.98
+          },
+          {
+            "pid": 656,
+            "ppid": 1,
+            "comm": "rapportd",
+            "path": "/usr/libexec/rapportd",
+            "cpu_s": 0.5996,
+            "cpu_pct": 1,
+            "subject": false,
+            "energy_j": 0.1936,
+            "wakeups": 6,
+            "top_cpu_pct": 0.94,
+            "top_power": 0.94
+          },
+          {
+            "pid": 745,
+            "ppid": 1,
+            "comm": "milod",
+            "path": "/usr/libexec/milod",
+            "cpu_s": 0.5319,
+            "cpu_pct": 0.89,
+            "subject": false,
+            "energy_j": 0.1325,
+            "wakeups": 0,
+            "top_cpu_pct": 0.82,
+            "top_power": 0.82
+          },
+          {
+            "pid": 43653,
+            "ppid": 43605,
+            "comm": "nettop",
+            "path": "/usr/bin/nettop",
+            "cpu_s": 0.4673,
+            "cpu_pct": 0.78,
+            "subject": false,
+            "energy_j": 0.3511,
+            "wakeups": 77,
+            "top_cpu_pct": 0.71,
+            "top_power": 0.71
+          },
+          {
+            "pid": 1721,
+            "ppid": 1720,
+            "comm": "claude",
+            "path": "~/…/claude",
+            "cpu_s": 0.4516,
+            "cpu_pct": 0.75,
+            "subject": false,
+            "energy_j": 0.0916,
+            "wakeups": 988,
+            "top_cpu_pct": 0.69,
+            "top_power": 0.71
+          },
+          {
+            "pid": 43816,
+            "ppid": 43815,
+            "comm": "swift-package",
+            "path": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-package",
+            "cpu_s": 0.4261,
+            "cpu_pct": 0.71,
+            "subject": false,
+            "energy_j": 1.2002,
+            "wakeups": 0,
+            "top_cpu_pct": 0,
+            "top_power": 0
+          },
+          {
+            "pid": 1530,
+            "ppid": 1529,
+            "comm": "claude",
+            "path": "~/…/claude",
+            "cpu_s": 0.3617,
+            "cpu_pct": 0.6,
+            "subject": false,
+            "energy_j": 0.0776,
+            "wakeups": 739,
+            "top_cpu_pct": 0.55,
+            "top_power": 0.56
+          },
+          {
+            "pid": 341,
+            "ppid": 1,
+            "comm": "logd",
+            "path": "/usr/libexec/logd",
+            "cpu_s": 0.36,
+            "cpu_pct": 0.6,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.56,
+            "top_power": 0.56
+          },
+          {
+            "pid": 476,
+            "ppid": 1,
+            "comm": "clocksyncd",
+            "path": "/usr/libexec/clocksyncd",
+            "cpu_s": 0.28,
+            "cpu_pct": 0.47,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.39,
+            "top_power": 0.39
+          },
+          {
+            "pid": 1808,
+            "ppid": 1807,
+            "comm": "claude",
+            "path": "~/…/claude",
+            "cpu_s": 0.2785,
+            "cpu_pct": 0.46,
+            "subject": false,
+            "energy_j": 0.0622,
+            "wakeups": 747,
+            "top_cpu_pct": 0.4,
+            "top_power": 0.41
+          },
+          {
+            "pid": 645,
+            "ppid": 1,
+            "comm": "ControlCenter",
+            "path": "/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter",
+            "cpu_s": 0.2742,
+            "cpu_pct": 0.46,
+            "subject": false,
+            "energy_j": 0.0143,
+            "wakeups": 61,
+            "top_cpu_pct": 0.4,
+            "top_power": 0.4
+          },
+          {
+            "pid": 391,
+            "ppid": 1,
+            "comm": "locationd",
+            "path": "/usr/libexec/locationd",
+            "cpu_s": 0.24,
+            "cpu_pct": 0.4,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.35,
+            "top_power": 0.35
+          },
+          {
+            "pid": 535,
+            "ppid": 1,
+            "comm": "searchpartyd",
+            "path": "/usr/libexec/searchpartyd",
+            "cpu_s": 0.19,
+            "cpu_pct": 0.32,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.27,
+            "top_power": 0.27
+          },
+          {
+            "pid": 6118,
+            "ppid": 6110,
+            "comm": "com.docker.back",
+            "path": "/Applications/Docker.app/Contents/MacOS/com.docker.backend",
+            "cpu_s": 0.1882,
+            "cpu_pct": 0.31,
+            "subject": false,
+            "energy_j": 0.1626,
+            "wakeups": 2255,
+            "top_cpu_pct": 0.28,
+            "top_power": 0.3
+          },
+          {
+            "pid": 377,
+            "ppid": 1,
+            "comm": "coreduetd",
+            "path": "/usr/libexec/coreduetd",
+            "cpu_s": 0.18,
+            "cpu_pct": 0.3,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.27,
+            "top_power": 0.27
+          },
+          {
+            "pid": 410,
+            "ppid": 1,
+            "comm": "corebrightnessd",
+            "path": "/usr/libexec/corebrightnessd",
+            "cpu_s": 0.17,
+            "cpu_pct": 0.28,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.24,
+            "top_power": 0.24
+          },
+          {
+            "pid": 471,
+            "ppid": 1,
+            "comm": "airportd",
+            "path": "/usr/libexec/airportd",
+            "cpu_s": 0.15,
+            "cpu_pct": 0.25,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.21,
+            "top_power": 0.21
+          },
+          {
+            "pid": 906,
+            "ppid": 1,
+            "comm": "jetbrainsd",
+            "path": "~/…/jetbrainsd",
+            "cpu_s": 0.1343,
+            "cpu_pct": 0.22,
+            "subject": false,
+            "energy_j": 0.0075,
+            "wakeups": 467,
+            "top_cpu_pct": 0.18,
+            "top_power": 0.18
+          },
+          {
+            "pid": 6964,
+            "ppid": 1,
+            "comm": "java",
+            "path": "~/…/java",
+            "cpu_s": 0.1225,
+            "cpu_pct": 0.2,
+            "subject": false,
+            "energy_j": 0.021,
+            "wakeups": 1391,
+            "top_cpu_pct": 0.14,
+            "top_power": 0.15
+          },
+          {
+            "pid": 346,
+            "ppid": 1,
+            "comm": "fseventsd",
+            "path": "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd",
+            "cpu_s": 0.12,
+            "cpu_pct": 0.2,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.16,
+            "top_power": 0.18
+          },
+          {
+            "pid": 383,
+            "ppid": 1,
+            "comm": "opendirectoryd",
+            "path": "/usr/libexec/opendirectoryd",
+            "cpu_s": 0.11,
+            "cpu_pct": 0.18,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.16,
+            "top_power": 0.16
+          },
+          {
+            "pid": 697,
+            "ppid": 1,
+            "comm": "corespotlightd",
+            "path": "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/corespotlightd",
+            "cpu_s": 0.1071,
+            "cpu_pct": 0.18,
+            "subject": false,
+            "energy_j": 0.0256,
+            "wakeups": 2,
+            "top_cpu_pct": 0.17,
+            "top_power": 0.17
+          },
+          {
+            "pid": 423,
+            "ppid": 1,
+            "comm": "runningboardd",
+            "path": "/usr/libexec/runningboardd",
+            "cpu_s": 0.1,
+            "cpu_pct": 0.17,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.13,
+            "top_power": 0.13
+          },
+          {
+            "pid": 480,
+            "ppid": 1,
+            "comm": "mDNSResponder",
+            "path": "/usr/sbin/mDNSResponder",
+            "cpu_s": 0.07,
+            "cpu_pct": 0.12,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.08,
+            "top_power": 0.08
+          },
+          {
+            "pid": 400,
+            "ppid": 1,
+            "comm": "PerfPowerServic",
+            "path": "/usr/libexec/PerfPowerServices",
+            "cpu_s": 0.07,
+            "cpu_pct": 0.12,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.06,
+            "top_power": 0.06
+          },
+          {
+            "pid": 371,
+            "ppid": 1,
+            "comm": "mds",
+            "path": "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds",
+            "cpu_s": 0.07,
+            "cpu_pct": 0.12,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.06,
+            "top_power": 0.06
+          },
+          {
+            "pid": 43656,
+            "ppid": 43605,
+            "comm": "Python",
+            "path": "/opt/homebrew/Cellar/python@3.14/3.14.8/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+            "cpu_s": 0.0628,
+            "cpu_pct": 0.1,
+            "subject": false,
+            "energy_j": 0.0421,
+            "wakeups": 44,
+            "top_cpu_pct": 0.05,
+            "top_power": 0.05
+          },
+          {
+            "pid": 445,
+            "ppid": 1,
+            "comm": "analyticsd",
+            "path": "/System/Library/PrivateFrameworks/CoreAnalytics.framework/Support/analyticsd",
+            "cpu_s": 0.06,
+            "cpu_pct": 0.1,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.07,
+            "top_power": 0.07
+          },
+          {
+            "pid": 408,
+            "ppid": 1,
+            "comm": "notifyd",
+            "path": "/usr/sbin/notifyd",
+            "cpu_s": 0.06,
+            "cpu_pct": 0.1,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.05,
+            "top_power": 0.05
+          },
+          {
+            "pid": 395,
+            "ppid": 1,
+            "comm": "dasd",
+            "path": "/usr/libexec/dasd",
+            "cpu_s": 0.06,
+            "cpu_pct": 0.1,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.08,
+            "top_power": 0.08
+          }
+        ],
+        "ps_ok": true,
+        "top_samples": 12,
+        "window_visibility": {
+          "before": {
+            "windows": [
+              {
+                "size": "1280x720",
+                "visible_fraction": 1,
+                "covered_by": []
+              },
+              {
+                "size": "1440x900",
+                "visible_fraction": 1,
+                "covered_by": []
+              }
+            ],
+            "min_visible_fraction": 1,
+            "front_window_visible_fraction": 1,
+            "frontmost_app": "yt-lite",
+            "screen_locked": false,
+            "display_asleep": false
+          },
+          "after": {
+            "windows": [
+              {
+                "size": "1280x720",
+                "visible_fraction": 1,
+                "covered_by": []
+              },
+              {
+                "size": "1440x900",
+                "visible_fraction": 1,
+                "covered_by": []
+              }
+            ],
+            "min_visible_fraction": 1,
+            "front_window_visible_fraction": 1,
+            "frontmost_app": "yt-lite",
+            "screen_locked": false,
+            "display_asleep": false
+          }
+        },
+        "video_decoder_cpu_s": 1.2
+      },
+      "memory_at_end": {
+        "app_process_mb": 126.9,
+        "with_attributed_helpers_mb": 203,
+        "source": "footprint(1)"
+      },
+      "account_check": {
+        "ok": true,
+        "subscribed_channels": 0,
+        "feed_videos": 90,
+        "feed_videos_from_other_channels": 0,
+        "db_present": true
+      },
+      "load_avg_1m": 4.02,
+      "decoded": {
+        "codec": "avc1",
+        "width": 1920,
+        "height": 1080,
+        "fps": 24.3,
+        "variant_bitrate_kbps": 4679,
+        "how": "Same AVPlayer settings and stream as the app, played outside it for 30 s."
+      }
+    },
+    {
+      "video_id": "Wjew3Rc1PYI",
+      "resolved_after_launch_ms": 3201,
+      "duration_s": 191,
+      "live": false,
+      "playing": {
+        "video_id": "Wjew3Rc1PYI",
+        "max_quality_setting": "1080p (the app default; AVPlayer picks the HLS variant up to that)",
+        "windows": [
+          "1280x720",
+          "1440x900"
+        ],
+        "displays": [
+          {
+            "height": 1117,
+            "refresh_hz": 120,
+            "scale": 2,
+            "width": 1728
+          }
+        ],
+        "saved_position_s": 60.001176307,
+        "seconds_since_playback_started": 86.2
+      },
+      "window": {
+        "seconds": 60.119,
+        "cpu_s": 4.998,
+        "cpu_pct": 8.31,
+        "energy_j": 1.071,
+        "avg_power_w": 0.018,
+        "top_power": 8.34,
+        "wakeups_per_s": 68,
+        "gpu_utilization_pct": {
+          "mean": 15.4,
+          "max": 23,
+          "samples": 12
+        },
+        "received_bytes_nettop": 174,
+        "received_over_seconds": 64,
+        "estimated_bitrate_kbps": 0,
+        "machine": {
+          "busy_cpu_s": 89.92,
+          "idle_cpu_s": 509.57,
+          "busy_pct_of_one_core": 149.6,
+          "user_owned_processes_cpu_s": 41.3,
+          "not_user_owned_cpu_s": 48.62,
+          "other_users_itemized_cpu_s": 37.19,
+          "kernel_and_unlisted_cpu_s": 11.43,
+          "other_than_subject_cpu_s": 84.92
+        },
+        "processes": [
+          {
+            "pid": 43967,
+            "ppid": 1,
+            "comm": "yt-lite",
+            "path": "<scratch>/DerivedData/Build/Products/Release/yt-lite.app/Contents/MacOS/yt-lite",
+            "cpu_s": 3.5609,
+            "cpu_pct": 5.92,
+            "subject": true,
+            "energy_j": 0.5028,
+            "wakeups": 4004,
+            "footprint_rusage": 129614952,
+            "footprint_tool": 129614952,
+            "top_cpu_pct": 5.87,
+            "top_power": 6.02
+          },
+          {
+            "pid": 43989,
+            "ppid": 1,
+            "comm": "VTDecoderXPCSer",
+            "path": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+            "via": "responsible",
+            "cpu_s": 1.238,
+            "cpu_pct": 2.06,
+            "subject": true,
+            "energy_j": 0.1935,
+            "wakeups": 81,
+            "footprint_rusage": 48169776,
+            "footprint_tool": 48169776,
+            "top_cpu_pct": 2,
+            "top_power": 2
+          },
+          {
+            "pid": 43986,
+            "ppid": 1,
+            "comm": "localspeechreco",
+            "path": "/System/Library/Frameworks/Speech.framework/Versions/A/XPCServices/localspeechrecognition.xpc/Contents/MacOS/localspeechrecognition",
+            "via": "responsible",
+            "cpu_s": 0.199,
+            "cpu_pct": 0.33,
+            "subject": true,
+            "energy_j": 0.3747,
+            "wakeups": 2,
+            "footprint_rusage": 20251056,
+            "footprint_tool": 20251056,
+            "top_cpu_pct": 0.32,
+            "top_power": 0.32
+          },
+          {
+            "pid": 43988,
+            "ppid": 1,
+            "comm": "com.apple.audio",
+            "path": "/System/Library/Frameworks/AudioToolbox.framework/XPCServices/com.apple.audio.SandboxHelper.xpc/Contents/MacOS/com.apple.audio.SandboxHelper",
+            "via": "responsible",
+            "cpu_s": 0,
+            "cpu_pct": 0,
+            "subject": true,
+            "energy_j": 0,
+            "wakeups": 0,
+            "footprint_rusage": 5554656,
+            "footprint_tool": 5554656,
+            "top_cpu_pct": 0,
+            "top_power": 0
+          },
+          {
+            "pid": 43971,
+            "ppid": 1,
+            "comm": "SetStoreUpdateS",
+            "path": "/System/Library/PrivateFrameworks/CascadeSets.framework/Versions/A/XPCServices/SetStoreUpdateService.xpc/Contents/MacOS/SetStoreUpdateService",
+            "via": "responsible",
+            "cpu_s": 0,
+            "cpu_pct": 0,
+            "subject": true,
+            "energy_j": 0,
+            "wakeups": 0,
+            "footprint_rusage": 2179384,
+            "footprint_tool": 2179384,
+            "top_cpu_pct": 0,
+            "top_power": 0
+          }
+        ],
+        "other_processes": [
+          {
+            "pid": 414,
+            "ppid": 1,
+            "comm": "WindowServer",
+            "path": "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/Resources/WindowServer",
+            "cpu_s": 22.17,
+            "cpu_pct": 36.88,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 36.53,
+            "top_power": 36.84
+          },
+          {
+            "pid": 930,
+            "ppid": 914,
+            "comm": "Claude Helper",
+            "path": "/Applications/Claude.app/Contents/Frameworks/Claude Helper.app/Contents/MacOS/Claude Helper",
+            "cpu_s": 11.9402,
+            "cpu_pct": 19.86,
+            "subject": false,
+            "energy_j": 1.8936,
+            "wakeups": 14365,
+            "top_cpu_pct": 19.58,
+            "top_power": 20.44
+          },
+          {
+            "pid": 542,
+            "ppid": 1,
+            "comm": "coreaudiod",
+            "path": "/usr/sbin/coreaudiod",
+            "cpu_s": 7.34,
+            "cpu_pct": 12.21,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 12.18,
+            "top_power": 12.47
+          },
+          {
+            "pid": 955,
+            "ppid": 914,
+            "comm": "Claude Helper (",
+            "path": "/Applications/Claude.app/Contents/Frameworks/Claude Helper (Renderer).app/Contents/MacOS/Claude Helper (Renderer)",
+            "cpu_s": 5.6895,
+            "cpu_pct": 9.46,
+            "subject": false,
+            "energy_j": 0.994,
+            "wakeups": 3543,
+            "top_cpu_pct": 9.39,
+            "top_power": 9.44
+          },
+          {
+            "pid": 804,
+            "ppid": 1,
+            "comm": "corespeechd",
+            "path": "/System/Library/PrivateFrameworks/CoreSpeech.framework/corespeechd",
+            "cpu_s": 4.7937,
+            "cpu_pct": 7.97,
+            "subject": false,
+            "energy_j": 0.478,
+            "wakeups": 2,
+            "top_cpu_pct": 7.93,
+            "top_power": 7.93
+          },
+          {
+            "pid": 407,
+            "ppid": 1,
+            "comm": "bluetoothd",
+            "path": "/usr/sbin/bluetoothd",
+            "cpu_s": 1.81,
+            "cpu_pct": 3.01,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 2.93,
+            "top_power": 2.93
+          },
+          {
+            "pid": 1304,
+            "ppid": 1303,
+            "comm": "claude",
+            "path": "~/…/claude",
+            "cpu_s": 1.6085,
+            "cpu_pct": 2.68,
+            "subject": false,
+            "energy_j": 0.6601,
+            "wakeups": 1162,
+            "top_cpu_pct": 2.59,
+            "top_power": 2.62
+          },
+          {
+            "pid": 713,
+            "ppid": 1,
+            "comm": "sharingd",
+            "path": "/usr/libexec/sharingd",
+            "cpu_s": 1.3278,
+            "cpu_pct": 2.21,
+            "subject": false,
+            "energy_j": 0.2426,
+            "wakeups": 26,
+            "top_cpu_pct": 2.14,
+            "top_power": 2.14
+          },
+          {
+            "pid": 24335,
+            "ppid": 1,
+            "comm": "DeviceHub",
+            "path": "/Applications/Xcode.app/Contents/Applications/DeviceHub.app/Contents/MacOS/DeviceHub",
+            "cpu_s": 1.1073,
+            "cpu_pct": 1.84,
+            "subject": false,
+            "energy_j": 0.0815,
+            "wakeups": 278,
+            "top_cpu_pct": 1.79,
+            "top_power": 1.8
+          },
+          {
+            "pid": 2025,
+            "ppid": 2024,
+            "comm": "claude",
+            "path": "~/…/claude",
+            "cpu_s": 1.0862,
+            "cpu_pct": 1.81,
+            "subject": false,
+            "energy_j": 0.1657,
+            "wakeups": 1715,
+            "top_cpu_pct": 1.75,
+            "top_power": 1.78
+          },
+          {
+            "pid": 1135,
+            "ppid": 1,
+            "comm": "com.apple.Safar",
+            "path": "/System/Library/PrivateFrameworks/SafariSafeBrowsing.framework/Versions/A/com.apple.Safari.SafeBrowsing.Service",
+            "cpu_s": 0.8032,
+            "cpu_pct": 1.34,
+            "subject": false,
+            "energy_j": 0.2187,
+            "wakeups": 6,
+            "top_cpu_pct": 1.31,
+            "top_power": 1.31
+          },
+          {
+            "pid": 1,
+            "ppid": 0,
+            "comm": "launchd",
+            "path": "/sbin/launchd",
+            "cpu_s": 0.8,
+            "cpu_pct": 1.33,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 1.28,
+            "top_power": 1.28
+          },
+          {
+            "pid": 645,
+            "ppid": 1,
+            "comm": "ControlCenter",
+            "path": "/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter",
+            "cpu_s": 0.6862,
+            "cpu_pct": 1.14,
+            "subject": false,
+            "energy_j": 0.0724,
+            "wakeups": 324,
+            "top_cpu_pct": 1.09,
+            "top_power": 1.09
+          },
+          {
+            "pid": 746,
+            "ppid": 1,
+            "comm": "nearbyd",
+            "path": "/usr/libexec/nearbyd",
+            "cpu_s": 0.65,
+            "cpu_pct": 1.08,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 1.02,
+            "top_power": 1.02
+          },
+          {
+            "pid": 822,
+            "ppid": 1,
+            "comm": "jetbrains-toolb",
+            "path": "/Applications/JetBrains Toolbox.app/Contents/MacOS/jetbrains-toolbox",
+            "cpu_s": 0.643,
+            "cpu_pct": 1.07,
+            "subject": false,
+            "energy_j": 0.3215,
+            "wakeups": 1398,
+            "top_cpu_pct": 1,
+            "top_power": 1.05
+          },
+          {
+            "pid": 561,
+            "ppid": 1,
+            "comm": "com.apple.Drive",
+            "path": "/System/Library/DriverExtensions/com.apple.DriverKit-AppleBCMWLAN.dext/com.apple.DriverKit-AppleBCMWLAN",
+            "cpu_s": 0.63,
+            "cpu_pct": 1.05,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 1,
+            "top_power": 1.21
+          },
+          {
+            "pid": 1721,
+            "ppid": 1720,
+            "comm": "claude",
+            "path": "~/…/claude",
+            "cpu_s": 0.6037,
+            "cpu_pct": 1,
+            "subject": false,
+            "energy_j": 0.0718,
+            "wakeups": 1015,
+            "top_cpu_pct": 0.94,
+            "top_power": 0.97
+          },
+          {
+            "pid": 656,
+            "ppid": 1,
+            "comm": "rapportd",
+            "path": "/usr/libexec/rapportd",
+            "cpu_s": 0.6029,
+            "cpu_pct": 1,
+            "subject": false,
+            "energy_j": 0.1891,
+            "wakeups": 5,
+            "top_cpu_pct": 0.97,
+            "top_power": 0.97
+          },
+          {
+            "pid": 914,
+            "ppid": 1,
+            "comm": "Claude",
+            "path": "/Applications/Claude.app/Contents/MacOS/Claude",
+            "cpu_s": 0.57,
+            "cpu_pct": 0.95,
+            "subject": false,
+            "energy_j": 0.1118,
+            "wakeups": 1312,
+            "top_cpu_pct": 0.9,
+            "top_power": 0.92
+          },
+          {
+            "pid": 745,
+            "ppid": 1,
+            "comm": "milod",
+            "path": "/usr/libexec/milod",
+            "cpu_s": 0.5344,
+            "cpu_pct": 0.89,
+            "subject": false,
+            "energy_j": 0.128,
+            "wakeups": 0,
+            "top_cpu_pct": 0.84,
+            "top_power": 0.84
+          },
+          {
+            "pid": 44072,
+            "ppid": 43605,
+            "comm": "nettop",
+            "path": "/usr/bin/nettop",
+            "cpu_s": 0.5287,
+            "cpu_pct": 0.88,
+            "subject": false,
+            "energy_j": 0.281,
+            "wakeups": 65,
+            "top_cpu_pct": 0.83,
+            "top_power": 0.83
+          },
+          {
+            "pid": 391,
+            "ppid": 1,
+            "comm": "locationd",
+            "path": "/usr/libexec/locationd",
+            "cpu_s": 0.48,
+            "cpu_pct": 0.8,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.73,
+            "top_power": 0.73
+          },
+          {
+            "pid": 471,
+            "ppid": 1,
+            "comm": "airportd",
+            "path": "/usr/libexec/airportd",
+            "cpu_s": 0.43,
+            "cpu_pct": 0.72,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.67,
+            "top_power": 0.67
+          },
+          {
+            "pid": 1530,
+            "ppid": 1529,
+            "comm": "claude",
+            "path": "~/…/claude",
+            "cpu_s": 0.4251,
+            "cpu_pct": 0.71,
+            "subject": false,
+            "energy_j": 0.0555,
+            "wakeups": 765,
+            "top_cpu_pct": 0.65,
+            "top_power": 0.67
+          },
+          {
+            "pid": 341,
+            "ppid": 1,
+            "comm": "logd",
+            "path": "/usr/libexec/logd",
+            "cpu_s": 0.38,
+            "cpu_pct": 0.63,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.58,
+            "top_power": 0.58
+          },
+          {
+            "pid": 1808,
+            "ppid": 1807,
+            "comm": "claude",
+            "path": "~/…/claude",
+            "cpu_s": 0.3671,
+            "cpu_pct": 0.61,
+            "subject": false,
+            "energy_j": 0.0443,
+            "wakeups": 760,
+            "top_cpu_pct": 0.56,
+            "top_power": 0.58
+          },
+          {
+            "pid": 780,
+            "ppid": 1,
+            "comm": "NotificationCen",
+            "path": "/System/Library/CoreServices/NotificationCenter.app/Contents/MacOS/NotificationCenter",
+            "cpu_s": 0.3593,
+            "cpu_pct": 0.6,
+            "subject": false,
+            "energy_j": 0.0597,
+            "wakeups": 262,
+            "top_cpu_pct": 0.58,
+            "top_power": 0.58
+          },
+          {
+            "pid": 535,
+            "ppid": 1,
+            "comm": "searchpartyd",
+            "path": "/usr/libexec/searchpartyd",
+            "cpu_s": 0.29,
+            "cpu_pct": 0.48,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.45,
+            "top_power": 0.45
+          },
+          {
+            "pid": 476,
+            "ppid": 1,
+            "comm": "clocksyncd",
+            "path": "/usr/libexec/clocksyncd",
+            "cpu_s": 0.28,
+            "cpu_pct": 0.47,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.39,
+            "top_power": 0.39
+          },
+          {
+            "pid": 643,
+            "ppid": 1,
+            "comm": "cloudd",
+            "path": "/System/Library/PrivateFrameworks/CloudKitDaemon.framework/Support/cloudd",
+            "cpu_s": 0.266,
+            "cpu_pct": 0.44,
+            "subject": false,
+            "energy_j": 0.0497,
+            "wakeups": 41,
+            "top_cpu_pct": 0.42,
+            "top_power": 0.42
+          },
+          {
+            "pid": 747,
+            "ppid": 1,
+            "comm": "spotlightknowle",
+            "path": "/usr/libexec/spotlightknowledged.updater",
+            "cpu_s": 0.2482,
+            "cpu_pct": 0.41,
+            "subject": false,
+            "energy_j": 0.0323,
+            "wakeups": 7,
+            "top_cpu_pct": 0.4,
+            "top_power": 0.4
+          },
+          {
+            "pid": 779,
+            "ppid": 1,
+            "comm": "WeatherWidget",
+            "path": "/System/Applications/Weather.app/Contents/PlugIns/WeatherWidget.appex/Contents/MacOS/WeatherWidget",
+            "cpu_s": 0.2434,
+            "cpu_pct": 0.4,
+            "subject": false,
+            "energy_j": 0.3444,
+            "wakeups": 7,
+            "top_cpu_pct": 0.4,
+            "top_power": 0.4
+          },
+          {
+            "pid": 6118,
+            "ppid": 6110,
+            "comm": "com.docker.back",
+            "path": "/Applications/Docker.app/Contents/MacOS/com.docker.backend",
+            "cpu_s": 0.2278,
+            "cpu_pct": 0.38,
+            "subject": false,
+            "energy_j": 0.133,
+            "wakeups": 2797,
+            "top_cpu_pct": 0.32,
+            "top_power": 0.36
+          },
+          {
+            "pid": 395,
+            "ppid": 1,
+            "comm": "dasd",
+            "path": "/usr/libexec/dasd",
+            "cpu_s": 0.19,
+            "cpu_pct": 0.32,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.29,
+            "top_power": 0.29
+          },
+          {
+            "pid": 410,
+            "ppid": 1,
+            "comm": "corebrightnessd",
+            "path": "/usr/libexec/corebrightnessd",
+            "cpu_s": 0.18,
+            "cpu_pct": 0.3,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.24,
+            "top_power": 0.24
+          },
+          {
+            "pid": 423,
+            "ppid": 1,
+            "comm": "runningboardd",
+            "path": "/usr/libexec/runningboardd",
+            "cpu_s": 0.16,
+            "cpu_pct": 0.27,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.23,
+            "top_power": 0.23
+          },
+          {
+            "pid": 6964,
+            "ppid": 1,
+            "comm": "java",
+            "path": "~/…/java",
+            "cpu_s": 0.1458,
+            "cpu_pct": 0.24,
+            "subject": false,
+            "energy_j": 0.014,
+            "wakeups": 1395,
+            "top_cpu_pct": 0.2,
+            "top_power": 0.22
+          },
+          {
+            "pid": 400,
+            "ppid": 1,
+            "comm": "PerfPowerServic",
+            "path": "/usr/libexec/PerfPowerServices",
+            "cpu_s": 0.14,
+            "cpu_pct": 0.23,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.18,
+            "top_power": 0.18
+          },
+          {
+            "pid": 906,
+            "ppid": 1,
+            "comm": "jetbrainsd",
+            "path": "~/…/jetbrainsd",
+            "cpu_s": 0.1314,
+            "cpu_pct": 0.22,
+            "subject": false,
+            "energy_j": 0.0078,
+            "wakeups": 435,
+            "top_cpu_pct": 0.18,
+            "top_power": 0.18
+          },
+          {
+            "pid": 1316,
+            "ppid": 1,
+            "comm": "contactsd",
+            "path": "/System/Library/Frameworks/Contacts.framework/Support/contactsd",
+            "cpu_s": 0.1116,
+            "cpu_pct": 0.19,
+            "subject": false,
+            "energy_j": 0.0158,
+            "wakeups": 2,
+            "top_cpu_pct": 0.18,
+            "top_power": 0.18
+          },
+          {
+            "pid": 480,
+            "ppid": 1,
+            "comm": "mDNSResponder",
+            "path": "/usr/sbin/mDNSResponder",
+            "cpu_s": 0.11,
+            "cpu_pct": 0.18,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.13,
+            "top_power": 0.13
+          },
+          {
+            "pid": 383,
+            "ppid": 1,
+            "comm": "opendirectoryd",
+            "path": "/usr/libexec/opendirectoryd",
+            "cpu_s": 0.1,
+            "cpu_pct": 0.17,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.13,
+            "top_power": 0.13
+          },
+          {
+            "pid": 869,
+            "ppid": 1,
+            "comm": "coresymbolicati",
+            "path": "/System/Library/PrivateFrameworks/CoreSymbolication.framework/coresymbolicationd",
+            "cpu_s": 0.09,
+            "cpu_pct": 0.15,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.15,
+            "top_power": 0.15
+          },
+          {
+            "pid": 445,
+            "ppid": 1,
+            "comm": "analyticsd",
+            "path": "/System/Library/PrivateFrameworks/CoreAnalytics.framework/Support/analyticsd",
+            "cpu_s": 0.09,
+            "cpu_pct": 0.15,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.11,
+            "top_power": 0.11
+          },
+          {
+            "pid": 408,
+            "ppid": 1,
+            "comm": "notifyd",
+            "path": "/usr/sbin/notifyd",
+            "cpu_s": 0.08,
+            "cpu_pct": 0.13,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.08,
+            "top_power": 0.08
+          },
+          {
+            "pid": 346,
+            "ppid": 1,
+            "comm": "fseventsd",
+            "path": "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd",
+            "cpu_s": 0.08,
+            "cpu_pct": 0.13,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.09,
+            "top_power": 0.09
+          },
+          {
+            "pid": 740,
+            "ppid": 1,
+            "comm": "WiFiAgent",
+            "path": "/System/Library/CoreServices/WiFiAgent.app/Contents/MacOS/WiFiAgent",
+            "cpu_s": 0.0728,
+            "cpu_pct": 0.12,
+            "subject": false,
+            "energy_j": 0.0095,
+            "wakeups": 5,
+            "top_cpu_pct": 0.08,
+            "top_power": 0.08
+          },
+          {
+            "pid": 487,
+            "ppid": 1,
+            "comm": "mds_stores",
+            "path": "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds_stores",
+            "cpu_s": 0.07,
+            "cpu_pct": 0.12,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.07,
+            "top_power": 0.07
+          },
+          {
+            "pid": 700,
+            "ppid": 1,
+            "comm": "ContinuityCaptu",
+            "path": "/usr/libexec/ContinuityCaptureAgent",
+            "cpu_s": 0.0675,
+            "cpu_pct": 0.11,
+            "subject": false,
+            "energy_j": 0.0214,
+            "wakeups": 141,
+            "top_cpu_pct": 0.07,
+            "top_power": 0.07
+          },
+          {
+            "pid": 636,
+            "ppid": 1,
+            "comm": "accountsd",
+            "path": "/System/Library/Frameworks/Accounts.framework/Versions/A/Support/accountsd",
+            "cpu_s": 0.0665,
+            "cpu_pct": 0.11,
+            "subject": false,
+            "energy_j": 0.016,
+            "wakeups": 4,
+            "top_cpu_pct": 0.1,
+            "top_power": 0.1
+          },
+          {
+            "pid": 617,
+            "ppid": 1,
+            "comm": "cfprefsd",
+            "path": "/usr/sbin/cfprefsd",
+            "cpu_s": 0.0658,
+            "cpu_pct": 0.11,
+            "subject": false,
+            "energy_j": 0.017,
+            "wakeups": 8,
+            "top_cpu_pct": 0.08,
+            "top_power": 0.08
+          },
+          {
+            "pid": 858,
+            "ppid": 1,
+            "comm": "searchpartyuser",
+            "path": "/usr/libexec/searchpartyuseragent",
+            "cpu_s": 0.064,
+            "cpu_pct": 0.11,
+            "subject": false,
+            "energy_j": 0.0084,
+            "wakeups": 13,
+            "top_cpu_pct": 0.1,
+            "top_power": 0.1
+          },
+          {
+            "pid": 43146,
+            "ppid": 1,
+            "comm": "mdworker_shared",
+            "path": "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mdworker_shared",
+            "cpu_s": 0.0638,
+            "cpu_pct": 0.11,
+            "subject": false,
+            "energy_j": 0.0078,
+            "wakeups": 0,
+            "top_cpu_pct": 0.07,
+            "top_power": 0.07
+          },
+          {
+            "pid": 44073,
+            "ppid": 43605,
+            "comm": "Python",
+            "path": "/opt/homebrew/Cellar/python@3.14/3.14.8/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+            "cpu_s": 0.0628,
+            "cpu_pct": 0.1,
+            "subject": false,
+            "energy_j": 0.0407,
+            "wakeups": 47,
+            "top_cpu_pct": 0.05,
+            "top_power": 0.05
+          },
+          {
+            "pid": 575,
+            "ppid": 1,
+            "comm": "audiomxd",
+            "path": "/usr/libexec/audiomxd",
+            "cpu_s": 0.06,
+            "cpu_pct": 0.1,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.09,
+            "top_power": 0.09
+          },
+          {
+            "pid": 371,
+            "ppid": 1,
+            "comm": "mds",
+            "path": "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds",
+            "cpu_s": 0.06,
+            "cpu_pct": 0.1,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.07,
+            "top_power": 0.07
+          },
+          {
+            "pid": 6170,
+            "ppid": 6119,
+            "comm": "Docker Desktop",
+            "path": "/Applications/Docker.app/Contents/MacOS/Docker Desktop.app/Contents/MacOS/Docker Desktop",
+            "cpu_s": 0.0502,
+            "cpu_pct": 0.08,
+            "subject": false,
+            "energy_j": 0.0044,
+            "wakeups": 113,
+            "top_cpu_pct": 0.03,
+            "top_power": 0.04
+          }
+        ],
+        "ps_ok": true,
+        "top_samples": 12,
+        "window_visibility": {
+          "before": {
+            "windows": [
+              {
+                "size": "1280x720",
+                "visible_fraction": 1,
+                "covered_by": []
+              },
+              {
+                "size": "1440x900",
+                "visible_fraction": 1,
+                "covered_by": []
+              }
+            ],
+            "min_visible_fraction": 1,
+            "front_window_visible_fraction": 1,
+            "frontmost_app": "yt-lite",
+            "screen_locked": false,
+            "display_asleep": false
+          },
+          "after": {
+            "windows": [
+              {
+                "size": "1280x720",
+                "visible_fraction": 1,
+                "covered_by": []
+              },
+              {
+                "size": "1440x900",
+                "visible_fraction": 1,
+                "covered_by": []
+              }
+            ],
+            "min_visible_fraction": 1,
+            "front_window_visible_fraction": 1,
+            "frontmost_app": "yt-lite",
+            "screen_locked": false,
+            "display_asleep": false
+          }
+        },
+        "video_decoder_cpu_s": 1.238
+      },
+      "memory_at_end": {
+        "app_process_mb": 123.6,
+        "with_attributed_helpers_mb": 196.2,
+        "source": "footprint(1)"
+      },
+      "account_check": {
+        "ok": true,
+        "subscribed_channels": 0,
+        "feed_videos": 90,
+        "feed_videos_from_other_channels": 0,
+        "db_present": true
+      },
+      "load_avg_1m": 4.84,
+      "decoded": {
+        "codec": "avc1",
+        "width": 1830,
+        "height": 1080,
+        "fps": 24.12,
+        "variant_bitrate_kbps": 4532,
+        "how": "Same AVPlayer settings and stream as the app, played outside it for 30 s."
+      }
+    },
+    {
+      "video_id": "Wjew3Rc1PYI",
+      "resolved_after_launch_ms": 3278,
+      "duration_s": 191,
+      "live": false,
+      "playing": {
+        "video_id": "Wjew3Rc1PYI",
+        "max_quality_setting": "1080p (the app default; AVPlayer picks the HLS variant up to that)",
+        "windows": [
+          "1280x720",
+          "1440x900"
+        ],
+        "displays": [
+          {
+            "height": 1117,
+            "refresh_hz": 120,
+            "scale": 2,
+            "width": 1728
+          }
+        ],
+        "saved_position_s": 60.000373707,
+        "seconds_since_playback_started": 86.3
+      },
+      "window": {
+        "seconds": 60.109,
+        "cpu_s": 5.109,
+        "cpu_pct": 8.5,
+        "energy_j": 1.064,
+        "avg_power_w": 0.018,
+        "top_power": 8.48,
+        "wakeups_per_s": 67.3,
+        "gpu_utilization_pct": {
+          "mean": 15.3,
+          "max": 21,
+          "samples": 12
+        },
+        "received_bytes_nettop": 0,
+        "received_over_seconds": 61,
+        "estimated_bitrate_kbps": 0,
+        "machine": {
+          "busy_cpu_s": 85.07,
+          "idle_cpu_s": 514.24,
+          "busy_pct_of_one_core": 141.5,
+          "user_owned_processes_cpu_s": 39.44,
+          "not_user_owned_cpu_s": 45.63,
+          "other_users_itemized_cpu_s": 35.57,
+          "kernel_and_unlisted_cpu_s": 10.06,
+          "other_than_subject_cpu_s": 79.96
+        },
+        "processes": [
+          {
+            "pid": 44176,
+            "ppid": 1,
+            "comm": "yt-lite",
+            "path": "<scratch>/DerivedData/Build/Products/Release/yt-lite.app/Contents/MacOS/yt-lite",
+            "cpu_s": 3.6225,
+            "cpu_pct": 6.03,
+            "subject": true,
+            "energy_j": 0.5019,
+            "wakeups": 3958,
+            "footprint_rusage": 132170928,
+            "footprint_tool": 132170928,
+            "top_cpu_pct": 5.98,
+            "top_power": 6.08
+          },
+          {
+            "pid": 44199,
+            "ppid": 1,
+            "comm": "VTDecoderXPCSer",
+            "path": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+            "via": "responsible",
+            "cpu_s": 1.2857,
+            "cpu_pct": 2.14,
+            "subject": true,
+            "energy_j": 0.1928,
+            "wakeups": 83,
+            "footprint_rusage": 48104192,
+            "footprint_tool": 48104192,
+            "top_cpu_pct": 2.07,
+            "top_power": 2.07
+          },
+          {
+            "pid": 44197,
+            "ppid": 1,
+            "comm": "localspeechreco",
+            "path": "/System/Library/Frameworks/Speech.framework/Versions/A/XPCServices/localspeechrecognition.xpc/Contents/MacOS/localspeechrecognition",
+            "via": "responsible",
+            "cpu_s": 0.2005,
+            "cpu_pct": 0.33,
+            "subject": true,
+            "energy_j": 0.3696,
+            "wakeups": 4,
+            "footprint_rusage": 20251056,
+            "footprint_tool": 20251056,
+            "top_cpu_pct": 0.33,
+            "top_power": 0.33
+          },
+          {
+            "pid": 44198,
+            "ppid": 1,
+            "comm": "com.apple.audio",
+            "path": "/System/Library/Frameworks/AudioToolbox.framework/XPCServices/com.apple.audio.SandboxHelper.xpc/Contents/MacOS/com.apple.audio.SandboxHelper",
+            "via": "responsible",
+            "cpu_s": 0,
+            "cpu_pct": 0,
+            "subject": true,
+            "energy_j": 0,
+            "wakeups": 0,
+            "footprint_rusage": 5423584,
+            "footprint_tool": 5423584,
+            "top_cpu_pct": 0,
+            "top_power": 0
+          },
+          {
+            "pid": 44180,
+            "ppid": 1,
+            "comm": "SetStoreUpdateS",
+            "path": "/System/Library/PrivateFrameworks/CascadeSets.framework/Versions/A/XPCServices/SetStoreUpdateService.xpc/Contents/MacOS/SetStoreUpdateService",
+            "via": "responsible",
+            "cpu_s": 0,
+            "cpu_pct": 0,
+            "subject": true,
+            "energy_j": 0,
+            "wakeups": 0,
+            "footprint_rusage": 2179408,
+            "footprint_tool": 2179408,
+            "top_cpu_pct": 0,
+            "top_power": 0
+          }
+        ],
+        "other_processes": [
+          {
+            "pid": 414,
+            "ppid": 1,
+            "comm": "WindowServer",
+            "path": "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/Resources/WindowServer",
+            "cpu_s": 21.75,
+            "cpu_pct": 36.18,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 36.12,
+            "top_power": 36.36
+          },
+          {
+            "pid": 930,
+            "ppid": 914,
+            "comm": "Claude Helper",
+            "path": "/Applications/Claude.app/Contents/Frameworks/Claude Helper.app/Contents/MacOS/Claude Helper",
+            "cpu_s": 11.4412,
+            "cpu_pct": 19.03,
+            "subject": false,
+            "energy_j": 1.9371,
+            "wakeups": 13940,
+            "top_cpu_pct": 18.98,
+            "top_power": 19.66
+          },
+          {
+            "pid": 542,
+            "ppid": 1,
+            "comm": "coreaudiod",
+            "path": "/usr/sbin/coreaudiod",
+            "cpu_s": 7.39,
+            "cpu_pct": 12.29,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 12.23,
+            "top_power": 12.41
+          },
+          {
+            "pid": 955,
+            "ppid": 914,
+            "comm": "Claude Helper (",
+            "path": "/Applications/Claude.app/Contents/Frameworks/Claude Helper (Renderer).app/Contents/MacOS/Claude Helper (Renderer)",
+            "cpu_s": 5.6905,
+            "cpu_pct": 9.47,
+            "subject": false,
+            "energy_j": 1.2005,
+            "wakeups": 3467,
+            "top_cpu_pct": 9.39,
+            "top_power": 9.47
+          },
+          {
+            "pid": 804,
+            "ppid": 1,
+            "comm": "corespeechd",
+            "path": "/System/Library/PrivateFrameworks/CoreSpeech.framework/corespeechd",
+            "cpu_s": 4.9205,
+            "cpu_pct": 8.19,
+            "subject": false,
+            "energy_j": 0.5647,
+            "wakeups": 6,
+            "top_cpu_pct": 8.1,
+            "top_power": 8.1
+          },
+          {
+            "pid": 1304,
+            "ppid": 1303,
+            "comm": "claude",
+            "path": "~/…/claude",
+            "cpu_s": 2.2234,
+            "cpu_pct": 3.7,
+            "subject": false,
+            "energy_j": 0.5481,
+            "wakeups": 1275,
+            "top_cpu_pct": 3.62,
+            "top_power": 3.67
+          },
+          {
+            "pid": 407,
+            "ppid": 1,
+            "comm": "bluetoothd",
+            "path": "/usr/sbin/bluetoothd",
+            "cpu_s": 1.79,
+            "cpu_pct": 2.98,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 2.93,
+            "top_power": 2.93
+          },
+          {
+            "pid": 2025,
+            "ppid": 2024,
+            "comm": "claude",
+            "path": "~/…/claude",
+            "cpu_s": 1.4196,
+            "cpu_pct": 2.36,
+            "subject": false,
+            "energy_j": 0.3246,
+            "wakeups": 1767,
+            "top_cpu_pct": 2.28,
+            "top_power": 2.3
+          },
+          {
+            "pid": 713,
+            "ppid": 1,
+            "comm": "sharingd",
+            "path": "/usr/libexec/sharingd",
+            "cpu_s": 1.27,
+            "cpu_pct": 2.11,
+            "subject": false,
+            "energy_j": 0.218,
+            "wakeups": 28,
+            "top_cpu_pct": 2.06,
+            "top_power": 2.06
+          },
+          {
+            "pid": 24335,
+            "ppid": 1,
+            "comm": "DeviceHub",
+            "path": "/Applications/Xcode.app/Contents/Applications/DeviceHub.app/Contents/MacOS/DeviceHub",
+            "cpu_s": 1.0755,
+            "cpu_pct": 1.79,
+            "subject": false,
+            "energy_j": 0.082,
+            "wakeups": 265,
+            "top_cpu_pct": 1.72,
+            "top_power": 1.72
+          },
+          {
+            "pid": 914,
+            "ppid": 1,
+            "comm": "Claude",
+            "path": "/Applications/Claude.app/Contents/MacOS/Claude",
+            "cpu_s": 1.0587,
+            "cpu_pct": 1.76,
+            "subject": false,
+            "energy_j": 0.188,
+            "wakeups": 1477,
+            "top_cpu_pct": 1.71,
+            "top_power": 1.73
+          },
+          {
+            "pid": 561,
+            "ppid": 1,
+            "comm": "com.apple.Drive",
+            "path": "/System/Library/DriverExtensions/com.apple.DriverKit-AppleBCMWLAN.dext/com.apple.DriverKit-AppleBCMWLAN",
+            "cpu_s": 0.81,
+            "cpu_pct": 1.35,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 1.3,
+            "top_power": 1.72
+          },
+          {
+            "pid": 1,
+            "ppid": 0,
+            "comm": "launchd",
+            "path": "/sbin/launchd",
+            "cpu_s": 0.76,
+            "cpu_pct": 1.26,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 1.18,
+            "top_power": 1.18
+          },
+          {
+            "pid": 822,
+            "ppid": 1,
+            "comm": "jetbrains-toolb",
+            "path": "/Applications/JetBrains Toolbox.app/Contents/MacOS/jetbrains-toolbox",
+            "cpu_s": 0.677,
+            "cpu_pct": 1.13,
+            "subject": false,
+            "energy_j": 0.3272,
+            "wakeups": 1406,
+            "top_cpu_pct": 1.07,
+            "top_power": 1.09
+          },
+          {
+            "pid": 746,
+            "ppid": 1,
+            "comm": "nearbyd",
+            "path": "/usr/libexec/nearbyd",
+            "cpu_s": 0.63,
+            "cpu_pct": 1.05,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 1.01,
+            "top_power": 1.01
+          },
+          {
+            "pid": 656,
+            "ppid": 1,
+            "comm": "rapportd",
+            "path": "/usr/libexec/rapportd",
+            "cpu_s": 0.5668,
+            "cpu_pct": 0.94,
+            "subject": false,
+            "energy_j": 0.1679,
+            "wakeups": 6,
+            "top_cpu_pct": 0.88,
+            "top_power": 0.88
+          },
+          {
+            "pid": 44208,
+            "ppid": 43605,
+            "comm": "nettop",
+            "path": "/usr/bin/nettop",
+            "cpu_s": 0.5319,
+            "cpu_pct": 0.88,
+            "subject": false,
+            "energy_j": 0.2704,
+            "wakeups": 63,
+            "top_cpu_pct": 0.82,
+            "top_power": 0.82
+          },
+          {
+            "pid": 745,
+            "ppid": 1,
+            "comm": "milod",
+            "path": "/usr/libexec/milod",
+            "cpu_s": 0.5158,
+            "cpu_pct": 0.86,
+            "subject": false,
+            "energy_j": 0.1143,
+            "wakeups": 0,
+            "top_cpu_pct": 0.81,
+            "top_power": 0.81
+          },
+          {
+            "pid": 1721,
+            "ppid": 1720,
+            "comm": "claude",
+            "path": "~/…/claude",
+            "cpu_s": 0.4724,
+            "cpu_pct": 0.79,
+            "subject": false,
+            "energy_j": 0.0673,
+            "wakeups": 977,
+            "top_cpu_pct": 0.73,
+            "top_power": 0.74
+          },
+          {
+            "pid": 1530,
+            "ppid": 1529,
+            "comm": "claude",
+            "path": "~/…/claude",
+            "cpu_s": 0.4137,
+            "cpu_pct": 0.69,
+            "subject": false,
+            "energy_j": 0.0544,
+            "wakeups": 753,
+            "top_cpu_pct": 0.64,
+            "top_power": 0.65
+          },
+          {
+            "pid": 1808,
+            "ppid": 1807,
+            "comm": "claude",
+            "path": "~/…/claude",
+            "cpu_s": 0.3683,
+            "cpu_pct": 0.61,
+            "subject": false,
+            "energy_j": 0.0499,
+            "wakeups": 757,
+            "top_cpu_pct": 0.54,
+            "top_power": 0.58
+          },
+          {
+            "pid": 341,
+            "ppid": 1,
+            "comm": "logd",
+            "path": "/usr/libexec/logd",
+            "cpu_s": 0.34,
+            "cpu_pct": 0.57,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.51,
+            "top_power": 0.51
+          },
+          {
+            "pid": 391,
+            "ppid": 1,
+            "comm": "locationd",
+            "path": "/usr/libexec/locationd",
+            "cpu_s": 0.32,
+            "cpu_pct": 0.53,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.45,
+            "top_power": 0.45
+          },
+          {
+            "pid": 476,
+            "ppid": 1,
+            "comm": "clocksyncd",
+            "path": "/usr/libexec/clocksyncd",
+            "cpu_s": 0.3,
+            "cpu_pct": 0.5,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.44,
+            "top_power": 0.44
+          },
+          {
+            "pid": 645,
+            "ppid": 1,
+            "comm": "ControlCenter",
+            "path": "/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter",
+            "cpu_s": 0.2905,
+            "cpu_pct": 0.48,
+            "subject": false,
+            "energy_j": 0.015,
+            "wakeups": 61,
+            "top_cpu_pct": 0.42,
+            "top_power": 0.42
+          },
+          {
+            "pid": 535,
+            "ppid": 1,
+            "comm": "searchpartyd",
+            "path": "/usr/libexec/searchpartyd",
+            "cpu_s": 0.27,
+            "cpu_pct": 0.45,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.39,
+            "top_power": 0.39
+          },
+          {
+            "pid": 6118,
+            "ppid": 6110,
+            "comm": "com.docker.back",
+            "path": "/Applications/Docker.app/Contents/MacOS/com.docker.backend",
+            "cpu_s": 0.2623,
+            "cpu_pct": 0.44,
+            "subject": false,
+            "energy_j": 0.1589,
+            "wakeups": 2404,
+            "top_cpu_pct": 0.38,
+            "top_power": 0.42
+          },
+          {
+            "pid": 471,
+            "ppid": 1,
+            "comm": "airportd",
+            "path": "/usr/libexec/airportd",
+            "cpu_s": 0.21,
+            "cpu_pct": 0.35,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.27,
+            "top_power": 0.27
+          },
+          {
+            "pid": 410,
+            "ppid": 1,
+            "comm": "corebrightnessd",
+            "path": "/usr/libexec/corebrightnessd",
+            "cpu_s": 0.18,
+            "cpu_pct": 0.3,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.26,
+            "top_power": 0.26
+          },
+          {
+            "pid": 906,
+            "ppid": 1,
+            "comm": "jetbrainsd",
+            "path": "~/…/jetbrainsd",
+            "cpu_s": 0.1419,
+            "cpu_pct": 0.24,
+            "subject": false,
+            "energy_j": 0.0075,
+            "wakeups": 477,
+            "top_cpu_pct": 0.19,
+            "top_power": 0.19
+          },
+          {
+            "pid": 6964,
+            "ppid": 1,
+            "comm": "java",
+            "path": "~/…/java",
+            "cpu_s": 0.1301,
+            "cpu_pct": 0.22,
+            "subject": false,
+            "energy_j": 0.0168,
+            "wakeups": 1400,
+            "top_cpu_pct": 0.16,
+            "top_power": 0.19
+          },
+          {
+            "pid": 480,
+            "ppid": 1,
+            "comm": "mDNSResponder",
+            "path": "/usr/sbin/mDNSResponder",
+            "cpu_s": 0.12,
+            "cpu_pct": 0.2,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.15,
+            "top_power": 0.15
+          },
+          {
+            "pid": 44222,
+            "ppid": 1,
+            "comm": "biomesyncd",
+            "path": "/usr/libexec/biomesyncd",
+            "cpu_s": 0.1016,
+            "cpu_pct": 0.17,
+            "subject": false,
+            "energy_j": 0.1393,
+            "wakeups": 2,
+            "top_cpu_pct": 0,
+            "top_power": 0
+          },
+          {
+            "pid": 400,
+            "ppid": 1,
+            "comm": "PerfPowerServic",
+            "path": "/usr/libexec/PerfPowerServices",
+            "cpu_s": 0.09,
+            "cpu_pct": 0.15,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.1,
+            "top_power": 0.1
+          },
+          {
+            "pid": 44210,
+            "ppid": 43605,
+            "comm": "Python",
+            "path": "/opt/homebrew/Cellar/python@3.14/3.14.8/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+            "cpu_s": 0.0684,
+            "cpu_pct": 0.11,
+            "subject": false,
+            "energy_j": 0.0376,
+            "wakeups": 34,
+            "top_cpu_pct": 0.07,
+            "top_power": 0.07
+          },
+          {
+            "pid": 355,
+            "ppid": 1,
+            "comm": "configd",
+            "path": "/usr/libexec/configd",
+            "cpu_s": 0.06,
+            "cpu_pct": 0.1,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.07,
+            "top_power": 0.07
+          },
+          {
+            "pid": 6170,
+            "ppid": 6119,
+            "comm": "Docker Desktop",
+            "path": "/Applications/Docker.app/Contents/MacOS/Docker Desktop.app/Contents/MacOS/Docker Desktop",
+            "cpu_s": 0.0535,
+            "cpu_pct": 0.09,
+            "subject": false,
+            "energy_j": 0.0043,
+            "wakeups": 122,
+            "top_cpu_pct": 0.07,
+            "top_power": 0.07
+          },
+          {
+            "pid": 445,
+            "ppid": 1,
+            "comm": "analyticsd",
+            "path": "/System/Library/PrivateFrameworks/CoreAnalytics.framework/Support/analyticsd",
+            "cpu_s": 0.05,
+            "cpu_pct": 0.08,
+            "subject": false,
+            "source": "ps",
+            "top_cpu_pct": 0.07,
+            "top_power": 0.07
+          }
+        ],
+        "ps_ok": true,
+        "top_samples": 12,
+        "window_visibility": {
+          "before": {
+            "windows": [
+              {
+                "size": "1280x720",
+                "visible_fraction": 1,
+                "covered_by": []
+              },
+              {
+                "size": "1440x900",
+                "visible_fraction": 1,
+                "covered_by": []
+              }
+            ],
+            "min_visible_fraction": 1,
+            "front_window_visible_fraction": 1,
+            "frontmost_app": "yt-lite",
+            "screen_locked": false,
+            "display_asleep": false
+          },
+          "after": {
+            "windows": [
+              {
+                "size": "1280x720",
+                "visible_fraction": 1,
+                "covered_by": []
+              },
+              {
+                "size": "1440x900",
+                "visible_fraction": 1,
+                "covered_by": []
+              }
+            ],
+            "min_visible_fraction": 1,
+            "front_window_visible_fraction": 1,
+            "frontmost_app": "yt-lite",
+            "screen_locked": false,
+            "display_asleep": false
+          }
+        },
+        "video_decoder_cpu_s": 1.286
+      },
+      "memory_at_end": {
+        "app_process_mb": 126,
+        "with_attributed_helpers_mb": 198.5,
+        "source": "footprint(1)"
+      },
+      "account_check": {
+        "ok": true,
+        "subscribed_channels": 0,
+        "feed_videos": 90,
+        "feed_videos_from_other_channels": 0,
+        "db_present": true
+      },
+      "load_avg_1m": 3.16,
+      "decoded": {
+        "codec": "avc1",
+        "width": 1830,
+        "height": 1080,
+        "fps": 24.12,
+        "variant_bitrate_kbps": 4532,
+        "how": "Same AVPlayer settings and stream as the app, played outside it for 30 s."
+      }
+    }
+  ]
+}

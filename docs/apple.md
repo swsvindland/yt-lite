@@ -3,6 +3,8 @@
 One SwiftUI app (`ios/YtLite`, target `YtLite`) builds natively for iPhone, iPad, the Mac (not
 Catalyst) and Apple Vision Pro, on the Rust core through UniFFI. A small Apple Watch app
 (`ios/YtLiteWatch`, target `YtLiteWatch`) is a remote for the phone and has no Rust core.
+Screenshots of every screen are in [screenshots.md](screenshots.md) (simulators and this Mac,
+2026-11-14, not signed in).
 
 | Platform | Layout | Status |
 |---|---|---|
@@ -72,6 +74,13 @@ In Xcode, pick the destination: an iPhone, iPad or simulator; **My Mac**; or an 
 
 ## iPhone
 
+<p>
+  <img src="screenshots/iphone/subscriptions.png" width="200" alt="Subscriptions with a resume bar on the first video">
+  <img src="screenshots/iphone/explore.png" width="200" alt="Explore with topic chips">
+  <img src="screenshots/iphone/watch.png" width="200" alt="The system player playing a video">
+  <img src="screenshots/iphone/downloads.png" width="200" alt="Downloads and storage">
+</p>
+
 - Tabs: **Subscriptions** (kept in yt-lite; sign in to bring over YouTube's), **For you**,
   **Explore** (topic chips), **Search** (videos or channels), **You**: your **History**
   (everything played or marked watched, most recent first, with progress; remove videos or clear
@@ -120,6 +129,11 @@ In Xcode, pick the destination: an iPhone, iPad or simulator; **My Mac**; or an 
 
 ## iPad
 
+<p>
+  <img src="screenshots/ipad/subscriptions.png" width="420" alt="iPad: sidebar and three-column Subscriptions grid">
+  <img src="screenshots/ipad/channel.png" width="420" alt="iPad: a channel page in the detail column">
+</p>
+
 At regular width (full screen or half of Split View) the iPad gets `SplitRootView`
 (`SplitRoot.swift`): a sidebar with Subscriptions, For you, Explore, Search, then History,
 Downloads and Channels (the phone's You tab and Channels button), and Settings. The phone's
@@ -129,6 +143,11 @@ the mini player sits at the bottom of it. Slide Over and narrow Split View keep 
 screen in `AVPlayerViewController`, with Picture in Picture.
 
 ## Mac
+
+<p>
+  <img src="screenshots/mac/subscriptions.png" width="420" alt="Mac: sidebar, grid and the inspector for the selected video">
+  <img src="screenshots/mac/player.png" width="420" alt="Mac: the player window">
+</p>
 
 A native SwiftUI Mac app from the same target and sources (`#if os(macOS)` where AppKit
 differs), laid out like the design canvas's Desktop window:
@@ -161,6 +180,11 @@ differs), laid out like the design canvas's Desktop window:
 
 ## Apple Vision Pro
 
+<p>
+  <img src="screenshots/vision/subscriptions.png" width="420" alt="Vision Pro: the main window with Subscriptions">
+  <img src="screenshots/vision/watch.png" width="330" alt="Vision Pro: the watch window with the player, actions and Up next">
+</p>
+
 A native visionOS app (not "Designed for iPad"): the core builds for `aarch64-apple-visionos`.
 The main window is the sidebar layout. Playing a video opens the **watch window** (the design's
 Watch page): the system player (`AVPlayerViewController`, which docks into the environment from
@@ -178,6 +202,11 @@ API, which the desktop builds use, would pick Linux's D-Bus Secret Service on vi
 compiles, but can't store anything.)
 
 ## Apple Watch
+
+<p>
+  <img src="screenshots/watch/now-playing.png" width="180" alt="Apple Watch: Now Playing, following audio on the paired iPhone">
+  <img src="screenshots/watch/videos.png" width="180" alt="Apple Watch: videos from the phone">
+</p>
 
 `ios/YtLiteWatch` (watchOS 10+) controls the phone over WatchConnectivity; the messages are in
 `ios/Shared/WatchLink.swift`, compiled into both apps, and the phone's side is `WatchBridge.swift`.

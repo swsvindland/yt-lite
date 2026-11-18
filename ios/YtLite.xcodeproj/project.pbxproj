@@ -37,7 +37,7 @@
 
 /* Begin PBXFileReference section */
 		A10000000000000000000002 /* Generated/YtLiteCore.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Generated/YtLiteCore.xcframework; sourceTree = "<group>"; };
-		A10000000000000000000003 /* YtLite.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = YtLite.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000003 /* yt-lite.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "yt-lite.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000000000000000000005 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		A20000000000000000000001 /* YtLiteWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = YtLiteWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -110,7 +110,7 @@
 		A10000000000000000000032 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000003 /* YtLite.app */,
+				A10000000000000000000003 /* yt-lite.app */,
 				A20000000000000000000001 /* YtLiteWatch.app */,
 			);
 			name = Products;
@@ -139,7 +139,7 @@
 			);
 			name = YtLite;
 			productName = YtLite;
-			productReference = A10000000000000000000003 /* YtLite.app */;
+			productReference = A10000000000000000000003 /* yt-lite.app */;
 			productType = "com.apple.product-type.application";
 		};
 		A20000000000000000000040 /* YtLiteWatch */ = {
@@ -155,8 +155,8 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				A20000000000000000000011 /* YtLiteWatch */,
 				A20000000000000000000010 /* Shared */,
+				A20000000000000000000011 /* YtLiteWatch */,
 			);
 			name = YtLiteWatch;
 			productName = YtLiteWatch;
@@ -250,10 +250,10 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_TESTABILITY = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
-				CURRENT_PROJECT_VERSION = 4;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 0.1;
 				ONLY_ACTIVE_ARCH = YES;
@@ -270,8 +270,8 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				CURRENT_PROJECT_VERSION = 4;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 0.1;
 				SDKROOT = iphoneos;

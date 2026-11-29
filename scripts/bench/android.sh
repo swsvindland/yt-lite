@@ -32,9 +32,9 @@
 #                                      # some scenarios (footprint, start, load), some packages
 #   scripts/bench/android.sh --ytlite-720p
 #                                      # also play the video in yt-lite with Maximum quality set
-#                                      # to 720p, as "playback_720p". Pointless until that setting
-#                                      # limits streamed playback (it did not when this was
-#                                      # written: playback_720p.video says what was decoded)
+#                                      # to 720p, as "playback_720p" (the setting limits streamed
+#                                      # playback since 2026-11-25; playback_720p.video says what
+#                                      # was decoded)
 #   --keep                             # leave the emulator running afterwards
 #   node scripts/bench/report.mjs      # prints the medians and ranges of what was written
 #

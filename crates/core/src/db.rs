@@ -1058,6 +1058,17 @@ impl Db {
             let Some((listed, false)) = row else {
                 return Ok(None);
             };
+            // Signed out, RSS listings carry no duration; the player's fills
+            // it in, so what you've played shows its progress.
+            let duration = duration.filter(|d| d.is_finite() && *d >= 1.0);
+            if listed.is_none()
+                && let Some(d) = duration
+            {
+                c.prepare_cached(
+                    "UPDATE videos SET duration_secs=?2 WHERE id=?1 AND duration_secs IS NULL",
+                )?
+                .execute(params![id, d.round() as u32])?;
+            }
             let progress = Progress::at(position, duration.or(listed.map(f64::from)));
             match progress {
                 Progress::Finished => c
@@ -1584,6 +1595,31 @@ mod tests {
         assert!(a.watched);
         assert_eq!(a.progress, None);
         assert_eq!(db.resume_position("a").unwrap(), None);
+    }
+
+    #[test]
+    fn the_players_duration_fills_in_a_missing_one() {
+        let db = progress_db();
+        // Signed out, RSS lists no duration.
+        db.upsert_items(
+            FeedKind::Subscriptions,
+            &[item("rss", "UC1", LinkHint::WatchLink, 2)],
+            &Retain::Channels(vec!["UC1".into()]),
+        )
+        .unwrap();
+        db.set_verdicts(&[("rss".into(), Verdict::NotShort)])
+            .unwrap();
+        db.save_progress("rss", 150.0, None).unwrap();
+        assert_eq!(row(&db, "rss").progress, None);
+
+        db.save_progress("rss", 150.0, Some(599.6)).unwrap();
+        let rss = row(&db, "rss");
+        assert_eq!(rss.duration_secs, Some(600));
+        assert_eq!(rss.progress, Some(0.25));
+
+        // A listed duration stays.
+        db.save_progress("a", 150.0, Some(300.0)).unwrap();
+        assert_eq!(row(&db, "a").duration_secs, Some(600));
     }
 
     #[test]

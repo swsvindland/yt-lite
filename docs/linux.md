@@ -31,22 +31,29 @@ GPU), and x86_64.
 More in [screenshots.md](screenshots.md#linux-gtk-4--libadwaita); the player frame is real
 playback in that container.
 
-Found on that run, not fixed yet:
+Found on that run and **fixed 2026-11-25** (checked in the same container, signed out, with a
+fresh profile following 10 channels):
 
-- **Without a Secret Service, a signed-out Subscriptions feed stays empty** ("No recent uploads",
-  though the videos were fetched). The log shows `opening credential store: No default store has
-  been set` from `feed::subscriptions` and from duration enrichment: the error isn't treated as
-  "not signed in", so videos wait for durations that never come. With gnome-keyring running the
-  same profile shows its videos.
-- **Signed out, videos have no duration until you open their channel's page** (RSS carries none),
-  so those cards show no resume bar, *Resume at* or In progress: progress is the resume point
-  over the duration. Resuming itself works.
-- **The grid jumps to the top** when a video's state changes (for example Mark watched from the
-  menu while scrolled down).
-- **One stall** at 2x scale under software rendering: the position froze and pause and seek did
-  nothing. A second 2x run and the 1x run were fine, so it may only be llvmpipe at 2880x1800.
-- From reading the code, not measured: *Maximum quality* may not be applied, because GStreamer
-  gets the HLS master playlist as it is.
+- **Without a Secret Service, a signed-out Subscriptions feed stayed empty.** keyring's
+  `NoDefaultStore` (no credential store could be set up) wasn't treated as "not signed in", so
+  videos waited for durations from the API. Now it is (`Auth::read_refresh_token`): with no D-Bus
+  session at all, the same refresh lists 150 videos and checks 112 for Shorts. A store that's there
+  but can't be read (a locked iPhone) still counts as signed in.
+- **Signed out, played videos had no duration** (RSS carries none), so no resume bar, *Resume at*
+  or In progress. The player's duration now fills in a missing one when progress is saved
+  (`Db::save_progress`, every platform).
+- **The grid jumped to the top** when a video's state changed: every item was replaced, and
+  GtkGridView loses its place when the item it's anchored to goes. `VideoGrid::set_videos` now
+  updates the videos that stay in place and replaces only what changed; scrolled to 1800 px,
+  marking a video watched leaves it at 1800.
+- ***Maximum quality* wasn't applied**: at 360p a video played at 3840x2160. GTK's media stream
+  can't pass GStreamer a maximum resolution, so the app plays a copy of the master playlist
+  without the variants above it (`hls::cap_master`, written to `cache/playlists`). The same video
+  now plays at 640x360 at 360p and 1920x1080 at 1080p.
+
+Not fixed: **one stall** at 2x scale under software rendering (the position froze and pause and
+seek did nothing). A second 2x run and the 1x run were fine, so it may only be llvmpipe at
+2880x1800.
 
 ## Build and run
 
@@ -229,8 +236,9 @@ dbus-run-session -- bash -c '
   xvfb-run -a -s "-screen 0 2560x1600x24" $CARGO_TARGET_DIR/debug/yt-lite-gtk'
 ```
 
-PulseAudio gives GStreamer a (null) audio device to play into, and gnome-keyring is there
-because of the first problem listed under Status. `shot` always renders at 1x, with square
+PulseAudio gives GStreamer a (null) audio device to play into, and gnome-keyring (which D-Bus
+starts on first use) holds the sign-in; without `dbus-run-session` the app runs signed out with
+no credential store. `shot` always renders at 1x, with square
 window corners when no compositor runs. For 2x images, run Xvfb and `xcompmgr` yourself, start
 the app with `GDK_SCALE=2`, and grab the X root window instead.
 

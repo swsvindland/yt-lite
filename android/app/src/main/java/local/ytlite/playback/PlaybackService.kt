@@ -25,7 +25,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import local.ytlite.R
 import local.ytlite.core.describe
@@ -99,6 +101,17 @@ class PlaybackService : MediaLibraryService() {
                 }
             }
         })
+        // Maximum quality (Settings). The core hands over YouTube's HLS master
+        // playlist with every quality in it; adaptive streaming stays inside
+        // this box, the same as on iOS (so 1920x960 counts as 1080p). If no
+        // quality fits, the smallest plays.
+        scope.launch {
+            model.settings.map { it.maxHeight }.distinctUntilChanged().collect { height ->
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                    .setMaxVideoSize(height * 2, height)
+                    .build()
+            }
+        }
         tree = LibraryTree(model) { parentId -> session.notifyChildrenChanged(parentId, Int.MAX_VALUE, null) }
         session = MediaLibrarySession.Builder(this, player, Callback())
             .setSessionActivity(

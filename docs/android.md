@@ -59,6 +59,10 @@ this is a personal sideloaded app.
   come with it, with back 10 s / forward 30 s.
   - Video: full screen and immersive, Media3's `PlayerView`, and **Picture in Picture**
     automatically when you leave the app (Android 12+; earlier versions on Home).
+  - **Maximum quality** (Settings, 720p to 4K): ExoPlayer's adaptive streaming stays within
+    twice that wide and that tall (`setMaxVideoSize`), the same box as on iOS, so 1920 × 960
+    counts as 1080p. Checked on the emulator 2026-11-25: at 720p the benchmark video decodes at
+    1280 × 720 (1920 × 1080 before), at 1080p at 1920 × 1080.
   - **Keep playing in background** (Settings): leaving the app (not into Picture in Picture)
     keeps a video going as audio, with its video track turned off so nothing is decoded or
     downloaded for it. Off: it pauses. The same happens when the screen goes off with the video

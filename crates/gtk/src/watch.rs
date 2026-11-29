@@ -580,9 +580,17 @@ impl Watch {
         let this = self.clone();
         let id = self.video.borrow().id.clone();
         let max_height = self.ctx.prefs.borrow().max_height;
+        let playlists = playlists_dir(&self.ctx.root_dir);
         bg::spawn(async move {
             let core = this.ctx.core.clone();
-            match bg::run(move || core.play(id, max_height, audio_only, from_start)).await {
+            let play = move || {
+                let mut p = core.play(id.clone(), max_height, audio_only, from_start)?;
+                if !p.offline && !p.audio_only {
+                    cap_quality(&core, &mut p, &id, max_height, &playlists);
+                }
+                Ok::<_, yt_lite_ffi::FfiError>(p)
+            };
+            match bg::run(play).await {
                 Ok(playable) => this.load(playable),
                 Err(e) => this.show_error(&format!("Couldn't play this video: {e}")),
             }
@@ -770,6 +778,15 @@ impl Watch {
         self.spinner.set_visible(false);
         self.big_play.set_visible(true);
         self.center.set_visible(true);
+    }
+
+    /// The playing video's size in pixels, once known (for the scripts in
+    /// `devtools`).
+    pub fn video_size(&self) -> Option<(i32, i32)> {
+        let media = self.media.borrow();
+        let m = media.as_ref()?;
+        let (w, h) = (m.intrinsic_width(), m.intrinsic_height());
+        (w > 0 && h > 0).then_some((w, h))
     }
 
     /// Saves synchronously (the app is closing; no time for a thread).
@@ -968,6 +985,53 @@ fn up_next_row(ctx: &Ctx, v: &Video) -> gtk::ListBoxRow {
     // SAFETY: never read back; it only keeps the `Rc` alive with the row.
     unsafe { row.set_data("thumb", thumb) };
     row
+}
+
+/// Where capped master playlists go (see [`cap_quality`]).
+fn playlists_dir(root: &std::path::Path) -> std::path::PathBuf {
+    yt_lite_core::config::Paths::in_dir(root.to_path_buf())
+        .cache_dir
+        .join("playlists")
+}
+
+/// GStreamer picks any variant of a master playlist and can't be given a
+/// maximum resolution through GTK's media stream, so Maximum quality is
+/// applied to the playlist: the variants above it are left out, and the
+/// rest is played from a local file. Blocking. If that fails, `p` plays as
+/// it is.
+fn cap_quality(
+    core: &yt_lite_ffi::YtLite,
+    p: &mut Playable,
+    id: &str,
+    max_height: u32,
+    dir: &std::path::Path,
+) {
+    let capped = match core.capped_master_playlist(&p.url, max_height) {
+        Ok(Some(capped)) => capped,
+        Ok(None) => return,
+        Err(e) => {
+            log::warn!("capping {id} at {max_height}p: {e}");
+            return;
+        }
+    };
+    let write = || -> std::io::Result<std::path::PathBuf> {
+        std::fs::create_dir_all(dir)?;
+        // Only the one playing is needed (stream URLs expire in hours).
+        for old in std::fs::read_dir(dir)?.flatten() {
+            let _ = std::fs::remove_file(old.path());
+        }
+        let path = dir.join(format!("{id}.m3u8"));
+        std::fs::write(&path, capped)?;
+        Ok(path)
+    };
+    match write().map(|path| glib::filename_to_uri(&path, None)) {
+        Ok(Ok(uri)) => {
+            log::info!("playing {id} at up to {max_height}p");
+            p.url = uri.into();
+        }
+        Ok(Err(e)) => log::warn!("capped playlist for {id}: {e}"),
+        Err(e) => log::warn!("writing the capped playlist for {id}: {e}"),
+    }
 }
 
 pub fn in_stack(nav: &adw::NavigationView, page: &adw::NavigationPage) -> bool {

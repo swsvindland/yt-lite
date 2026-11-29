@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use yt_lite_core::auth::Auth;
+use yt_lite_core::resolve::hls;
 
 use crate::{FfiError, Result, YtLite};
 
@@ -30,5 +31,18 @@ impl YtLite {
             keyring_service,
         );
         Ok(yt)
+    }
+
+    /// For players that can't be given a maximum resolution (GStreamer
+    /// under GTK): the HLS master playlist at `url` without its variants
+    /// above `max_height`, with every URI absolute, to play from a local
+    /// file. `None` if nothing is above it: play `url` itself. Blocking.
+    pub fn capped_master_playlist(&self, url: &str, max_height: u32) -> Result<Option<String>> {
+        let master = self.services.http.get_bytes(url)?;
+        Ok(hls::cap_master(
+            url,
+            &String::from_utf8_lossy(&master),
+            max_height,
+        ))
     }
 }

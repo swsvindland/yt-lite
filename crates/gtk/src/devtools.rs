@@ -5,8 +5,10 @@
 //! with `YT_LITE_GTK_SHOTS=<folder>` for the PNGs. Steps:
 //! `wait SECS`, `shot NAME`, `size W H`, `section NAME`, `search QUERY`,
 //! `open-first` (first Subscriptions video), `channel-first`, `play`,
-//! `listen`, `back`, `watched-first`, `unwatched-first`, `download-short`
-//! (the shortest Subscriptions video), `quit`.
+//! `listen`, `back`, `watched-first`, `unwatched-first`, `watched-nth N`
+//! (the Nth Subscriptions video, from 0), `download-short` (the shortest
+//! Subscriptions video), `scroll [Y]` (scroll the grid on screen to Y and
+//! log where it is), `log-video` (the playing video's size), `quit`.
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -122,6 +124,44 @@ fn next(ctx: Ctx, search: Rc<dyn Fn(&str)>, shots: PathBuf, mut steps: VecDeque<
             });
             delay = Duration::from_secs(1);
         }
+        "scroll" => match visible_grid_scroller(ctx.window.upcast_ref()) {
+            Some(s) => {
+                if let Ok(y) = arg.parse::<f64>() {
+                    s.vadjustment().set_value(y);
+                }
+                log::info!(
+                    "script: scrolled to {} of {}",
+                    s.vadjustment().value(),
+                    s.vadjustment().upper()
+                );
+            }
+            None => log::warn!("script: no grid on screen"),
+        },
+        "watched-nth" => {
+            let n: usize = arg.parse().unwrap_or(0);
+            let core = ctx.core.clone();
+            let c = ctx.clone();
+            crate::bg::spawn(async move {
+                let videos = crate::bg::run(move || core.videos(Feed::Subscriptions, false))
+                    .await
+                    .unwrap_or_default();
+                if let Some(v) = videos.get(n) {
+                    log::info!("script: marking {} watched", v.id);
+                    c.set_watched(v.id.clone(), true);
+                }
+            });
+            delay = Duration::from_secs(1);
+        }
+        "log-video" => {
+            let watch = ctx
+                .nav
+                .visible_page()
+                .and_then(|p| crate::window::find_watch(&p));
+            match watch.and_then(|w| w.video_size()) {
+                Some((w, h)) => log::info!("script: video is {w}x{h}"),
+                None => log::warn!("script: no video size yet"),
+            }
+        }
         "play" | "listen" => {
             if let Some(page) = ctx.nav.visible_page() {
                 let watch = crate::window::find_watch(&page);
@@ -140,6 +180,24 @@ fn next(ctx: Ctx, search: Rc<dyn Fn(&str)>, shots: PathBuf, mut steps: VecDeque<
         other => log::warn!("script: unknown step {other}"),
     }
     glib::timeout_add_local_once(delay, move || next(ctx, search, shots, steps));
+}
+
+/// The scroller of the video grid on screen.
+fn visible_grid_scroller(widget: &gtk::Widget) -> Option<gtk::ScrolledWindow> {
+    if let Some(s) = widget.downcast_ref::<gtk::ScrolledWindow>()
+        && s.is_mapped()
+        && s.child().is_some_and(|c| c.is::<gtk::GridView>())
+    {
+        return Some(s.clone());
+    }
+    let mut child = widget.first_child();
+    while let Some(c) = child {
+        if let Some(s) = visible_grid_scroller(&c) {
+            return Some(s);
+        }
+        child = c.next_sibling();
+    }
+    None
 }
 
 fn shot(ctx: &Ctx, path: &std::path::Path) {

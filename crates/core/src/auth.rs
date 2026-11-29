@@ -75,8 +75,11 @@ impl Auth {
     /// sign-in that couldn't be saved.
     pub fn credential_store_problem(&self) -> Option<String> {
         let probe = || -> Result<()> {
-            let entry = open_entry(&self.keyring_service, "store-probe").context("opening credential store")?;
-            entry.set_password("ok").context("writing to credential store")?;
+            let entry = open_entry(&self.keyring_service, "store-probe")
+                .context("opening credential store")?;
+            entry
+                .set_password("ok")
+                .context("writing to credential store")?;
             match entry.delete_credential() {
                 Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
                 Err(e) => Err(anyhow!(e).context("deleting from credential store")),
@@ -96,7 +99,22 @@ impl Auth {
     }
 
     fn read_refresh_token(&self) -> Result<Option<String>> {
-        match self.entry()?.get_password() {
+        let entry = match open_entry(&self.keyring_service, KEYRING_USER) {
+            Ok(entry) => entry,
+            // No credential store could be set up at all (on Linux: no
+            // Secret Service running), so nothing was ever saved: signed out.
+            // A store that's there but can't be read now (a locked iPhone)
+            // stays an error, so callers keep treating you as signed in.
+            Err(keyring::Error::NoDefaultStore) => {
+                log::warn!(
+                    "no credential store, so not signed in: {}",
+                    keyring::Error::NoDefaultStore
+                );
+                return Ok(None);
+            }
+            Err(e) => return Err(anyhow!(e).context("opening credential store")),
+        };
+        match entry.get_password() {
             Ok(t) => Ok(Some(t)),
             Err(keyring::Error::NoEntry) => Ok(None),
             Err(e) => Err(anyhow!(e).context("reading credential store")),
@@ -110,7 +128,13 @@ impl Auth {
     pub fn sign_out(&self) -> Result<()> {
         *self.access.lock().unwrap() = None;
         *self.refresh.lock().unwrap() = Some(None);
-        match self.entry()?.delete_credential() {
+        let entry = match open_entry(&self.keyring_service, KEYRING_USER) {
+            Ok(entry) => entry,
+            // Nothing can have been saved.
+            Err(keyring::Error::NoDefaultStore) => return Ok(()),
+            Err(e) => return Err(anyhow!(e).context("opening credential store")),
+        };
+        match entry.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
             Err(e) => Err(e.into()),
         }
@@ -285,7 +309,8 @@ impl LoopbackSignIn {
 
     /// Makes a pending `finish_loopback_sign_in` return an error.
     pub fn cancel(&self) {
-        self.cancelled.store(true, std::sync::atomic::Ordering::Relaxed);
+        self.cancelled
+            .store(true, std::sync::atomic::Ordering::Relaxed);
     }
 }
 

@@ -27,6 +27,8 @@ pub struct VideoGrid {
     extras: Cell<MenuExtras>,
     /// Called when the list is scrolled to its end (to load more).
     on_end: RefCell<Option<Box<dyn Fn()>>>,
+    /// The view's list items, to redraw cards whose video changed in place.
+    list_items: RefCell<Vec<glib::WeakRef<gtk::ListItem>>>,
 }
 
 impl VideoGrid {
@@ -56,11 +58,17 @@ impl VideoGrid {
             ctx: ctx.clone(),
             extras: Cell::default(),
             on_end: RefCell::default(),
+            list_items: RefCell::default(),
         });
 
         let weak = Rc::downgrade(&grid);
         factory.connect_setup(move |_, item| {
             let item = item.downcast_ref::<gtk::ListItem>().expect("a list item");
+            if let Some(grid) = weak.upgrade() {
+                let mut items = grid.list_items.borrow_mut();
+                items.retain(|i| i.upgrade().is_some());
+                items.push(item.downgrade());
+            }
             let card = Card::new();
             item.set_child(Some(&card.root));
             let w = weak.clone();
@@ -88,14 +96,7 @@ impl VideoGrid {
         let ctx2 = ctx.clone();
         factory.connect_bind(move |_, item| {
             let item = item.downcast_ref::<gtk::ListItem>().expect("a list item");
-            let Some(obj) = item.item().and_downcast::<glib::BoxedAnyObject>() else {
-                return;
-            };
-            // SAFETY: set in setup as `Rc<Card>`.
-            let card = unsafe { item.data::<Rc<Card>>("card").map(|p| p.as_ref().clone()) };
-            if let Some(card) = card {
-                card.bind(&ctx2, &obj.borrow::<Video>());
-            }
+            bind_item(&ctx2, item);
         });
 
         let weak = Rc::downgrade(&grid);
@@ -128,15 +129,48 @@ impl VideoGrid {
         self.on_end.replace(Some(Box::new(f)));
     }
 
-    /// Replaces the list, keeping the scroll position when it's the same
-    /// videos with new states (watched, progress).
+    /// Replaces the list. Videos that stay where they were (the same ones
+    /// at the start and at the end) keep their items and only get their new
+    /// state (watched, progress, downloads), and only the part between them
+    /// is replaced. That keeps the scroll position: GtkGridView goes back to
+    /// the top when the item it's anchored to is removed, as it is when
+    /// everything is replaced.
     pub fn set_videos(&self, videos: &[Video]) {
-        let items: Vec<glib::BoxedAnyObject> = videos
+        let old: Vec<glib::BoxedAnyObject> = (0..self.store.n_items())
+            .filter_map(|i| self.store.item(i).and_downcast())
+            .collect();
+        let same = |(o, v): &(&glib::BoxedAnyObject, &Video)| o.borrow::<Video>().id == v.id;
+        let prefix = old.iter().zip(videos).take_while(&same).count();
+        let suffix = old[prefix..]
+            .iter()
+            .rev()
+            .zip(videos[prefix..].iter().rev())
+            .take_while(&same)
+            .count();
+        let kept = old.iter().zip(videos).take(prefix);
+        let kept_at_end = old.iter().rev().zip(videos.iter().rev()).take(suffix);
+        for (o, v) in kept.chain(kept_at_end) {
+            o.replace(v.clone());
+        }
+        let removed = old.len() - prefix - suffix;
+        let added: Vec<glib::BoxedAnyObject> = videos[prefix..videos.len() - suffix]
             .iter()
             .cloned()
             .map(glib::BoxedAnyObject::new)
             .collect();
-        self.store.splice(0, self.store.n_items(), &items);
+        if removed > 0 || !added.is_empty() {
+            self.store.splice(prefix as u32, removed as u32, &added);
+        }
+        // The cards on screen still show the old state of kept videos.
+        let items: Vec<gtk::ListItem> = self
+            .list_items
+            .borrow()
+            .iter()
+            .filter_map(|i| i.upgrade())
+            .collect();
+        for item in &items {
+            bind_item(&self.ctx, item);
+        }
     }
 
     pub fn append(&self, videos: &[Video]) {
@@ -174,6 +208,19 @@ impl VideoGrid {
             glib::idle_add_local_once(move || p.unparent());
         });
         popover.popup();
+    }
+}
+
+/// Shows `item`'s video on its card. Binding the same video again only
+/// updates its labels and badges (the thumbnail stays).
+fn bind_item(ctx: &Ctx, item: &gtk::ListItem) {
+    let Some(obj) = item.item().and_downcast::<glib::BoxedAnyObject>() else {
+        return;
+    };
+    // SAFETY: set in setup as `Rc<Card>`.
+    let card = unsafe { item.data::<Rc<Card>>("card").map(|p| p.as_ref().clone()) };
+    if let Some(card) = card {
+        card.bind(ctx, &obj.borrow::<Video>());
     }
 }
 

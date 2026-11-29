@@ -238,8 +238,9 @@ Everything but cold start is three sessions per app. No run or session had to be
 - **Data during playback.** yt-lite played VP9 at 1080p for the whole minute; YouTube played VP9
   at 720p when the minute began and 1080p when it ended. That explains part of the fourfold
   difference, and yt-lite reading further ahead probably the rest; they were not separated.
-  yt-lite's Maximum quality setting does not yet limit streamed playback on Android, so a run at
-  matched resolution was not possible.
+  yt-lite's Maximum quality setting didn't limit streamed playback on Android then, so a run at
+  matched resolution wasn't possible. It does since 2026-11-25 (at 720p the video now decodes at
+  1280 × 720), so `scripts/bench/android.sh --ytlite-720p` can do that run; it hasn't been done.
 - **Playback CPU is a tie.** yt-lite's own processes used less, the rest of the device (mostly
   the media decoder service) used more with yt-lite, and the totals are within 3 %. The emulator
   also hands video decoding to the Mac, so this row says little about a phone.

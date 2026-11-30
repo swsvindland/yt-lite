@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SmartDisplay
@@ -234,6 +235,7 @@ private fun DownloadRow(model: AppModel, download: Download, progress: DownloadP
                 ),
         )
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            MenuItem("Details", Icons.Outlined.Info) { menu = false; model.showDetails(video) }
             if (done) {
                 MenuItem("Watch", Icons.Outlined.SmartDisplay) { menu = false; model.play(video, audioOnly = false) }
                 MenuItem("Listen (audio only)", Icons.Outlined.Headphones) { menu = false; model.play(video, audioOnly = true) }

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material.icons.outlined.Refresh
@@ -192,6 +193,7 @@ fun VideoCard(model: AppModel, video: Video, inHistory: Boolean = false, channel
                     navigate(Route.ChannelPage(video.channelId, video.channel))
                 }
             }
+            MenuItem("Details", Icons.Outlined.Info) { menu = false; model.showDetails(video) }
             MenuItem("Share", Icons.Outlined.Share) {
                 menu = false
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, video.watchUrl)

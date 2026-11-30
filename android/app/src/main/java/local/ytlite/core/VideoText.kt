@@ -1,9 +1,15 @@
 package local.ytlite.core
 
+import android.icu.text.CompactDecimalFormat
 import android.icu.text.RelativeDateTimeFormatter
 import android.icu.text.RelativeDateTimeFormatter.Direction
 import android.icu.text.RelativeDateTimeFormatter.RelativeUnit
 import uniffi.yt_lite_ffi.Video
+
+/** "1.2M", "184K" (localized). */
+fun compact(n: ULong): String =
+    CompactDecimalFormat.getInstance(java.util.Locale.getDefault(), CompactDecimalFormat.CompactStyle.SHORT)
+        .format(n.toLong())
 
 val Video.thumbnailUrl: String get() = "https://i.ytimg.com/vi/$id/mqdefault.jpg"
 

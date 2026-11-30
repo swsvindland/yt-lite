@@ -8,11 +8,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -40,7 +42,7 @@ import androidx.media3.ui.PlayerView
  * ✕ stops the video, like the iOS app's ✕.
  */
 @Composable
-fun VideoPlayer(player: Player, onClose: () -> Unit) {
+fun VideoPlayer(player: Player, onClose: () -> Unit, onInfo: () -> Unit) {
     val activity = LocalActivity.current as MainActivity
     val inPip = rememberIsInPipMode(activity)
     var controlsVisible by remember { mutableStateOf(true) }
@@ -99,7 +101,10 @@ fun VideoPlayer(player: Player, onClose: () -> Unit) {
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(8.dp),
         ) {
-            IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, "Close", tint = Color.White) }
+            Row {
+                IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, "Close", tint = Color.White) }
+                IconButton(onClick = onInfo) { Icon(Icons.Rounded.Info, "Details", tint = Color.White) }
+            }
         }
     }
 }

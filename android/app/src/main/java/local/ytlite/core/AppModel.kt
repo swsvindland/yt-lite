@@ -2,6 +2,8 @@ package local.ytlite.core
 
 import android.app.Application
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.util.Log
 import androidx.browser.customtabs.CustomTabsIntent
@@ -40,6 +42,7 @@ import uniffi.yt_lite_ffi.OfflineStorage
 import uniffi.yt_lite_ffi.Playable
 import uniffi.yt_lite_ffi.SignIn
 import uniffi.yt_lite_ffi.Video
+import uniffi.yt_lite_ffi.VideoInfo
 import uniffi.yt_lite_ffi.YtLite
 
 /**
@@ -276,7 +279,7 @@ class AppModel(private val app: Application) {
     /** `audioOnly: null` uses the Settings default. Resumes where the video
      *  was stopped unless `fromStart`; it counts as watched once it has
      *  played to the end (PlaybackService saves the position). */
-    fun play(video: Video, audioOnly: Boolean? = null, fromStart: Boolean = false) {
+    fun play(video: Video, audioOnly: Boolean? = null, fromStart: Boolean = false, startAt: Double? = null) {
         val core = core ?: return
         if (_resolving.value) return
         _resolving.value = true
@@ -284,13 +287,57 @@ class AppModel(private val app: Application) {
         scope.launch {
             try {
                 val playable = resolve(core, video.id, wantAudio, fromStart)
-                player.play(video, playable)
+                player.play(video, if (startAt != null) playable.copy(startSecs = startAt) else playable)
             } catch (e: Exception) {
                 _messages.tryEmit(describe(e))
             } finally {
                 _resolving.value = false
             }
         }
+    }
+
+    /**
+     * A timestamp in a video's description: seeks there if this video is
+     * playing, or plays it (the picture, not audio only) from there.
+     */
+    fun seek(video: Video, secs: Double) {
+        if (player.nowPlaying.value?.videoId == video.id) {
+            player.seekTo(secs)
+        } else {
+            play(video, audioOnly = false, startAt = secs)
+        }
+    }
+
+    private val _detailsVideo = MutableStateFlow<Video?>(null)
+
+    /** The Details sheet shows this video (long-press → Details, or the player's ⓘ). */
+    val detailsVideo = _detailsVideo.asStateFlow()
+
+    fun showDetails(video: Video?) {
+        _detailsVideo.value = video
+    }
+
+    /** The player's ⓘ: the video as the core has it now (playing it put it in History). */
+    fun showDetails(videoId: String) {
+        val core = core ?: return
+        scope.launch {
+            runCatching { io { core.videosById(listOf(videoId)) }.firstOrNull() }
+                .getOrNull()
+                ?.let { _detailsVideo.value = it }
+        }
+    }
+
+    /** Views, likes, estimated dislikes, the date and the description (the core keeps them 10 minutes). */
+    suspend fun videoInfo(id: String): VideoInfo {
+        val core = core ?: throw FfiException.Failed(startupError ?: "the core didn't start")
+        return io { core.videoInfo(id) }
+    }
+
+    /** Any usable network, to tell "offline" from "it failed". */
+    fun isOnline(): Boolean {
+        val connectivity = app.getSystemService(ConnectivityManager::class.java)
+        val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
     /** Blocking: for PlaybackService's background threads. */

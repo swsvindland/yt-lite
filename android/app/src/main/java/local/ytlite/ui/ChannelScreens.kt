@@ -58,7 +58,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
-import android.icu.text.CompactDecimalFormat
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -67,6 +66,7 @@ import java.util.Locale
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import local.ytlite.core.AppModel
+import local.ytlite.core.compact
 import local.ytlite.core.describe
 import local.ytlite.core.relativeTime
 import uniffi.yt_lite_ffi.Channel
@@ -393,6 +393,3 @@ val Channel.lowEffortExplanation: String
     }
 
 private val joinedFormat: DateFormat = SimpleDateFormat("MMM yyyy", Locale.getDefault())
-
-private fun compact(n: ULong): String =
-    CompactDecimalFormat.getInstance(Locale.getDefault(), CompactDecimalFormat.CompactStyle.SHORT).format(n.toLong())

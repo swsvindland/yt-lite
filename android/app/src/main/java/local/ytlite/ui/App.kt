@@ -84,6 +84,7 @@ fun App(model: AppModel) {
     val nowPlaying by model.player.nowPlaying.collectAsStateWithLifecycle()
     val controller by model.player.controller.collectAsStateWithLifecycle()
     val resolving by model.resolving.collectAsStateWithLifecycle()
+    val details by model.detailsVideo.collectAsStateWithLifecycle()
 
     LaunchedEffect(model) {
         model.startupError?.let { snackbar.showSnackbar(it) }
@@ -172,6 +173,7 @@ fun App(model: AppModel) {
     val video = nowPlaying?.takeIf { !it.audioOnly }
     val c = controller
     if (video != null && c != null) {
-        VideoPlayer(c, onClose = model.player::stop)
+        VideoPlayer(c, onClose = model.player::stop, onInfo = { model.showDetails(video.videoId) })
     }
+    details?.let { DetailsSheet(model, it) { model.showDetails(null) } }
 }

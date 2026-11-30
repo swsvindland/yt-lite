@@ -74,6 +74,11 @@ class PlayerConnection(context: Context, private val onError: (String) -> Unit) 
         if (c.isPlaying) c.pause() else c.play()
     }
 
+    /** Jumps to [secs] (a timestamp in the description). */
+    fun seekTo(secs: Double) {
+        _controller.value?.seekTo((secs * 1000).toLong())
+    }
+
     fun skipBack() {
         _controller.value?.seekBack()
     }

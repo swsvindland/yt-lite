@@ -231,3 +231,29 @@ struct FlowLayout: Layout {
         return rows
     }
 }
+
+#if os(iOS)
+/// The phone's and iPad's Details sheet (long-press → Details): the Mac inspector's
+/// content, with views, likes, dislikes and the description.
+struct DetailsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let video: Video
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VideoDetails(video: video)
+                    .padding()
+            }
+            .navigationTitle("Details")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+#endif

@@ -85,6 +85,11 @@ struct RootView: View {
             } message: {
                 Text(model.errorMessage ?? "")
             }
+            #if os(iOS)
+            .sheet(item: Binding(get: { model.detailsVideo }, set: { model.detailsVideo = $0 })) { video in
+                DetailsSheet(video: video)
+            }
+            #endif
             .overlay {
                 if model.resolving {
                     ProgressView("Opening…")

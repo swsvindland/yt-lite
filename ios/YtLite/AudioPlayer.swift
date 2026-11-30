@@ -77,8 +77,9 @@ final class AudioPlayer {
     /// Seeks if `videoID` is what's playing.
     func seekIfPlaying(videoID: String, to secs: Double) -> Bool {
         guard current?.id == videoID, let player else { return false }
-        player.seek(to: CMTime(seconds: secs, preferredTimescale: 600))
-        tick(CMTime(seconds: secs, preferredTimescale: 600))
+        let at = CMTime(seconds: secs, preferredTimescale: 600)
+        player.seek(to: at, toleranceBefore: .zero, toleranceAfter: .zero)
+        tick(at)
         return true
     }
 

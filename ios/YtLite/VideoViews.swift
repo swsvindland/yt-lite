@@ -57,6 +57,13 @@ struct VideoGrid: View {
                                 Label("Go to \(video.channel)", systemImage: "person.crop.square")
                             }
                         }
+                        #if os(iOS)
+                        Button {
+                            model.detailsVideo = video
+                        } label: {
+                            Label("Details", systemImage: "info.circle")
+                        }
+                        #endif
                         ShareLink(item: video.watchURL)
                         if inHistory {
                             Button(role: .destructive) {

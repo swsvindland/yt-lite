@@ -28,7 +28,12 @@ final class PlayerPresenter {
         player.audiovisualBackgroundPlaybackPolicy = backgroundPlayback ? .continuesIfPossible : .pauses
         #endif
         if item.start > 0 {
-            player.seek(to: CMTime(seconds: item.start, preferredTimescale: 600))
+            let at = CMTime(seconds: item.start, preferredTimescale: 600)
+            if item.exactStart {
+                player.seek(to: at, toleranceBefore: .zero, toleranceAfter: .zero)
+            } else {
+                player.seek(to: at)
+            }
         }
         self.item = item
         self.player = player
@@ -46,7 +51,7 @@ final class PlayerPresenter {
     /// Seeks if `videoID` is what's playing.
     func seekIfPlaying(videoID: String, to secs: Double) -> Bool {
         guard item?.id == videoID, let player else { return false }
-        player.seek(to: CMTime(seconds: secs, preferredTimescale: 600))
+        player.seek(to: CMTime(seconds: secs, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
         return true
     }
 

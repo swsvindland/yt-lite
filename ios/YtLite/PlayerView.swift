@@ -41,7 +41,12 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
         let player = AVPlayer(playerItem: playerItem)
         player.audiovisualBackgroundPlaybackPolicy = backgroundPlayback ? .continuesIfPossible : .pauses
         if item.start > 0 {
-            player.seek(to: CMTime(seconds: item.start, preferredTimescale: 600))
+            let at = CMTime(seconds: item.start, preferredTimescale: 600)
+            if item.exactStart {
+                player.seek(to: at, toleranceBefore: .zero, toleranceAfter: .zero)
+            } else {
+                player.seek(to: at)
+            }
         }
         let controller = AVPlayerViewController()
         controller.player = player
@@ -55,9 +60,32 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
         NowPlaying.shared.attach(player: player, video: item.video)
         PlaybackProgress.shared.attach(player: player, video: item.video)
 
-        topViewController()?.present(controller, animated: true) {
+        presentOnTop(controller) {
             player.play()
         }
+    }
+
+    /// Presents on the frontmost screen. One on its way out (the Details sheet closes
+    /// as its Play or a timestamp starts the video) can't present: wait until it's gone.
+    private func presentOnTop(_ controller: UIViewController, completion: @escaping () -> Void) {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard var top = scenes.flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController else { return }
+        while let presented = top.presentedViewController {
+            if presented.isBeingDismissed {
+                let retry: () -> Void = { [weak self] in
+                    guard self?.current === controller else { return }
+                    self?.presentOnTop(controller, completion: completion)
+                }
+                if let transition = presented.transitionCoordinator {
+                    transition.animate(alongsideTransition: nil) { _ in retry() }
+                } else {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: retry)
+                }
+                return
+            }
+            top = presented
+        }
+        top.present(controller, animated: true, completion: completion)
     }
 
     func stop() {
@@ -75,7 +103,7 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
     /// the background).
     func seekIfPlaying(videoID: String, to secs: Double) -> Bool {
         guard self.videoID == videoID, let player = current?.player ?? backgroundPlayer else { return false }
-        player.seek(to: CMTime(seconds: secs, preferredTimescale: 600))
+        player.seek(to: CMTime(seconds: secs, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
         return true
     }
 

@@ -9,6 +9,9 @@ struct PlayItem: Identifiable {
     let maxHeight: Int
     /// Resume point (seconds), or 0.
     let start: Double
+    /// `start` is a timestamp from the description: seek exactly, not to the nearest
+    /// HLS segment (several seconds off).
+    var exactStart = false
 }
 
 /// Owns the Rust core (`YtLite`). Every core call is blocking, so it runs on
@@ -23,6 +26,8 @@ final class AppModel {
     var signingIn = false
     var resolving = false
     var errorMessage: String?
+    /// The phone's and iPad's Details sheet (long-press → Details) shows this video.
+    var detailsVideo: Video?
     /// Bumped when watched state or progress changes. CarPlay re-renders on it.
     var watchedVersion = 0 { didSet { syncLists() } }
     /// `watchedVersion` while the phone's screen shows the app: its lists
@@ -261,6 +266,8 @@ final class AppModel {
         from list: [Video]? = nil
     ) {
         if let list { playedFrom = list }
+        // The player isn't presented under the Details sheet.
+        detailsVideo = nil
         let wantAudio = audioOnly ?? self.audioOnly
         Task {
             do {
@@ -291,7 +298,10 @@ final class AppModel {
         } else {
             AudioPlayer.shared.stop()
             PlayerPresenter.shared.present(
-                PlayItem(id: video.id, url: url, video: video, maxHeight: maxHeight, start: startSecs),
+                PlayItem(
+                    id: video.id, url: url, video: video, maxHeight: maxHeight, start: startSecs,
+                    exactStart: startAt != nil
+                ),
                 backgroundPlayback: backgroundPlayback
             )
         }

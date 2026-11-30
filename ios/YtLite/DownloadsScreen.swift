@@ -123,6 +123,13 @@ private struct DownloadItem: View {
             }
         }
         .contextMenu {
+            #if os(iOS)
+            Button {
+                model.detailsVideo = video
+            } label: {
+                Label("Details", systemImage: "info.circle")
+            }
+            #endif
             if download.state == .done {
                 Button {
                     model.play(video, audioOnly: false)

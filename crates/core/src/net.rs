@@ -98,6 +98,28 @@ impl Http {
         Ok(resp.body_mut().read_to_string()?)
     }
 
+    /// GET a small text answer (at most 64 KiB) that must arrive within
+    /// `timeout`, connecting included: for optional extras that must never
+    /// hold up what they accompany (the agent's own deadline is 20 s).
+    pub fn get_text_with_timeout(&self, url: &str, timeout: Duration) -> Result<String> {
+        let mut resp = self
+            .agent
+            .get(url)
+            .config()
+            .timeout_global(Some(timeout))
+            .build()
+            .call()?;
+        let status = resp.status().as_u16();
+        if status != 200 {
+            bail!("GET {url}: HTTP {status}");
+        }
+        Ok(resp
+            .body_mut()
+            .with_config()
+            .limit(64 * 1024)
+            .read_to_string()?)
+    }
+
     pub fn get_bytes(&self, url: &str) -> Result<Vec<u8>> {
         let mut resp = self.agent.get(url).call()?;
         let status = resp.status().as_u16();
@@ -287,6 +309,29 @@ mod tests {
         assert_eq!(
             e.to_string(),
             "HTTP 400: Token has been expired or revoked."
+        );
+    }
+
+    #[test]
+    fn slow_dislikes_time_out() {
+        // A server that accepts the connection and never answers.
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let _server = std::thread::spawn(move || {
+            let held: Vec<_> = listener.incoming().take(2).collect();
+            std::thread::sleep(Duration::from_secs(5));
+            drop(held);
+        });
+        let started = std::time::Instant::now();
+        let res = Http::new().get_text_with_timeout(
+            &format!("http://{addr}/votes?videoId=x"),
+            Duration::from_millis(300),
+        );
+        assert!(res.is_err());
+        assert!(
+            started.elapsed() < Duration::from_secs(1),
+            "{:?}",
+            started.elapsed()
         );
     }
 }

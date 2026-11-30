@@ -3,8 +3,19 @@
 //! description with its links. Works logged out. Estimated dislikes come
 //! from Return YouTube Dislike, since YouTube hid its own in 2021.
 
-use serde_json::Value;
+use std::time::Duration;
+
+use anyhow::{Result, anyhow};
+use serde_json::{Value, json};
 use url::Url;
+
+use super::listing;
+use crate::net::Http;
+
+pub const RYD_BASE: &str = "https://returnyoutubedislikeapi.com";
+/// Counted from when both requests start; `next` usually takes 0.3–0.8 s,
+/// so a slow dislike server holds the rest up by about a second at most.
+pub const RYD_TIMEOUT: Duration = Duration::from_millis(1500);
 
 /// What a details view shows. Every field is optional: YouTube's watch page
 /// changes shape now and then, and a count it hides (or one this can't read)
@@ -34,6 +45,40 @@ pub enum Link {
     Url(String),
     /// A timestamp in this video, in seconds.
     Seek(u32),
+}
+
+/// Blocking. One `next` request, with Return YouTube Dislike alongside it.
+/// A failed or slow dislike lookup leaves `dislikes` unknown and never fails
+/// the call.
+pub fn fetch(http: &Http, video_id: &str) -> Result<VideoInfo> {
+    fetch_with(http, video_id, RYD_BASE, RYD_TIMEOUT)
+}
+
+pub(crate) fn fetch_with(
+    http: &Http,
+    video_id: &str,
+    ryd_base: &str,
+    ryd_timeout: Duration,
+) -> Result<VideoInfo> {
+    std::thread::scope(|scope| {
+        let dislikes = scope.spawn(|| {
+            let url = format!("{ryd_base}/votes?videoId={video_id}");
+            let body = http.get_text_with_timeout(&url, ryd_timeout)?;
+            parse_dislikes(&body).ok_or_else(|| anyhow!("no dislike count in the answer"))
+        });
+        let next = listing::web_request(http, "next", json!({ "videoId": video_id }));
+        let dislikes = match dislikes.join() {
+            Ok(Ok(n)) => Some(n),
+            Ok(Err(e)) => {
+                log::warn!("dislikes for {video_id}: {e:#}");
+                None
+            }
+            Err(_) => None,
+        };
+        let mut info = parse(&next?, video_id);
+        info.dislikes = dislikes;
+        Ok(info)
+    })
 }
 
 /// Reads a `next` response (WEB client, `hl=en`). Pure; tested with saved

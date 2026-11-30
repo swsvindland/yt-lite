@@ -317,6 +317,14 @@ class AppModel(private val app: Application) {
         _detailsVideo.value = video
     }
 
+    /** The open sheet's video as the core has it now (after Mark watched, a download). */
+    suspend fun refreshDetails() {
+        val core = core ?: return
+        val id = _detailsVideo.value?.id ?: return
+        val fresh = runCatching { io { core.videosById(listOf(id)) }.firstOrNull() }.getOrNull() ?: return
+        _detailsVideo.update { if (it?.id == id) fresh else it }
+    }
+
     /** The player's ⓘ: the video as the core has it now (playing it put it in History). */
     fun showDetails(videoId: String) {
         val core = core ?: return

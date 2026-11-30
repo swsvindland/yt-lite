@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
 import local.ytlite.core.AppModel
@@ -85,6 +87,9 @@ private sealed interface InfoState {
 @Composable
 fun DetailsSheet(model: AppModel, video: Video, onDismiss: () -> Unit) {
     val sheetState = rememberModalBottomSheetState()
+    // Its own actions (Mark as watched) change the video: show them.
+    val library by model.libraryVersion.collectAsStateWithLifecycle()
+    LaunchedEffect(library) { model.refreshDetails() }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             Modifier
@@ -170,7 +175,7 @@ private fun Info(model: AppModel, video: Video, onDismiss: () -> Unit) {
             TextButton(onClick = { attempt++ }) { Text("Retry") }
         }
         is InfoState.Loaded -> {
-            Stats(s.info)
+            Stats(s.info, live = video.live)
             s.info.dateText?.let { Text(it, color = muted, style = MaterialTheme.typography.bodyMedium) }
             Description(s.info.description) { secs ->
                 // Over the player (this video playing): seek it and stay. From a list: play from there.
@@ -182,9 +187,10 @@ private fun Info(model: AppModel, video: Video, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun Stats(info: VideoInfo) {
+private fun Stats(info: VideoInfo, live: Boolean) {
     val items = listOfNotNull(
-        info.views?.let { "${compact(it)} views" },
+        // A live stream's count is the people watching it now.
+        info.views?.let { "${compact(it)} ${if (live) "watching" else "views"}" },
         info.likes?.let { "${compact(it)} likes" },
         info.dislikes?.let { "~${compact(it)} dislikes" },
     )
@@ -250,6 +256,8 @@ private fun Description(parts: List<DescriptionPart>, onSeek: (UInt) -> Unit) {
     val plain = parts.joinToString("") { it.text }
     if (plain.isBlank()) return
     var expanded by remember(parts) { mutableStateOf(false) }
+    // Show more only when six lines actually cut the text off.
+    var cutOff by remember(parts) { mutableStateOf(false) }
     val linkStyle = TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary))
     val text = buildAnnotatedString {
         for (part in parts) {
@@ -262,13 +270,16 @@ private fun Description(parts: List<DescriptionPart>, onSeek: (UInt) -> Unit) {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = if (expanded) Int.MAX_VALUE else 6,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (plain.length > 400 || plain.count { it == '\n' } >= 6) {
+        SelectionContainer {
+            Text(
+                text,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = if (expanded) Int.MAX_VALUE else 6,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (!expanded) cutOff = it.hasVisualOverflow },
+            )
+        }
+        if (expanded || cutOff) {
             TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Show less" else "Show more") }
         }
     }

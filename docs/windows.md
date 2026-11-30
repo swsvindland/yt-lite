@@ -23,11 +23,14 @@ and data stays in `%LOCALAPPDATA%\yt-lite`, with no MSIX virtualization.
   Watched / Share tiles. Below those come the read-only views, likes and
   estimated dislikes strip, and the description. Up next sits beside all
   this on wide windows and below it on narrow ones.
-  - The core doesn't provide view, like or dislike counts, or video
-    descriptions, yet. The strip shows dashes, and hovering it says why; the
-    description is hidden. Nothing is fetched for them. The slots are
-    `VideoStats` and `VideoDetailsViewModel.Description` in
-    `windows/YtLite.Core`.
+  - `VideoDetailsViewModel` loads the video's details. The details pane
+    beside a grid waits until the selection has stayed on a video for
+    0.4 s.
+    - The strip shows the known counts, with a hover note that dislikes
+      are an estimate from Return YouTube Dislike.
+    - `DescriptionView` shows the description with links. A timestamp
+      seeks the player if this video is playing, or plays it from there;
+      other links open in the browser.
 - **Channel pages**: header, About, Subscribe, and videos that load page by
   page as you scroll. There's also a *Channels* list (the people icon on
   Subscriptions). Subscribing only changes yt-lite's list, never your YouTube

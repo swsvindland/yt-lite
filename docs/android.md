@@ -47,7 +47,12 @@ this is a personal sideloaded app.
   **Explore** (topic chips), **Search** (videos or channels), **You**: your **History**
   (everything played or marked watched, most recent first, with progress; remove videos or clear
   it) and, behind the gear, **Settings**. Pull to refresh; long-press a video for Watch / Listen /
-  Start over / Mark watched / Go to channel / Share (and Remove from history).
+  Start over / Mark watched / Go to channel / Details / Share (and Remove from history).
+- **Details** (`DetailsSheet.kt`): a bottom sheet with Play, Listen, Mark watched, Share, the
+  video's views, likes, estimated dislikes with the liked share, YouTube's date and the
+  description. Open it from the long-press menu (also on Downloads) or the ⓘ beside the player's
+  ✕, which leaves the video playing under the sheet. A timestamp in the description plays the
+  video from there; over the player it seeks it. Other links open in the browser.
 - **Channel pages** (`ChannelScreens.kt`): picture, handle, subscribers, videos, when it joined,
   Subscribe, and its videos newest first, more as you scroll. Open one from Search → Channels,
   from a video's long-press menu, or from Subscriptions → the people icon (your channels; their

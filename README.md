@@ -81,6 +81,9 @@ runs it off its UI thread.
   as watched once they've played to the end. Progress and watched state are kept locally
 - Native stream resolver (a Rust port of the relevant part of yt-dlp): no yt-dlp, no JavaScript
   runtime, no web view
+- **Video details** when you ask for them: views, likes, estimated dislikes, the publish date and
+  the description, with working links and timestamps. No comments. See
+  [Video details](#video-details-cratescoresrcyoutubedetailsrs).
 
 The phone apps also **download videos for offline playback**: any video on request (or just its
 sound), and **smart downloads**, which keep the newest subscription uploads and then For you
@@ -244,6 +247,45 @@ Every app plays the HLS master playlist the native resolver returns (all qualiti
 included) in the platform's own player, so it gets native controls, hardware decoding and system
 integration: AVPlayer on Apple platforms (Picture in Picture, AirPlay, lock-screen controls),
 Media3 on Android. The Linux and Windows apps are in progress.
+
+### Video details (`crates/core/src/youtube/details.rs`)
+
+Every app shows a video's views, likes, estimated dislikes (with the share of likes), publish
+date and description:
+
+- **iPhone, iPad and Android**: a **Details** sheet. Long-press a video and pick *Details*. On
+  Android, the ⓘ beside the player's ✕ opens it too.
+- **Mac**: the inspector beside the grid.
+- **Vision Pro, Linux and Windows**: under the player. Windows also shows details in the pane
+  beside its grids.
+
+How it works:
+
+- **Source:** one InnerTube `next` request (the logged-out request behind youtube.com's watch
+  page). It carries the exact views and likes, the date as YouTube writes it, and the
+  description with its links. Link positions in it count UTF-16 units, so the core cuts the
+  description into text and link parts and no app has to count characters.
+- **Links:** a timestamp plays the video from there, or seeks it if it's already playing. Every
+  other link opens in the browser, links to other videos and channels included. A like count
+  the creator hid stays hidden; it isn't shown as 0.
+- **Dislikes are an estimate.** YouTube hid dislike counts in 2021.
+  [Return YouTube Dislike](https://returnyoutubedislike.com) estimates them, and its request runs
+  alongside YouTube's. It gets 1.5 s, counted from when both start; if it's slower, details show
+  without dislikes.
+- **What Return YouTube Dislike sees:** the ID of each video whose details load. Nothing else is
+  sent: no account and no history. That covers:
+  - every video played on Linux, Windows and Vision Pro (their watch pages show details)
+  - every video that stays selected for 0.4 s in the Mac or Windows details pane
+  - every Details sheet opened on iPhone, iPad and Android
+- **When it's fetched:** only when details show, never in the background and never for the
+  videos in a list. Details stay in memory for 10 minutes (the last 64 videos). Offline, details
+  say they need a connection.
+
+To see what the apps get for a video:
+
+```sh
+cargo run -p yt-lite-core --example details -- <video id>
+```
 
 ### Native stream resolver (`crates/core/src/resolve`)
 

@@ -88,6 +88,10 @@ In Xcode, pick the destination: an iPhone, iPad or simulator; **My Mac**; or an 
   channels).
 - Pull to refresh; long-press a video to mark it watched/unwatched, start it over, go to its
   channel, share it, or (in History) remove it.
+- **Details** (long-press → *Details*, also on Downloads): a sheet with the video's actions,
+  views, likes, estimated dislikes with the liked share, YouTube's date and the description.
+  Its links open in the browser; a timestamp plays the video from there. The system player has
+  no place for an extra button, so the sheet isn't reachable from the player.
 - **Channel pages** (`ChannelScreens.swift`): picture, handle, subscribers, videos, when it
   joined, Subscribe, and its videos newest first, more as you scroll. Open one from Search →
   Channels, from a video's long-press menu, or from Subscriptions → the people button (your
@@ -157,7 +161,8 @@ differs), laid out like the design canvas's Desktop window:
   right (`VideoDetails.swift`): thumbnail with progress, title, channel and age, *Resume at 12:58*
   or *Play* (Return), *Start over*, and *Listen*, *Download*, *Mark as watched*, *Open channel*,
   *Copy link*, Share. Double-click plays. The toolbar button (or View → Show Inspector) hides it.
-  The design's view, like and dislike counts aren't shown: the core doesn't fetch them.
+  Below the actions: views, likes, estimated dislikes, YouTube's date and the description
+  (`VideoInfoView`), loaded once the selection has stayed on a video for 0.4 s.
 - **Player window** (`PlayerWindow.swift`): `AVPlayerView` (floating controls, full screen,
   Picture in Picture, AirPlay) in one reusable window titled with the video. Closing it stops
   playback. Audio only plays in the mini player under the grid, with no window.
@@ -189,7 +194,8 @@ A native visionOS app (not "Designed for iPad"): the core builds for `aarch64-ap
 The main window is the sidebar layout. Playing a video opens the **watch window** (the design's
 Watch page): the system player (`AVPlayerViewController`, which docks into the environment from
 its own controls) on top, then the title, channel, age and length, the actions (*Listen*,
-*Download*, *Mark as watched*, *Open channel*, *Copy link*, Share) and **Up next**: the next
+*Download*, *Mark as watched*, *Open channel*, *Copy link*, Share), the video's views, likes,
+estimated dislikes and description (a timestamp seeks the player), and **Up next**: the next
 unwatched videos from the list you started it from. Picking one plays it in the same window;
 closing the window stops playback. Audio only and downloads work as on the iPhone (background
 audio, `BGProcessingTask`); there's no continued-processing task on visionOS, so downloads you

@@ -166,8 +166,12 @@ client. The sign-in carries over too: it's the same keyring entry.
   Resume at (from the saved progress) and Start over, the channel with Subscribe, Download /
   Listen / Watched / Copy link, the stats strip, and Up next (the rest of the list it was opened
   from). Wide windows put Up next beside the player; narrow ones stack everything.
-  - The **stats strip** (views, likes, estimated dislikes, ratio bar) shows dashes: the core
-    doesn't provide counts yet. `StatsStrip::set` takes them when it does; nothing fetches them.
+  - Opening the page loads the video's details (`load_info`):
+    - The **stats strip** shows views, likes, estimated dislikes and the ratio bar, leaving out
+      any count that's unknown.
+    - The date becomes YouTube's own.
+    - The **description** shows with links. A timestamp seeks the player, or starts it from
+      there; other links open in the browser. It starts at six lines with *Show more*.
 - **Playback**: GTK's media stream (`gtk::MediaFile` in a `gtk::Video`), which GTK implements
   with GStreamer. The core resolves the HLS stream (or a download's file); the app starts at
   the resume point once the stream can seek, and saves progress every 15 s, on pause, at the

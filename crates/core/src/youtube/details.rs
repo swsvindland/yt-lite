@@ -261,11 +261,16 @@ fn link(cmd: &Value, video_id: &str) -> Option<Link> {
         let secs = watch["startTimeSeconds"].as_u64().unwrap_or(0);
         return Some(Link::Seek(u32::try_from(secs).unwrap_or(u32::MAX)));
     }
-    if let Some(url) = cmd["urlEndpoint"]["url"].as_str() {
-        return Some(Link::Url(unwrap_redirect(url)));
-    }
-    let path = cmd["commandMetadata"]["webCommandMetadata"]["url"].as_str()?;
-    Some(Link::Url(absolute(path)))
+    let url = match cmd["urlEndpoint"]["url"].as_str() {
+        Some(url) => unwrap_redirect(url),
+        None => absolute(cmd["commandMetadata"]["webCommandMetadata"]["url"].as_str()?),
+    };
+    // Apps hand these to the system to open: web pages only.
+    is_web(&url).then_some(Link::Url(url))
+}
+
+fn is_web(url: &str) -> bool {
+    Url::parse(url).is_ok_and(|u| matches!(u.scheme(), "http" | "https"))
 }
 
 /// `https://www.youtube.com/redirect?...&q=<url>` -> `<url>`.
@@ -368,6 +373,33 @@ mod tests {
             .find(|p| p.link == Some(Link::Url("https://lickd.co/".into())))
             .unwrap();
         assert_eq!(p.text, "https://lickd.co");
+    }
+
+    #[test]
+    fn only_web_links_are_links() {
+        let run = |url: &str| {
+            serde_json::json!({
+                "content": "see here",
+                "commandRuns": [{
+                    "startIndex": 4, "length": 4,
+                    "onTap": { "innertubeCommand": { "urlEndpoint": { "url": url } } }
+                }]
+            })
+        };
+        for bad in [
+            "javascript:alert(1)",
+            "file:///etc/passwd",
+            "https://www.youtube.com/redirect?q=javascript%3Aalert(1)",
+        ] {
+            let parts = description(&run(bad), "x");
+            assert_eq!(parts.len(), 1, "{bad} should stay plain text");
+            assert_eq!(parts[0].link, None);
+        }
+        let parts = description(&run("http://example.com/a"), "x");
+        assert_eq!(
+            parts[1].link,
+            Some(Link::Url("http://example.com/a".into()))
+        );
     }
 
     #[test]

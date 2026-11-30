@@ -16,6 +16,8 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
     /// The player while detached from the controller in the background.
     private var backgroundPlayer: AVPlayer?
     private var inPictureInPicture = false
+    /// The video the current controller (or background player) plays.
+    private var videoID: String?
 
     override init() {
         super.init()
@@ -49,6 +51,7 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
         controller.delegate = self
         controller.modalPresentationStyle = .fullScreen
         current = controller
+        videoID = item.video.id
         NowPlaying.shared.attach(player: player, video: item.video)
         PlaybackProgress.shared.attach(player: player, video: item.video)
 
@@ -65,6 +68,15 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
         current?.dismiss(animated: false)
         current = nil
         backgroundPlayer = nil
+        videoID = nil
+    }
+
+    /// Seeks if `videoID` is what's playing (on screen, in Picture in Picture or in
+    /// the background).
+    func seekIfPlaying(videoID: String, to secs: Double) -> Bool {
+        guard self.videoID == videoID, let player = current?.player ?? backgroundPlayer else { return false }
+        player.seek(to: CMTime(seconds: secs, preferredTimescale: 600))
+        return true
     }
 
     private func topViewController() -> UIViewController? {
@@ -119,6 +131,7 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
                     controller.player?.pause()
                     if self.current === controller {
                         self.current = nil
+                        self.videoID = nil
                         NowPlaying.shared.detach()
                     }
                 }

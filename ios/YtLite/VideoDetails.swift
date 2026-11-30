@@ -1,14 +1,17 @@
 import SwiftUI
 
-/// One video's details and actions: the Mac's inspector (`VideoInspector`) and, under the
-/// player, Vision Pro's watch window (`WatchPage`). Follows the design's Desktop details
-/// pane, without its view and like counts, which the core doesn't fetch.
+/// One video's details and actions: the Mac's inspector (`VideoInspector`), under the
+/// player Vision Pro's watch window (`WatchPage`), and the phone's Details sheet. Follows
+/// the design's Desktop details pane; views, likes, dislikes and the description load
+/// in `VideoInfoView`.
 struct VideoDetails: View {
     @Environment(AppModel.self) private var model
     @Environment(SplitNavigation.self) private var navigation: SplitNavigation?
     let video: Video
     /// Under the player (Vision Pro's watch window): no thumbnail or play buttons.
     var inPlayer = false
+    /// In the Mac's inspector, which follows the selection: wait for it to settle.
+    var inInspector = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -83,6 +86,8 @@ struct VideoDetails: View {
             }
             .buttonStyle(.bordered)
             .tint(.neutralChip)
+
+            VideoInfoView(video: video, delay: inInspector ? .milliseconds(400) : .zero)
         }
     }
 
@@ -136,7 +141,7 @@ struct VideoInspector: View {
         Group {
             if let video = navigation.selected {
                 ScrollView {
-                    VideoDetails(video: video)
+                    VideoDetails(video: video, inInspector: true)
                         .padding(20)
                 }
             } else {

@@ -265,7 +265,7 @@ extension Channel {
     var statsText: String {
         var parts: [String] = []
         if let subscribers {
-            parts.append("\(Self.compact(subscribers)) subscriber\(subscribers == 1 ? "" : "s")")
+            parts.append("\(CountText.compact(subscribers)) subscriber\(subscribers == 1 ? "" : "s")")
         }
         if let videoCount {
             parts.append("\(videoCount.formatted()) video\(videoCount == 1 ? "" : "s")")
@@ -278,7 +278,7 @@ extension Channel {
 
     /// "@handle · 8.7M subscribers" (lists).
     var detailText: String {
-        [handle, subscribers.map { "\(Self.compact($0)) subscribers" }]
+        [handle, subscribers.map { "\(CountText.compact($0)) subscribers" }]
             .compactMap { $0 }
             .joined(separator: " · ")
     }
@@ -294,9 +294,5 @@ extension Channel {
             why += ": it started \(joined.formatted(.relative(presentation: .named))) and already has \(videoCount.formatted()) videos, about \(perWeek) a week"
         }
         return why + ". yt-lite leaves channels like this out of For you, Explore and Search (Settings)."
-    }
-
-    private static func compact(_ n: UInt64) -> String {
-        Int(n).formatted(.number.notation(.compactName))
     }
 }

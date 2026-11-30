@@ -405,7 +405,17 @@ enum Conditions {
     }
 
     static func current() async -> Now {
-        let path = await withCheckedContinuation { continuation in
+        let path = await currentPath()
+        return Now(wifi: isWifi(path), charging: await isCharging())
+    }
+
+    /// Any usable network (cellular included).
+    static func isOnline() async -> Bool {
+        await currentPath().status == .satisfied
+    }
+
+    private static func currentPath() async -> NWPath {
+        await withCheckedContinuation { continuation in
             let monitor = NWPathMonitor()
             // Updates can keep coming after cancel() (the network changing
             // overnight): only the first may resume, or the app crashes.
@@ -421,7 +431,6 @@ enum Conditions {
             }
             monitor.start(queue: .global(qos: .utility))
         }
-        return Now(wifi: isWifi(path), charging: await isCharging())
     }
 
     static func isWifi(_ path: NWPath) -> Bool {

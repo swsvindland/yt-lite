@@ -43,6 +43,13 @@ final class PlayerPresenter {
         player.play()
     }
 
+    /// Seeks if `videoID` is what's playing.
+    func seekIfPlaying(videoID: String, to secs: Double) -> Bool {
+        guard item?.id == videoID, let player else { return false }
+        player.seek(to: CMTime(seconds: secs, preferredTimescale: 600))
+        return true
+    }
+
     func stop() {
         guard let player else { return }
         PlaybackProgress.shared.detach(player)

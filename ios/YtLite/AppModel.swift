@@ -256,12 +256,15 @@ final class AppModel {
 
     /// `audioOnly: nil` uses the Settings default. Resumes where the video
     /// was stopped unless `fromStart`.
-    func play(_ video: Video, audioOnly: Bool? = nil, fromStart: Bool = false, from list: [Video]? = nil) {
+    func play(
+        _ video: Video, audioOnly: Bool? = nil, fromStart: Bool = false, startAt: Double? = nil,
+        from list: [Video]? = nil
+    ) {
         if let list { playedFrom = list }
         let wantAudio = audioOnly ?? self.audioOnly
         Task {
             do {
-                try await start(video, audioOnly: wantAudio, fromStart: fromStart)
+                try await start(video, audioOnly: wantAudio, fromStart: fromStart, startAt: startAt)
             } catch {
                 errorMessage = describe(error)
             }
@@ -271,7 +274,8 @@ final class AppModel {
     /// Resolves and starts playback. Throws rather than showing the alert,
     /// so CarPlay can show its own. The video counts as watched once it has
     /// played to the end (`PlaybackProgress`).
-    func start(_ video: Video, audioOnly: Bool, fromStart: Bool = false) async throws {
+    /// `startAt` (seconds) overrides the resume point: a timestamp in the description.
+    func start(_ video: Video, audioOnly: Bool, fromStart: Bool = false, startAt: Double? = nil) async throws {
         guard let core, !resolving else { return }
         resolving = true
         defer { resolving = false }
@@ -280,18 +284,36 @@ final class AppModel {
             try core.play(id: video.id, maxHeight: UInt32(maxHeight), audioOnly: audioOnly, fromStart: fromStart)
         }
         guard let url = URL(string: playable.url) else { return }
+        let startSecs = startAt ?? playable.startSecs
         if playable.audioOnly {
             PlayerPresenter.shared.stop()
-            AudioPlayer.shared.play(url: url, video: video, start: playable.startSecs)
+            AudioPlayer.shared.play(url: url, video: video, start: startSecs)
         } else {
             AudioPlayer.shared.stop()
             PlayerPresenter.shared.present(
-                PlayItem(id: video.id, url: url, video: video, maxHeight: maxHeight, start: playable.startSecs),
+                PlayItem(id: video.id, url: url, video: video, maxHeight: maxHeight, start: startSecs),
                 backgroundPlayback: backgroundPlayback
             )
         }
         // The core marked it played: History moves it to the top.
         watchedVersion += 1
+    }
+
+    /// A timestamp in a video's description: seeks there if this video is playing,
+    /// or plays it (the picture, not audio only) from there.
+    func seek(_ video: Video, to secs: Double) {
+        if PlayerPresenter.shared.seekIfPlaying(videoID: video.id, to: secs)
+            || AudioPlayer.shared.seekIfPlaying(videoID: video.id, to: secs) {
+            return
+        }
+        play(video, audioOnly: false, startAt: secs)
+    }
+
+    /// Views, likes, estimated dislikes, the date and the description. The core keeps
+    /// them for 10 minutes.
+    func videoInfo(_ id: String) async throws -> VideoInfo {
+        guard let core else { throw FfiError.Failed(reason: errorMessage ?? "yt-lite didn't start") }
+        return try await background { try core.videoInfo(id: id) }
     }
 
     /// Saves a resume point, or marks the video watched once it's finished.

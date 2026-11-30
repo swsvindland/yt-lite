@@ -69,7 +69,11 @@ pub struct Watch {
     info_message: gtk::Label,
     info_retry: gtk::Button,
     description: gtk::Label,
+    description_parts: RefCell<Vec<DescriptionPart>>,
+    description_expanded: Cell<bool>,
     description_more: gtk::Button,
+    /// On the window (its size): disconnected when the page is popped.
+    window_handlers: RefCell<Vec<glib::SignalHandlerId>>,
 }
 
 impl Watch {
@@ -357,7 +361,10 @@ impl Watch {
             info_message,
             info_retry,
             description,
+            description_parts: RefCell::default(),
+            description_expanded: Cell::new(false),
             description_more,
+            window_handlers: RefCell::default(),
         });
 
         // Wiring.
@@ -397,6 +404,17 @@ impl Watch {
         this.info_retry.connect_clicked(move |_| f());
         let f = on(|t| t.toggle_description());
         this.description_more.connect_clicked(move |_| f());
+        for property in ["default-width", "maximized", "fullscreened"] {
+            let w = this.weak.clone();
+            let id = ctx
+                .window
+                .connect_notify_local(Some(property), move |_, _| {
+                    if let Some(this) = w.upgrade() {
+                        this.check_description_cut();
+                    }
+                });
+            this.window_handlers.borrow_mut().push(id);
+        }
         let w = this.weak.clone();
         this.description.connect_activate_link(move |_, uri| {
             match (
@@ -455,6 +473,9 @@ impl Watch {
                 && !in_stack(&this.ctx.nav, page)
             {
                 this.stop();
+                for id in this.window_handlers.take() {
+                    this.ctx.window.disconnect(id);
+                }
             }
         });
         crate::window::retain(ctx, &this.page, this.clone());
@@ -597,34 +618,76 @@ impl Watch {
             views: i.views,
             likes: i.likes,
             dislikes_estimated: i.dislikes,
+            live: self.video.borrow().live,
         }));
         self.date_text
             .replace(info.and_then(|i| i.date_text.clone()));
         self.update_details();
         let parts = info.map_or(&[][..], |i| &i.description[..]);
         let text: String = parts.iter().map(|p| p.text.as_str()).collect();
+        self.description_parts.replace(parts.to_vec());
+        self.description_expanded.set(false);
         self.description.set_markup(&description_markup(parts));
         self.description.set_visible(!text.trim().is_empty());
-        self.description_more
-            .set_visible(text.chars().count() > 400 || text.matches('\n').count() >= 6);
-        self.set_description_expanded(false);
+        self.description_more.set_visible(false);
+        self.check_description_cut();
+    }
+
+    /// Collapsed, the description shows its first six lines (`Label::lines`
+    /// limits each paragraph, not the whole text, so it's cut here), with
+    /// "Show more" only if that cut anything. Measured once the label has its
+    /// width (after the next layout), and again whenever the window changes
+    /// size.
+    fn check_description_cut(&self) {
+        let w = self.weak.clone();
+        glib::idle_add_local_full(glib::Priority::DEFAULT_IDLE, move || {
+            if let Some(this) = w.upgrade() {
+                this.cut_description();
+            }
+            glib::ControlFlow::Break
+        });
+    }
+
+    fn cut_description(&self) {
+        let parts = self.description_parts.borrow();
+        let width = self.description.width();
+        if self.description_expanded.get() || width <= 0 {
+            return;
+        }
+        let text: String = parts.iter().map(|p| p.text.as_str()).collect();
+        let layout = self.description.create_pango_layout(Some(&text));
+        layout.set_width(width * gtk::pango::SCALE);
+        layout.set_wrap(gtk::pango::WrapMode::WordChar);
+        let sixth = (layout.line_count() > 6)
+            .then(|| layout.line_readonly(5))
+            .flatten();
+        match sixth {
+            Some(line) => {
+                // Leave room on the sixth line for the "…".
+                let end = (line.start_index() + line.length()) as usize;
+                let shown = text[..end.min(text.len())].trim_end();
+                let keep = shown.char_indices().rev().nth(2).map_or(0, |(i, _)| i);
+                self.description
+                    .set_markup(&description_markup(&truncate_parts(&parts, keep)));
+                self.description_more.set_label("Show more");
+                self.description_more.set_visible(true);
+            }
+            None => {
+                self.description.set_markup(&description_markup(&parts));
+                self.description_more.set_visible(false);
+            }
+        }
     }
 
     fn toggle_description(&self) {
-        self.set_description_expanded(self.description.lines() > 0);
-    }
-
-    fn set_description_expanded(&self, expanded: bool) {
+        let expanded = !self.description_expanded.get();
+        self.description_expanded.set(expanded);
         if expanded {
-            self.description.set_lines(-1);
             self.description
-                .set_ellipsize(gtk::pango::EllipsizeMode::None);
+                .set_markup(&description_markup(&self.description_parts.borrow()));
             self.description_more.set_label("Show less");
         } else {
-            self.description.set_lines(6);
-            self.description
-                .set_ellipsize(gtk::pango::EllipsizeMode::End);
-            self.description_more.set_label("Show more");
+            self.cut_description();
         }
     }
 
@@ -1232,6 +1295,38 @@ fn published_label(date: &str) -> String {
     }
 }
 
+/// The first `len` bytes of the description's text (on a character
+/// boundary), links kept, then "…". All of it if it's no longer than that.
+fn truncate_parts(parts: &[DescriptionPart], len: usize) -> Vec<DescriptionPart> {
+    let total: usize = parts.iter().map(|p| p.text.len()).sum();
+    if total <= len {
+        return parts.to_vec();
+    }
+    let mut out = Vec::new();
+    let mut left = len;
+    for part in parts {
+        if left == 0 {
+            break;
+        }
+        let mut end = left.min(part.text.len());
+        while !part.text.is_char_boundary(end) {
+            end -= 1;
+        }
+        if end > 0 {
+            out.push(DescriptionPart {
+                text: part.text[..end].to_string(),
+                link: part.link.clone(),
+            });
+        }
+        left -= left.min(part.text.len());
+    }
+    out.push(DescriptionPart {
+        text: "…".into(),
+        link: None,
+    });
+    out
+}
+
 /// The description as Pango markup: web links as they are, timestamps as
 /// `seek:<secs>` (handled in `activate-link`).
 fn description_markup(parts: &[DescriptionPart]) -> String {
@@ -1289,6 +1384,33 @@ mod tests {
         assert_eq!(
             published_label("Streamed live on Feb 9, 2021"),
             "Streamed live on Feb 9, 2021"
+        );
+    }
+
+    #[test]
+    fn truncate_parts_cuts_inside_a_link_and_adds_an_ellipsis() {
+        let parts = vec![
+            DescriptionPart {
+                text: "ab ".into(),
+                link: None,
+            },
+            DescriptionPart {
+                text: "cdé".into(),
+                link: Some(DescriptionLink::Url { url: "u".into() }),
+            },
+            DescriptionPart {
+                text: " gh".into(),
+                link: None,
+            },
+        ];
+        // "ab cd" plus half of "é": the cut stays on a character boundary.
+        assert_eq!(
+            description_markup(&truncate_parts(&parts, 6)),
+            r#"ab <a href="u">cd</a>…"#
+        );
+        assert_eq!(
+            description_markup(&truncate_parts(&parts, 100)),
+            description_markup(&parts)
         );
     }
 

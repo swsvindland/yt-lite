@@ -233,6 +233,7 @@ pub struct StatsStrip {
     pub root: gtk::Box,
     stats: [gtk::Box; 3],
     views: gtk::Label,
+    views_caption: gtk::Label,
     likes: gtk::Label,
     dislikes: gtk::Label,
     ratio: gtk::Box,
@@ -247,6 +248,13 @@ pub struct Stats {
     pub views: Option<u64>,
     pub likes: Option<u64>,
     pub dislikes_estimated: Option<u64>,
+    /// A live stream: `views` is the people watching now.
+    pub live: bool,
+}
+
+/// What a video's view count is called.
+pub fn views_caption(live: bool) -> &'static str {
+    if live { "watching" } else { "views" }
 }
 
 impl StatsStrip {
@@ -270,11 +278,11 @@ impl StatsStrip {
                 .build();
             b.append(&value);
             b.append(&caption);
-            (b, value)
+            (b, value, caption)
         };
-        let (vb, views) = stat("views");
-        let (lb, likes) = stat("likes");
-        let (db, dislikes) = stat("dislikes, estimated");
+        let (vb, views, views_caption) = stat("views");
+        let (lb, likes, _) = stat("likes");
+        let (db, dislikes, _) = stat("dislikes, estimated");
         dislikes.add_css_class("estimated");
         db.set_tooltip_text(Some("Estimated by Return YouTube Dislike"));
         let numbers = gtk::Box::builder().spacing(12).homogeneous(true).build();
@@ -321,6 +329,7 @@ impl StatsStrip {
             root,
             stats: [vb, lb, db],
             views,
+            views_caption,
             likes,
             dislikes,
             ratio,
@@ -338,6 +347,7 @@ impl StatsStrip {
             label.set_label(&n.map_or("—".into(), |n| format!("{prefix}{}", format::count(n))));
         };
         show(&self.views, s.views, "");
+        self.views_caption.set_label(views_caption(s.live));
         show(&self.likes, s.likes, "");
         show(&self.dislikes, s.dislikes_estimated, "~");
         let known = [s.views, s.likes, s.dislikes_estimated];
@@ -504,4 +514,15 @@ pub fn icon_button(icon: &str, tooltip: &str) -> gtk::Button {
         .icon_name(icon)
         .tooltip_text(tooltip)
         .build()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_live_streams_count_is_people_watching() {
+        assert_eq!(views_caption(false), "views");
+        assert_eq!(views_caption(true), "watching");
+    }
 }

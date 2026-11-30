@@ -7,8 +7,8 @@ using YtLite.ViewModels;
 namespace YtLite.Controls;
 
 /// <summary>
-/// A video's description from the core's parts. Starts at six lines with
-/// "Show more" when it's longer.
+/// A video's description from the core's parts. Starts at six lines, with
+/// "Show more" when six lines cut it off.
 /// </summary>
 public sealed partial class DescriptionView : UserControl
 {
@@ -24,6 +24,8 @@ public sealed partial class DescriptionView : UserControl
     public DescriptionView()
     {
         InitializeComponent();
+        // Re-measured by WinUI on every layout (a resize included).
+        Body.IsTextTrimmedChanged += (_, _) => UpdateMoreButton();
     }
 
     public IReadOnlyList<DescriptionPart>? Parts
@@ -67,8 +69,6 @@ public sealed partial class DescriptionView : UserControl
         Body.Blocks.Clear();
         Body.Blocks.Add(paragraph);
 
-        var text = string.Concat(parts.Select(p => p.Text));
-        MoreButton.Visibility = text.Length > 400 || text.Count(c => c == '\n') >= 6 ? Visibility.Visible : Visibility.Collapsed;
         _expanded = false;
         ApplyExpanded();
     }
@@ -83,5 +83,9 @@ public sealed partial class DescriptionView : UserControl
     {
         Body.MaxLines = _expanded ? 0 : 6;
         MoreButton.Content = _expanded ? "Show less" : "Show more";
+        UpdateMoreButton();
     }
+
+    private void UpdateMoreButton() =>
+        MoreButton.Visibility = _expanded || Body.IsTextTrimmed ? Visibility.Visible : Visibility.Collapsed;
 }

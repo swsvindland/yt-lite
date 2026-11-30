@@ -118,6 +118,17 @@ try
             : throw new Exception(File.ReadAllText(file));
     });
 
+    Check("VideoStats: a live stream's count is people watching", () =>
+    {
+        var info = new VideoInfo(Views: 3400, Likes: null, Dislikes: null, DateText: null, Description: []);
+        var live = VideoStats.From(info, live: true);
+        var recorded = VideoStats.From(info, live: false);
+        if (live.ViewsCaption != "watching" || recorded.ViewsCaption != "views")
+        {
+            throw new Exception($"{live.ViewsCaption} / {recorded.ViewsCaption}");
+        }
+        return $"{live.ViewsText} {live.ViewsCaption}";
+    });
     Check("VideoText", () =>
     {
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();

@@ -191,7 +191,7 @@ public sealed partial class VideoDetailsViewModel : ObservableObject, IRecipient
             {
                 return;
             }
-            Stats = VideoStats.From(info);
+            Stats = VideoStats.From(info, live: Video?.Live == true);
             DescriptionParts = info.Description;
             DateText = info.DateText;
             InfoState = DetailsState.Loaded;

@@ -31,6 +31,7 @@ public sealed partial class StatsStrip : UserControl
     {
         var stats = Stats ?? VideoStats.Unknown;
         ViewsText.Text = stats.ViewsText;
+        ViewsCaption.Text = stats.ViewsCaption;
         LikesText.Text = stats.LikesText;
         DislikesText.Text = stats.DislikesText;
         RatioPanel.Visibility = stats.HasRatio ? Visibility.Visible : Visibility.Collapsed;

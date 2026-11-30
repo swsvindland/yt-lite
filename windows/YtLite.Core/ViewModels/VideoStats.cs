@@ -8,11 +8,15 @@ namespace YtLite.ViewModels;
 /// is null is unknown (hidden by the creator, or not answered in time): the
 /// strip leaves it out.
 /// </summary>
-public sealed record VideoStats(ulong? Views, ulong? Likes, ulong? DislikesEstimated)
+public sealed record VideoStats(ulong? Views, ulong? Likes, ulong? DislikesEstimated, bool Live = false)
 {
     public static VideoStats Unknown { get; } = new(null, null, null);
 
-    public static VideoStats From(VideoInfo info) => new(info.Views, info.Likes, info.Dislikes);
+    /// <param name="live">A live stream: <see cref="Views"/> is the people watching now.</param>
+    public static VideoStats From(VideoInfo info, bool live = false) => new(info.Views, info.Likes, info.Dislikes, live);
+
+    /// <summary>"views", or "watching" for a live stream.</summary>
+    public string ViewsCaption => Live ? "watching" : "views";
 
     public const string DislikeNote = "Estimated by Return YouTube Dislike";
 

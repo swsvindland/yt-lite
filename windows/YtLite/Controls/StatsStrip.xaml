@@ -14,7 +14,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel x:Name="ViewsPanel" Spacing="2">
                     <TextBlock x:Name="ViewsText" Style="{StaticResource StatNumberTextStyle}" Text="—" />
-                    <TextBlock Style="{StaticResource MetaTextStyle}" Text="views" />
+                    <TextBlock x:Name="ViewsCaption" Style="{StaticResource MetaTextStyle}" Text="views" />
                 </StackPanel>
                 <StackPanel x:Name="LikesPanel" Grid.Column="1" Spacing="2">
                     <TextBlock x:Name="LikesText" Style="{StaticResource StatNumberTextStyle}" Text="—" />

@@ -87,7 +87,10 @@ struct VideoDetails: View {
             .buttonStyle(.bordered)
             .tint(.neutralChip)
 
+            // A new identity per video: nothing of the last video's details (its numbers,
+            // "Show more", a late result) carries over to this one.
             VideoInfoView(video: video, delay: inInspector ? .milliseconds(400) : .zero)
+                .id(video.id)
         }
     }
 
@@ -236,6 +239,7 @@ struct FlowLayout: Layout {
 /// The phone's and iPad's Details sheet (long-press → Details): the Mac inspector's
 /// content, with views, likes, dislikes and the description.
 struct DetailsSheet: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let video: Video
 
@@ -247,6 +251,14 @@ struct DetailsSheet: View {
             }
             .navigationTitle("Details")
             .navigationBarTitleDisplayMode(.inline)
+            // Its own actions (Mark as watched, Download) change the video: show them.
+            .onChange(of: model.listsVersion) {
+                Task {
+                    if let fresh = await model.videos(ids: [video.id])?.first, model.detailsVideo?.id == fresh.id {
+                        model.detailsVideo = fresh
+                    }
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

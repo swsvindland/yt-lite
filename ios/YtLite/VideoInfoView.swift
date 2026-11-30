@@ -24,6 +24,10 @@ struct VideoInfoView: View {
     @State private var phase = Phase.loading
     @State private var attempt = 0
     @State private var expanded = false
+    /// The description's height at six lines and in full: "Show more" only when
+    /// six lines cut it off.
+    @State private var shownHeight: CGFloat = 0
+    @State private var fullHeight: CGFloat = 0
 
     private static let dislikeNote = "Estimated by Return YouTube Dislike"
     private static let seekScheme = "ytlite-seek"
@@ -48,8 +52,7 @@ struct VideoInfoView: View {
             }
         }
         .font(.subheadline)
-        .task(id: "\(video.id)#\(attempt)") { await load() }
-        .onChange(of: video.id) { expanded = false }
+        .task(id: attempt) { await load() }
     }
 
     private func load() async {
@@ -65,7 +68,9 @@ struct VideoInfoView: View {
             phase = .loaded(info)
         } catch {
             guard !Task.isCancelled else { return }
-            phase = await Conditions.isOnline() ? .failed : .offline
+            let online = await Conditions.isOnline()
+            guard !Task.isCancelled else { return }
+            phase = online ? .failed : .offline
         }
     }
 
@@ -85,7 +90,8 @@ struct VideoInfoView: View {
     @ViewBuilder
     private func stats(_ info: VideoInfo) -> some View {
         let items: [(text: String, note: String?)] = [
-            info.views.map { ("\(CountText.compact($0)) views", nil) },
+            // A live stream's count is the people watching it now.
+            info.views.map { ("\(CountText.compact($0)) \(video.live ? "watching" : "views")", nil) },
             info.likes.map { ("\(CountText.compact($0)) likes", nil) },
             info.dislikes.map { ("~\(CountText.compact($0)) dislikes", Self.dislikeNote) },
         ].compactMap { $0 }
@@ -127,10 +133,17 @@ struct VideoInfoView: View {
         if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 Text(attributed(parts))
-                    .font(.callout)
                     .textSelection(.enabled)
                     .lineLimit(expanded ? nil : 6)
                     .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { shownHeight = $0 }
+                    .background(alignment: .top) {
+                        // The whole description at the same width, unseen: is six lines enough?
+                        Text(attributed(parts))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .hidden()
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                    }
                     .environment(\.openURL, OpenURLAction { url in
                         guard url.scheme == Self.seekScheme else { return .systemAction }
                         if let secs = Double(url.absoluteString.dropFirst(Self.seekScheme.count + 1)) {
@@ -138,12 +151,13 @@ struct VideoInfoView: View {
                         }
                         return .handled
                     })
-                if text.count > 400 || text.filter(\.isNewline).count >= 6 {
+                if expanded || fullHeight > shownHeight + 1 {
                     Button(expanded ? "Show less" : "Show more") { expanded.toggle() }
                         .buttonStyle(.borderless)
                         .font(.callout.weight(.medium))
                 }
             }
+            .font(.callout)
         }
     }
 

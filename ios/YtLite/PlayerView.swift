@@ -76,9 +76,8 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
                     guard self?.current === controller else { return }
                     self?.presentOnTop(controller, completion: completion)
                 }
-                if let transition = presented.transitionCoordinator {
-                    transition.animate(alongsideTransition: nil) { _ in retry() }
-                } else {
+                // `animate` returns false (and never calls back) when it can't follow the transition.
+                if presented.transitionCoordinator?.animate(alongsideTransition: nil, completion: { _ in retry() }) != true {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: retry)
                 }
                 return
@@ -100,9 +99,11 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
     }
 
     /// Seeks if `videoID` is what's playing (on screen, in Picture in Picture or in
-    /// the background).
+    /// the background). A player left over after Picture in Picture was closed doesn't
+    /// count: nobody would see the seek.
     func seekIfPlaying(videoID: String, to secs: Double) -> Bool {
-        guard self.videoID == videoID, let player = current?.player ?? backgroundPlayer else { return false }
+        let active = inPictureInPicture || backgroundPlayer != nil || current?.presentingViewController != nil
+        guard self.videoID == videoID, active, let player = current?.player ?? backgroundPlayer else { return false }
         player.seek(to: CMTime(seconds: secs, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
         return true
     }

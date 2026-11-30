@@ -1,9 +1,19 @@
+using System.Net.NetworkInformation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using YtLite.Interop;
 
 namespace YtLite.ViewModels;
+
+/// <summary>Where a video's details (stats, date, description) are.</summary>
+public enum DetailsState
+{
+    Loading,
+    Loaded,
+    Failed,
+    Offline,
+}
 
 /// <summary>
 /// One video's details: the pane beside a grid ("Selected video" in the
@@ -13,11 +23,23 @@ public sealed partial class VideoDetailsViewModel : ObservableObject, IRecipient
 {
     private readonly CoreService _app;
 
+    /// <summary>The video whose details were last asked for, and that load.</summary>
+    private string? _infoFor;
+    private CancellationTokenSource? _infoLoad;
+
     public VideoDetailsViewModel(CoreService app)
     {
         _app = app;
+        Stats = VideoStats.Unknown;
+        DescriptionParts = [];
         WeakReferenceMessenger.Default.Register(this);
     }
+
+    /// <summary>
+    /// Wait for the selection to settle (0.4 s) before fetching details: the pane
+    /// beside a grid, so arrowing through it doesn't fetch every video passed.
+    /// </summary>
+    public bool DebounceSelection { get; init; }
 
     [ObservableProperty] public partial Video? Video { get; set; }
 
@@ -63,13 +85,28 @@ public sealed partial class VideoDetailsViewModel : ObservableObject, IRecipient
 
     public bool CanStartOver => ResumeSeconds is not null;
 
-    /// <summary>Views, likes and estimated dislikes: slots only, until the core provides them.</summary>
-    public VideoStats Stats => VideoStats.Unknown;
+    /// <summary>Views, likes and estimated dislikes (unknown until the details load).</summary>
+    [ObservableProperty] public partial VideoStats Stats { get; set; }
 
-    /// <summary>The core doesn't fetch video descriptions yet.</summary>
-    public string? Description => null;
+    /// <summary>The description: plain text, web links and timestamps.</summary>
+    [ObservableProperty] public partial IReadOnlyList<DescriptionPart> DescriptionParts { get; set; }
 
-    public bool HasDescription => !string.IsNullOrEmpty(Description);
+    /// <summary>As YouTube writes it: "Apr 23, 2005", "Premiered Apr 23, 2005".</summary>
+    [ObservableProperty] public partial string? DateText { get; set; }
+
+    [ObservableProperty] public partial DetailsState InfoState { get; set; }
+
+    public bool HasDescription => DescriptionParts.Any(p => !string.IsNullOrWhiteSpace(p.Text));
+
+    public bool HasDateText => DateText is not null;
+
+    public bool IsInfoLoading => InfoState == DetailsState.Loading;
+
+    public bool HasInfoMessage => InfoState is DetailsState.Failed or DetailsState.Offline;
+
+    public string InfoMessage => InfoState == DetailsState.Offline ? "Details need a connection" : "Couldn't load details";
+
+    public bool CanRetryInfo => InfoState == DetailsState.Failed;
 
     public string SubscribeLabel => IsSubscribed ? "Subscribed" : "Subscribe";
 
@@ -100,6 +137,95 @@ public sealed partial class VideoDetailsViewModel : ObservableObject, IRecipient
     {
         IsSubscribed = value is not null && _app.IsSubscribed(value.ChannelId);
         OnPropertyChanged(string.Empty);
+        LoadInfo(value, force: false);
+    }
+
+    partial void OnInfoStateChanged(DetailsState value)
+    {
+        OnPropertyChanged(nameof(IsInfoLoading));
+        OnPropertyChanged(nameof(HasInfoMessage));
+        OnPropertyChanged(nameof(InfoMessage));
+        OnPropertyChanged(nameof(CanRetryInfo));
+    }
+
+    partial void OnDescriptionPartsChanged(IReadOnlyList<DescriptionPart> value) => OnPropertyChanged(nameof(HasDescription));
+
+    partial void OnDateTextChanged(string? value) => OnPropertyChanged(nameof(HasDateText));
+
+    /// <summary>
+    /// Fetches the details for a newly shown video. The same video again (a list
+    /// reloading with fresh progress) keeps what it has; a result for a video no
+    /// longer shown is dropped.
+    /// </summary>
+    private void LoadInfo(Video? video, bool force)
+    {
+        if (!force && video?.Id == _infoFor)
+        {
+            return;
+        }
+        _infoFor = video?.Id;
+        _infoLoad?.Cancel();
+        Stats = VideoStats.Unknown;
+        DescriptionParts = [];
+        DateText = null;
+        if (video is null)
+        {
+            InfoState = DetailsState.Loaded;
+            return;
+        }
+        InfoState = DetailsState.Loading;
+        var load = _infoLoad = new CancellationTokenSource();
+        _ = LoadInfoAsync(video.Id, load.Token);
+    }
+
+    private async Task LoadInfoAsync(string id, CancellationToken cancel)
+    {
+        try
+        {
+            if (DebounceSelection)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(400), cancel);
+            }
+            var info = await _app.VideoInfoAsync(id);
+            if (cancel.IsCancellationRequested)
+            {
+                return;
+            }
+            Stats = VideoStats.From(info);
+            DescriptionParts = info.Description;
+            DateText = info.DateText;
+            InfoState = DetailsState.Loaded;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception)
+        {
+            if (!cancel.IsCancellationRequested)
+            {
+                InfoState = NetworkInterface.GetIsNetworkAvailable() ? DetailsState.Failed : DetailsState.Offline;
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void RetryInfo() => LoadInfo(Video, force: true);
+
+    /// <summary>
+    /// A timestamp in the description: seeks there if this video is playing,
+    /// otherwise plays it (not audio only) from there.
+    /// </summary>
+    public Task SeekAsync(uint secs)
+    {
+        if (Video is not { } v)
+        {
+            return Task.CompletedTask;
+        }
+        if (AppServices.Watch.Current?.Id == v.Id && AppServices.Host.Player.SeekTo(secs))
+        {
+            return Task.CompletedTask;
+        }
+        return AppServices.Watch.PlayAsync(v, false, false, UpNext, startAt: secs);
     }
 
     partial void OnIsSubscribedChanged(bool value)

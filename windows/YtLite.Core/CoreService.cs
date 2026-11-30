@@ -202,6 +202,9 @@ public sealed partial class CoreService : ObservableObject, IDisposable
 
     public Task<Video[]> VideosAsync(Feed feed) => Run(c => c.Videos(feed, Settings.HideWatched));
 
+    /// <summary>Views, likes, estimated dislikes, the date and the description (kept 10 minutes by the core).</summary>
+    public Task<VideoInfo> VideoInfoAsync(string id) => Run(c => c.VideoInfo(id));
+
     /// <summary>Fetches a feed from YouTube into the cache. Not signed in is not an error here.</summary>
     public async Task RefreshAsync(Feed feed)
     {

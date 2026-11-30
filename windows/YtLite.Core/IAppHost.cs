@@ -26,6 +26,9 @@ public interface IVideoPlayer
 
     void TogglePlayPause();
 
+    /// <summary>Jumps to <paramref name="secs"/>; false if nothing seekable is open.</summary>
+    bool SeekTo(double secs);
+
     /// <summary>Saves where it got to and unloads it.</summary>
     void Stop();
 }

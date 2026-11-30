@@ -180,11 +180,25 @@
 
                         <controls:StatsStrip MaxWidth="560" HorizontalAlignment="Left" Stats="{x:Bind ViewModel.Details.Stats, Mode=OneWay}" />
 
-                        <TextBlock MaxWidth="760"
-                                   HorizontalAlignment="Left"
-                                   Style="{StaticResource BodyTextStyle}"
-                                   Text="{x:Bind ViewModel.Details.Description, Mode=OneWay}"
-                                   Visibility="{x:Bind ViewModel.Details.HasDescription, Mode=OneWay}" />
+                        <StackPanel MaxWidth="760" HorizontalAlignment="Left" Spacing="8">
+                            <ProgressRing Width="20"
+                                          Height="20"
+                                          HorizontalAlignment="Left"
+                                          IsActive="{x:Bind ViewModel.Details.IsInfoLoading, Mode=OneWay}"
+                                          Visibility="{x:Bind ViewModel.Details.IsInfoLoading, Mode=OneWay}" />
+                            <StackPanel Orientation="Horizontal" Spacing="10" Visibility="{x:Bind ViewModel.Details.HasInfoMessage, Mode=OneWay}">
+                                <TextBlock VerticalAlignment="Center" Style="{StaticResource MetaTextStyle}" Text="{x:Bind ViewModel.Details.InfoMessage, Mode=OneWay}" />
+                                <HyperlinkButton Command="{x:Bind ViewModel.Details.RetryInfoCommand}"
+                                                 Content="Retry"
+                                                 Visibility="{x:Bind ViewModel.Details.CanRetryInfo, Mode=OneWay}" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource MetaTextStyle}"
+                                       Text="{x:Bind ViewModel.Details.DateText, Mode=OneWay}"
+                                       Visibility="{x:Bind ViewModel.Details.HasDateText, Mode=OneWay}" />
+                            <controls:DescriptionView Details="{x:Bind ViewModel.Details, Mode=OneWay}"
+                                                      Parts="{x:Bind ViewModel.Details.DescriptionParts, Mode=OneWay}"
+                                                      Visibility="{x:Bind ViewModel.Details.HasDescription, Mode=OneWay}" />
+                        </StackPanel>
                     </StackPanel>
                 </StackPanel>
 

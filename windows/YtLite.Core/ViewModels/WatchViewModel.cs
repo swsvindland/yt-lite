@@ -65,8 +65,9 @@ public sealed partial class WatchViewModel : ObservableObject, IRecipient<ListsC
     /// Resolves the stream (or the downloaded file) and starts it, at the
     /// resume point unless <paramref name="fromStart"/>.
     /// <paramref name="audioOnly"/>: null uses the Settings default.
+    /// <paramref name="startAt"/> (seconds) overrides the resume point: a timestamp in the description.
     /// </summary>
-    public async Task PlayAsync(Video video, bool? audioOnly, bool fromStart, IReadOnlyList<Video> upNext)
+    public async Task PlayAsync(Video video, bool? audioOnly, bool fromStart, IReadOnlyList<Video> upNext, double? startAt = null)
     {
         var generation = ++_generation;
         var wantAudio = audioOnly ?? _app.Settings.AudioOnly;
@@ -93,6 +94,10 @@ public sealed partial class WatchViewModel : ObservableObject, IRecipient<ListsC
                 return;
             }
             IsAudioOnly = playable.AudioOnly;
+            if (startAt is double at)
+            {
+                playable = playable with { StartSecs = at };
+            }
             _host.Player.Open(playable, video);
             // The core marked it played: History moves it to the top.
             _app.ListsChanged();

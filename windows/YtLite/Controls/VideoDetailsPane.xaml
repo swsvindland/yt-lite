@@ -77,11 +77,25 @@
 
                 <controls:StatsStrip Stats="{x:Bind ViewModel.Stats, Mode=OneWay}" />
 
-                <TextBlock FontSize="13"
-                           LineHeight="20"
-                           Style="{StaticResource BodyTextStyle}"
-                           Text="{x:Bind ViewModel.Description, Mode=OneWay}"
-                           Visibility="{x:Bind ViewModel.HasDescription, Mode=OneWay}" />
+                <StackPanel Spacing="8">
+                    <ProgressRing Width="20"
+                                  Height="20"
+                                  HorizontalAlignment="Left"
+                                  IsActive="{x:Bind ViewModel.IsInfoLoading, Mode=OneWay}"
+                                  Visibility="{x:Bind ViewModel.IsInfoLoading, Mode=OneWay}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" Visibility="{x:Bind ViewModel.HasInfoMessage, Mode=OneWay}">
+                        <TextBlock VerticalAlignment="Center" Style="{StaticResource MetaTextStyle}" Text="{x:Bind ViewModel.InfoMessage, Mode=OneWay}" />
+                        <HyperlinkButton Command="{x:Bind ViewModel.RetryInfoCommand}"
+                                         Content="Retry"
+                                         Visibility="{x:Bind ViewModel.CanRetryInfo, Mode=OneWay}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource MetaTextStyle}"
+                               Text="{x:Bind ViewModel.DateText, Mode=OneWay}"
+                               Visibility="{x:Bind ViewModel.HasDateText, Mode=OneWay}" />
+                    <controls:DescriptionView Details="{x:Bind ViewModel, Mode=OneWay}"
+                                              Parts="{x:Bind ViewModel.DescriptionParts, Mode=OneWay}"
+                                              Visibility="{x:Bind ViewModel.HasDescription, Mode=OneWay}" />
+                </StackPanel>
 
                 <Grid ColumnSpacing="8" RowSpacing="8">
                     <Grid.ColumnDefinitions>

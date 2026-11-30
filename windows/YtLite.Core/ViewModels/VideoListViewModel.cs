@@ -16,7 +16,7 @@ public abstract partial class VideoListViewModel : ObservableObject, IRecipient<
     protected VideoListViewModel(CoreService app)
     {
         App = app;
-        Details = new VideoDetailsViewModel(app);
+        Details = new VideoDetailsViewModel(app) { DebounceSelection = true };
         WeakReferenceMessenger.Default.Register<ListsChangedMessage>(this);
     }
 

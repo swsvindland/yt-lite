@@ -1,14 +1,22 @@
+using YtLite.Interop;
+
 namespace YtLite.ViewModels;
 
 /// <summary>
 /// The read-only views / likes / estimated dislikes strip on the Watch page
-/// and the details pane. The core doesn't provide these counts yet, so every
-/// video gets <see cref="Unknown"/> (dashes, no ratio bar); nothing is
-/// fetched for them. Fill this in when the core grows them.
+/// and the details pane, from the core's <see cref="VideoInfo"/>. A count that
+/// is null is unknown (hidden by the creator, or not answered in time): the
+/// strip leaves it out.
 /// </summary>
 public sealed record VideoStats(ulong? Views, ulong? Likes, ulong? DislikesEstimated)
 {
     public static VideoStats Unknown { get; } = new(null, null, null);
+
+    public static VideoStats From(VideoInfo info) => new(info.Views, info.Likes, info.Dislikes);
+
+    public const string DislikeNote = "Estimated by Return YouTube Dislike";
+
+    public bool IsEmpty => Views is null && Likes is null && DislikesEstimated is null;
 
     public string ViewsText => Views is ulong v ? VideoText.Compact(v) : "—";
 

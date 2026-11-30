@@ -165,6 +165,19 @@ public sealed class PlayerService : IVideoPlayer, IDisposable
         session.Position = target < TimeSpan.Zero ? TimeSpan.Zero : end > TimeSpan.Zero && target > end ? end : target;
     }
 
+    public bool SeekTo(double secs)
+    {
+        var session = Player.PlaybackSession;
+        if (Current is null || !session.CanSeek)
+        {
+            return false;
+        }
+        var end = session.NaturalDuration;
+        var target = TimeSpan.FromSeconds(secs);
+        session.Position = end > TimeSpan.Zero && target > end ? end : target;
+        return true;
+    }
+
     public void Stop()
     {
         Save(refresh: true);

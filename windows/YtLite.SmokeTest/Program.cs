@@ -158,6 +158,40 @@ try
             var resumed = core.Play(id, 1080, false, false).StartSecs;
             return $"{p.Title}: {new Uri(p.Url).Host}, live={p.IsLive}, resumes at {resumed}s";
         });
+        Check("details view model: stats, description, a timestamp plays from there (network)", () =>
+        {
+            using var service = CoreService.Start(new AppPaths(Path.Combine(root, "details")));
+            var host = new FakeHost();
+            AppServices.Initialize(service, host);
+            var zoo = new Video(
+                Id: "jNQXAC9IVRw", Title: "Me at the zoo", Channel: "jawed", ChannelId: "UC4QobU6STFB0P71PMvOGN5A",
+                Published: 1_114_300_800, DurationSecs: 19, Live: false, Watched: false, Progress: null,
+                LastPlayed: null, Offline: Offline.No);
+            var details = new VideoDetailsViewModel(service) { DebounceSelection = true };
+            details.Video = zoo;
+            var waited = System.Diagnostics.Stopwatch.StartNew();
+            while (details.InfoState == DetailsState.Loading && waited.Elapsed < TimeSpan.FromSeconds(15))
+            {
+                Thread.Sleep(50);
+            }
+            if (details.InfoState != DetailsState.Loaded)
+            {
+                throw new Exception($"details: {details.InfoState}");
+            }
+            if (details.Stats.Views is not > 400_000_000 || !details.HasDescription)
+            {
+                throw new Exception($"views {details.Stats.Views}, {details.DescriptionParts.Count} parts");
+            }
+            var at = details.DescriptionParts.Select(p => p.Link).OfType<DescriptionLink.Seek>().First(s => s.Secs == 5);
+            details.SeekAsync(at.Secs).GetAwaiter().GetResult();
+            var opened = host.Opened ?? throw new Exception(AppServices.Watch.Failure ?? "the player wasn't opened");
+            if (opened.StartSecs != 5)
+            {
+                throw new Exception($"started at {opened.StartSecs}s");
+            }
+            return $"{details.Stats.ViewsText} views, {details.Stats.DislikesText} dislikes, {details.DateText}, " +
+                $"{details.DescriptionParts.Count} parts; 0:05 plays from {opened.StartSecs}s";
+        });
         Check("view models: search, details, play, history (network)", () =>
         {
             using var service = CoreService.Start(new AppPaths(Path.Combine(root, "vm")));
@@ -216,6 +250,8 @@ sealed class FakeHost : IAppHost, IVideoPlayer
     public void Open(Playable playable, Video video) => Opened = playable;
 
     public void TogglePlayPause() { }
+
+    public bool SeekTo(double secs) => false;
 
     public void Stop() => Opened = null;
 }

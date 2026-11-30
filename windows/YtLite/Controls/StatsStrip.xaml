@@ -12,15 +12,15 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Spacing="2">
+                <StackPanel x:Name="ViewsPanel" Spacing="2">
                     <TextBlock x:Name="ViewsText" Style="{StaticResource StatNumberTextStyle}" Text="—" />
                     <TextBlock Style="{StaticResource MetaTextStyle}" Text="views" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Spacing="2">
+                <StackPanel x:Name="LikesPanel" Grid.Column="1" Spacing="2">
                     <TextBlock x:Name="LikesText" Style="{StaticResource StatNumberTextStyle}" Text="—" />
                     <TextBlock Style="{StaticResource MetaTextStyle}" Text="likes" />
                 </StackPanel>
-                <StackPanel Grid.Column="2" Spacing="2">
+                <StackPanel x:Name="DislikesPanel" Grid.Column="2" Spacing="2">
                     <TextBlock x:Name="DislikesText"
                                Foreground="{StaticResource TextMutedBrush}"
                                Style="{StaticResource StatNumberTextStyle}"

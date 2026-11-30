@@ -6,9 +6,8 @@ using YtLite.ViewModels;
 namespace YtLite.Controls;
 
 /// <summary>
-/// The Watch design's stats strip. The core has no view or like counts yet,
-/// so it shows dashes (and says why on hover) until <see cref="VideoStats"/>
-/// carries numbers.
+/// The Watch design's stats strip: views, likes, estimated dislikes and the
+/// like ratio. A count that's unknown is left out; with none, the strip hides.
 /// </summary>
 public sealed partial class StatsStrip : UserControl
 {
@@ -40,7 +39,11 @@ public sealed partial class StatsStrip : UserControl
         LikedText.Text = stats.LikedText;
         RatedText.Text = stats.RatedText;
         AutomationProperties.SetName(RatioBar, stats.LikedText);
-        var unknown = stats.Views is null && !stats.HasRatio;
-        ToolTipService.SetToolTip(Card, unknown ? "yt-lite doesn't load view and like counts yet." : null);
+        ViewsPanel.Visibility = stats.Views is null ? Visibility.Collapsed : Visibility.Visible;
+        LikesPanel.Visibility = stats.Likes is null ? Visibility.Collapsed : Visibility.Visible;
+        DislikesPanel.Visibility = stats.DislikesEstimated is null ? Visibility.Collapsed : Visibility.Visible;
+        ToolTipService.SetToolTip(DislikesPanel, VideoStats.DislikeNote);
+        AutomationProperties.SetHelpText(DislikesPanel, VideoStats.DislikeNote);
+        Card.Visibility = stats.IsEmpty ? Visibility.Collapsed : Visibility.Visible;
     }
 }

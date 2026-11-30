@@ -272,9 +272,11 @@ How it works:
   [Return YouTube Dislike](https://returnyoutubedislike.com) estimates them, and its request runs
   alongside YouTube's. It gets 1.5 s, counted from when both start; if it's slower, details show
   without dislikes.
-- **What Return YouTube Dislike sees:** the ID of each video whose details load. Nothing else is
-  sent: no account and no history. That covers:
-  - every video played on Linux, Windows and Vision Pro (their watch pages show details)
+- **What Return YouTube Dislike sees:** the ID of each video whose details load, plus what any
+  web request shows (your IP address and the app's `yt-lite/<version>` user agent). No account
+  and no history are sent. Details load for:
+  - every video whose watch page you open on Linux (opening it doesn't start playback)
+  - every video played on Windows and Vision Pro (their watch pages show details)
   - every video that stays selected for 0.4 s in the Mac or Windows details pane
   - every Details sheet opened on iPhone, iPad and Android
 - **When it's fetched:** only when details show, never in the background and never for the

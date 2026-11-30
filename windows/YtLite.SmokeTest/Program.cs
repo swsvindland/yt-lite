@@ -140,6 +140,16 @@ try
             var page = core.Channel("UCYO_jab_esuFRV4b17AJtAw");
             return $"{page.Channel.Title}: {VideoText.ChannelFacts(page.Channel)}; {page.Videos.Length} videos, more: {page.Continuation is not null}";
         });
+        Check("video_info (network)", () =>
+        {
+            var info = core.VideoInfo("jNQXAC9IVRw");
+            if (info.Views is not > 400_000_000)
+            {
+                throw new Exception($"views: {info.Views}");
+            }
+            var seeks = info.Description.Count(p => p.Link is DescriptionLink.Seek);
+            return $"{VideoText.Compact(info.Views.Value)} views, {info.Likes} likes, ~{info.Dislikes} dislikes, {info.DateText}, {seeks} timestamps";
+        });
         Check("play resolves an HLS stream (network)", () =>
         {
             var id = found.FirstOrDefault(v => !v.Live)?.Id ?? "dQw4w9WgXcQ";

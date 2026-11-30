@@ -4,6 +4,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
 
 use yt_lite_core::auth::{Auth, DEFAULT_KEYRING_SERVICE, LoopbackSignIn, NotSignedIn};
 use yt_lite_core::config::{Config, Paths};
@@ -22,6 +23,7 @@ use yt_lite_core::youtube::channel::{self, About, ChannelSummary};
 
 #[cfg(feature = "desktop")]
 mod desktop;
+mod details;
 mod keyring_service;
 mod secret_store;
 mod sync;
@@ -331,6 +333,8 @@ pub struct YtLite {
     search: QuerySource,
     /// See `set_hide_low_effort`.
     hide_low_effort: AtomicBool,
+    /// `video_info`, recently fetched.
+    details: details::Cache,
 }
 
 #[derive(uniffi::Object)]
@@ -385,6 +389,7 @@ impl YtLite {
             explore: QuerySource::explore(),
             search: QuerySource::search(),
             hide_low_effort: AtomicBool::new(true),
+            details: details::Cache::new(details::CACHE_CAP, details::CACHE_TTL),
         }))
     }
 
@@ -461,6 +466,20 @@ impl YtLite {
     pub fn videos_by_id(&self, ids: Vec<String>) -> Result<Vec<Video>> {
         let rows = self.services.db.videos_by_ids(&ids)?;
         Ok(rows.into_iter().map(Video::from).collect())
+    }
+
+    /// A video's details: views, likes, estimated dislikes (from Return
+    /// YouTube Dislike), the date and the description with its links.
+    /// Fetched when a details view opens, never in the background; kept in
+    /// memory for 10 minutes. Errors only when YouTube's part fails.
+    pub fn video_info(&self, id: String) -> Result<details::VideoInfo> {
+        if let Some(info) = self.details.get(&id, Instant::now()) {
+            return Ok(info);
+        }
+        let info: details::VideoInfo =
+            yt_lite_core::youtube::details::fetch(&self.services.http, &id)?.into();
+        self.details.put(id, info.clone(), Instant::now());
+        Ok(info)
     }
 
     // Channels

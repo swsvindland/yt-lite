@@ -28,6 +28,8 @@ mod keyring_service;
 mod secret_store;
 mod sync;
 
+pub use details::{DescriptionLink, DescriptionPart, VideoInfo};
+
 uniffi::setup_scaffolding!();
 
 #[derive(Debug, uniffi::Error)]

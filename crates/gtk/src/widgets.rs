@@ -226,10 +226,12 @@ impl Chips {
     }
 }
 
-/// Views, likes and estimated dislikes, read-only. The core doesn't
-/// provide these counts yet, so the slots show dashes until it does.
+/// Views, likes and estimated dislikes, read-only, from the core's
+/// `video_info`. A count that's unknown is left out; with none, the strip
+/// hides.
 pub struct StatsStrip {
     pub root: gtk::Box,
+    stats: [gtk::Box; 3],
     views: gtk::Label,
     likes: gtk::Label,
     dislikes: gtk::Label,
@@ -274,6 +276,7 @@ impl StatsStrip {
         let (lb, likes) = stat("likes");
         let (db, dislikes) = stat("dislikes, estimated");
         dislikes.add_css_class("estimated");
+        db.set_tooltip_text(Some("Estimated by Return YouTube Dislike"));
         let numbers = gtk::Box::builder().spacing(12).homogeneous(true).build();
         numbers.append(&vb);
         numbers.append(&lb);
@@ -316,6 +319,7 @@ impl StatsStrip {
         root.append(&ratio);
         let strip = Self {
             root,
+            stats: [vb, lb, db],
             views,
             likes,
             dislikes,
@@ -336,9 +340,11 @@ impl StatsStrip {
         show(&self.views, s.views, "");
         show(&self.likes, s.likes, "");
         show(&self.dislikes, s.dislikes_estimated, "~");
-        let available = s.views.is_some() || s.likes.is_some();
-        self.root
-            .set_tooltip_text((!available).then_some("View and like counts aren't available yet"));
+        let known = [s.views, s.likes, s.dislikes_estimated];
+        for (stat, n) in self.stats.iter().zip(known) {
+            stat.set_visible(n.is_some());
+        }
+        self.root.set_visible(known.iter().any(Option::is_some));
         match (s.likes, s.dislikes_estimated) {
             (Some(likes), Some(dislikes)) if likes + dislikes > 0 => {
                 let total = (likes + dislikes) as f64;

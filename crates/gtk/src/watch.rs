@@ -11,14 +11,14 @@ use std::rc::{Rc, Weak};
 
 use adw::prelude::*;
 use gtk::{gio, glib};
-use yt_lite_ffi::{Channel, Offline, Playable, Video};
+use yt_lite_ffi::{Channel, DescriptionLink, DescriptionPart, Offline, Playable, Video, VideoInfo};
 
 use crate::app::{Change, Ctx, Playback};
 use crate::bg;
 use crate::format;
 use crate::mpris::{self, Command, Status as PlayStatus, Track};
 use crate::search::subscribe_button;
-use crate::widgets::{self, StatsStrip, Thumb};
+use crate::widgets::{self, Stats, StatsStrip, Thumb};
 
 /// How often the resume point is saved while playing.
 const SAVE_EVERY_SECS: u32 = 15;
@@ -43,6 +43,9 @@ pub struct Watch {
     media: RefCell<Option<gtk::MediaFile>>,
     /// Where to start, once the stream can seek.
     pending_seek: Cell<Option<f64>>,
+    /// The next `play` starts here instead of the resume point (a timestamp
+    /// in the description).
+    start_at: Cell<Option<f64>>,
     live: Cell<bool>,
     audio_only: Cell<bool>,
     fullscreen: Cell<bool>,
@@ -55,10 +58,18 @@ pub struct Watch {
     download_tile: (gtk::Button, gtk::Label),
     watched_tile: (gtk::Button, gtk::Label),
     channel_slot: gtk::Box,
-    /// Views, likes, estimated dislikes: slots for when the core has them
-    /// (`StatsStrip::set`); nothing fetches them yet.
-    #[allow(dead_code)]
+    /// Views, likes, estimated dislikes (`load_info`).
     pub stats: StatsStrip,
+    /// YouTube's date for the video ("Apr 23, 2005", "Premiered …"), once
+    /// `load_info` has it: more exact than a listing's "3 years ago".
+    date_text: RefCell<Option<String>>,
+    /// Loading, "Couldn't load details" + Retry, or "Details need a connection".
+    info_status: gtk::Box,
+    info_spinner: gtk::Spinner,
+    info_message: gtk::Label,
+    info_retry: gtk::Button,
+    description: gtk::Label,
+    description_more: gtk::Button,
 }
 
 impl Watch {
@@ -182,6 +193,35 @@ impl Watch {
 
         let stats = StatsStrip::new();
 
+        let info_spinner = gtk::Spinner::new();
+        let info_message = gtk::Label::builder()
+            .xalign(0.0)
+            .css_classes(["dim-label"])
+            .build();
+        let info_retry = gtk::Button::builder()
+            .label("Retry")
+            .css_classes(["flat"])
+            .build();
+        let info_status = gtk::Box::builder().spacing(10).build();
+        info_status.append(&info_spinner);
+        info_status.append(&info_message);
+        info_status.append(&info_retry);
+        let description = gtk::Label::builder()
+            .use_markup(true)
+            .wrap(true)
+            .wrap_mode(gtk::pango::WrapMode::WordChar)
+            .selectable(true)
+            .xalign(0.0)
+            .visible(false)
+            .css_classes(["description"])
+            .build();
+        let description_more = gtk::Button::builder()
+            .label("Show more")
+            .halign(gtk::Align::Start)
+            .css_classes(["flat"])
+            .visible(false)
+            .build();
+
         let main = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
             .spacing(18)
@@ -199,6 +239,9 @@ impl Watch {
         main.append(&channel_slot);
         main.append(&tiles);
         main.append(&stats.root);
+        main.append(&info_status);
+        main.append(&description);
+        main.append(&description_more);
 
         // Up next.
         let side = gtk::Box::builder()
@@ -295,6 +338,7 @@ impl Watch {
             fullscreen_button,
             media: RefCell::default(),
             pending_seek: Cell::new(None),
+            start_at: Cell::new(None),
             live: Cell::new(false),
             audio_only: Cell::new(false),
             fullscreen: Cell::new(false),
@@ -307,6 +351,13 @@ impl Watch {
             watched_tile,
             channel_slot,
             stats,
+            date_text: RefCell::default(),
+            info_status,
+            info_spinner,
+            info_message,
+            info_retry,
+            description,
+            description_more,
         });
 
         // Wiring.
@@ -342,6 +393,24 @@ impl Watch {
             }
         });
         this.download_tile.0.connect_clicked(move |_| f());
+        let f = on(|t| t.load_info());
+        this.info_retry.connect_clicked(move |_| f());
+        let f = on(|t| t.toggle_description());
+        this.description_more.connect_clicked(move |_| f());
+        let w = this.weak.clone();
+        this.description.connect_activate_link(move |_, uri| {
+            match (
+                w.upgrade(),
+                uri.strip_prefix("seek:").and_then(|s| s.parse().ok()),
+            ) {
+                (Some(this), Some(secs)) => {
+                    this.seek_to(secs);
+                    glib::Propagation::Stop
+                }
+                // A web link: GTK opens it.
+                _ => glib::Propagation::Proceed,
+            }
+        });
         let f = on(|t| t.ctx.copy_link(&t.video.borrow().id));
         link_tile.0.connect_clicked(move |_| f());
 
@@ -367,6 +436,7 @@ impl Watch {
         this.update_details();
         this.load_poster();
         this.load_channel();
+        this.load_info();
 
         let w = this.weak.clone();
         ctx.listen(move |change| {
@@ -422,6 +492,11 @@ impl Watch {
         let mut meta = Vec::new();
         if v.live {
             meta.push("Live now".to_string());
+        } else if let Some(date) = self.date_text.borrow().as_deref() {
+            meta.push(published_label(date));
+            if v.published > 0 {
+                meta.push(format::age(v.published, format::now()));
+            }
         } else if v.published > 0 {
             meta.push(format!("Published {}", format::date(v.published)));
             meta.push(format::age(v.published, format::now()));
@@ -470,6 +545,102 @@ impl Watch {
             self.download_tile.0.remove_css_class("on");
             self.download_tile.0.set_tooltip_text(None);
         }
+    }
+
+    /// Views, likes, estimated dislikes, the date and the description, from
+    /// the core (it keeps them 10 minutes). Each watch page shows one video,
+    /// so a result can't land on another.
+    fn load_info(self: &Rc<Self>) {
+        self.set_info(None, None);
+        let this = self.clone();
+        let id = self.video.borrow().id.clone();
+        bg::spawn(async move {
+            let core = this.ctx.core.clone();
+            let want = id.clone();
+            let result = bg::run(move || core.video_info(want)).await;
+            if this.video.borrow().id != id {
+                return;
+            }
+            match result {
+                Ok(info) => this.set_info(Some(&info), None),
+                Err(e) => {
+                    log::warn!("details of {id}: {e}");
+                    let online = gio::NetworkMonitor::default().is_network_available();
+                    this.set_info(
+                        None,
+                        Some(if online {
+                            InfoProblem::Failed
+                        } else {
+                            InfoProblem::Offline
+                        }),
+                    );
+                }
+            }
+        });
+    }
+
+    /// `None, None`: loading.
+    fn set_info(&self, info: Option<&VideoInfo>, problem: Option<InfoProblem>) {
+        self.info_status.set_visible(info.is_none());
+        self.info_spinner
+            .set_visible(info.is_none() && problem.is_none());
+        self.info_spinner
+            .set_spinning(info.is_none() && problem.is_none());
+        self.info_message.set_label(match problem {
+            Some(InfoProblem::Failed) => "Couldn't load details",
+            Some(InfoProblem::Offline) => "Details need a connection",
+            None => "",
+        });
+        self.info_retry
+            .set_visible(matches!(problem, Some(InfoProblem::Failed)));
+        self.stats.set(info.map_or_else(Stats::default, |i| Stats {
+            views: i.views,
+            likes: i.likes,
+            dislikes_estimated: i.dislikes,
+        }));
+        self.date_text
+            .replace(info.and_then(|i| i.date_text.clone()));
+        self.update_details();
+        let parts = info.map_or(&[][..], |i| &i.description[..]);
+        let text: String = parts.iter().map(|p| p.text.as_str()).collect();
+        self.description.set_markup(&description_markup(parts));
+        self.description.set_visible(!text.trim().is_empty());
+        self.description_more
+            .set_visible(text.chars().count() > 400 || text.matches('\n').count() >= 6);
+        self.set_description_expanded(false);
+    }
+
+    fn toggle_description(&self) {
+        self.set_description_expanded(self.description.lines() > 0);
+    }
+
+    fn set_description_expanded(&self, expanded: bool) {
+        if expanded {
+            self.description.set_lines(-1);
+            self.description
+                .set_ellipsize(gtk::pango::EllipsizeMode::None);
+            self.description_more.set_label("Show less");
+        } else {
+            self.description.set_lines(6);
+            self.description
+                .set_ellipsize(gtk::pango::EllipsizeMode::End);
+            self.description_more.set_label("Show more");
+        }
+    }
+
+    /// A timestamp in the description: seeks there if this page is playing
+    /// (or listening), otherwise plays the video from there.
+    pub fn seek_to(self: &Rc<Self>, secs: u32) {
+        if !self.live.get()
+            && let Some(file) = self.media.borrow().as_ref()
+            && file.is_seekable()
+        {
+            file.seek(i64::from(secs) * 1_000_000);
+            file.play();
+            return;
+        }
+        self.start_at.set(Some(f64::from(secs)));
+        self.play(false, false);
     }
 
     fn load_poster(&self) {
@@ -608,8 +779,9 @@ impl Watch {
         file.set_volume(self.ctx.prefs.borrow().volume);
         self.live.set(p.is_live);
         self.audio_only.set(p.audio_only);
+        let start = self.start_at.take().unwrap_or(p.start_secs);
         self.pending_seek
-            .set((p.start_secs > 1.0 && !p.is_live).then_some(p.start_secs));
+            .set((start > 1.0 && !p.is_live).then_some(start));
 
         let mut handlers = Vec::new();
         let w = self.weak.clone();
@@ -1039,6 +1211,49 @@ pub fn in_stack(nav: &adw::NavigationView, page: &adw::NavigationPage) -> bool {
     (0..stack.n_items()).any(|i| stack.item(i).as_ref() == Some(page.upcast_ref()))
 }
 
+#[derive(Clone, Copy)]
+enum InfoProblem {
+    Failed,
+    Offline,
+}
+
+/// "Published Apr 23, 2005"; YouTube's "Premiered …" and "Streamed live on …"
+/// already say what the date is.
+fn published_label(date: &str) -> String {
+    if date.starts_with(|c: char| c.is_ascii_uppercase())
+        && date
+            .split(' ')
+            .nth(1)
+            .is_some_and(|d| d.starts_with(|c: char| c.is_ascii_digit()))
+    {
+        format!("Published {date}")
+    } else {
+        date.to_string()
+    }
+}
+
+/// The description as Pango markup: web links as they are, timestamps as
+/// `seek:<secs>` (handled in `activate-link`).
+fn description_markup(parts: &[DescriptionPart]) -> String {
+    let mut out = String::new();
+    for part in parts {
+        let text = glib::markup_escape_text(&part.text);
+        match &part.link {
+            Some(DescriptionLink::Url { url }) => {
+                out.push_str(&format!(
+                    "<a href=\"{}\">{text}</a>",
+                    glib::markup_escape_text(url)
+                ));
+            }
+            Some(DescriptionLink::Seek { secs }) => {
+                out.push_str(&format!("<a href=\"seek:{secs}\">{text}</a>"));
+            }
+            None => out.push_str(&text),
+        }
+    }
+    out
+}
+
 /// GStreamer's errors, in terms of what to install.
 fn playback_error(e: &glib::Error) -> String {
     let message = e.message();
@@ -1056,5 +1271,52 @@ fn playback_error(e: &glib::Error) -> String {
         format!("{message}. Install the GStreamer plugins (good, bad and libav).")
     } else {
         format!("Playback failed: {message}")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use yt_lite_ffi::{DescriptionLink, DescriptionPart};
+
+    #[test]
+    fn published_label_adds_published_only_to_bare_dates() {
+        assert_eq!(published_label("Apr 23, 2005"), "Published Apr 23, 2005");
+        assert_eq!(
+            published_label("Premiered Apr 23, 2005"),
+            "Premiered Apr 23, 2005"
+        );
+        assert_eq!(
+            published_label("Streamed live on Feb 9, 2021"),
+            "Streamed live on Feb 9, 2021"
+        );
+    }
+
+    #[test]
+    fn description_markup_escapes_and_links() {
+        let parts = vec![
+            DescriptionPart {
+                text: "a < b ".into(),
+                link: None,
+            },
+            DescriptionPart {
+                text: "00:05".into(),
+                link: Some(DescriptionLink::Seek { secs: 5 }),
+            },
+            DescriptionPart {
+                text: " see ".into(),
+                link: None,
+            },
+            DescriptionPart {
+                text: "site".into(),
+                link: Some(DescriptionLink::Url {
+                    url: "https://x.y/?a=1&b=2".into(),
+                }),
+            },
+        ];
+        assert_eq!(
+            description_markup(&parts),
+            r#"a &lt; b <a href="seek:5">00:05</a> see <a href="https://x.y/?a=1&amp;b=2">site</a>"#
+        );
     }
 }

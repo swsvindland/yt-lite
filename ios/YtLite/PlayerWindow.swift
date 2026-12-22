@@ -20,13 +20,7 @@ final class PlayerPresenter {
 
     func present(_ item: PlayItem, backgroundPlayback: Bool) {
         stop()
-        let playerItem = AVPlayerItem(url: item.url)
-        // Cap the HLS variant; width allows up to 2:1 frames.
-        playerItem.preferredMaximumResolution = CGSize(width: item.maxHeight * 2, height: item.maxHeight)
-        let player = AVPlayer(playerItem: playerItem)
-        #if os(visionOS)
-        player.audiovisualBackgroundPlaybackPolicy = backgroundPlayback ? .continuesIfPossible : .pauses
-        #endif
+        let player = makePlayer(item, url: item.url, backgroundPlayback: backgroundPlayback)
         if item.start > 0 {
             let at = CMTime(seconds: item.start, preferredTimescale: 600)
             if item.exactStart {
@@ -37,8 +31,7 @@ final class PlayerPresenter {
         }
         self.item = item
         self.player = player
-        NowPlaying.shared.attach(player: player, video: item.video)
-        PlaybackProgress.shared.attach(player: player, video: item.video)
+        follow(player, item, backgroundPlayback: backgroundPlayback)
         #if os(macOS)
         openWindow?(id: Self.windowID)
         #else
@@ -46,6 +39,31 @@ final class PlayerPresenter {
         openWindow?(id: Self.windowID, value: Self.windowID)
         #endif
         player.play()
+    }
+
+    private func makePlayer(_ item: PlayItem, url: URL, backgroundPlayback: Bool) -> AVPlayer {
+        let playerItem = AVPlayerItem(url: url)
+        // Cap the HLS variant; width allows up to 2:1 frames.
+        playerItem.preferredMaximumResolution = CGSize(width: item.maxHeight * 2, height: item.maxHeight)
+        let player = AVPlayer(playerItem: playerItem)
+        #if os(visionOS)
+        player.audiovisualBackgroundPlaybackPolicy = backgroundPlayback ? .continuesIfPossible : .pauses
+        #endif
+        return player
+    }
+
+    private func follow(_ player: AVPlayer, _ item: PlayItem, backgroundPlayback: Bool) {
+        NowPlaying.shared.attach(player: player, video: item.video)
+        PlaybackProgress.shared.attach(player: player, video: item.video)
+        PlaybackSession.shared.attach(player: player, video: item.video, audioOnly: false) { [weak self] url, position in
+            // The same video on a new player, in the same window.
+            guard let self else { return }
+            let player = makePlayer(item, url: url, backgroundPlayback: backgroundPlayback)
+            if position > 0 { player.seek(to: CMTime(seconds: position, preferredTimescale: 600)) }
+            self.player = player
+            follow(player, item, backgroundPlayback: backgroundPlayback)
+            player.play()
+        }
     }
 
     /// Seeks if `videoID` is what's playing.
@@ -58,6 +76,7 @@ final class PlayerPresenter {
     func stop() {
         guard let player else { return }
         PlaybackProgress.shared.detach(player)
+        PlaybackSession.shared.detach(player)
         player.pause()
         NowPlaying.shared.detach()
         self.player = nil

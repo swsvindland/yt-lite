@@ -309,6 +309,18 @@ final class AppModel {
         watchedVersion += 1
     }
 
+    /// A new stream URL for the video that's playing: YouTube's stop working after about 6
+    /// hours, or when the phone changes networks (`PlaybackSession`).
+    func freshStream(for video: Video, audioOnly: Bool) async throws -> URL {
+        guard let core else { throw FfiError.Failed(reason: errorMessage ?? "yt-lite didn't start") }
+        let maxHeight = maxHeight
+        let playable = try await background {
+            try core.play(id: video.id, maxHeight: UInt32(maxHeight), audioOnly: audioOnly, fromStart: false)
+        }
+        guard let url = URL(string: playable.url) else { throw URLError(.badURL) }
+        return url
+    }
+
     /// A timestamp in a video's description: seeks there if this video is playing,
     /// or plays it (the picture, not audio only) from there.
     func seek(_ video: Video, to secs: Double) {

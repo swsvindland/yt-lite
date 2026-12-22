@@ -7,6 +7,8 @@ struct DownloadsScreen: View {
     @State private var items: [Download] = []
     @State private var storage: OfflineStorage?
     @State private var loaded = false
+    /// Deleted here, but maybe not in the core yet.
+    @State private var removing: Set<String> = []
 
     var body: some View {
         let pending = items.filter { $0.state != .done }
@@ -24,17 +26,17 @@ struct DownloadsScreen: View {
             }
             if !pending.isEmpty {
                 Section("Downloading") {
-                    ForEach(pending, id: \.video.id) { DownloadItem(download: $0) }
+                    ForEach(pending, id: \.video.id) { DownloadItem(download: $0, remove: remove) }
                 }
             }
             if !saved.isEmpty {
                 Section("Downloaded") {
-                    ForEach(saved, id: \.video.id) { DownloadItem(download: $0) }
+                    ForEach(saved, id: \.video.id) { DownloadItem(download: $0, remove: remove) }
                 }
             }
             if !smart.isEmpty {
                 Section {
-                    ForEach(smart, id: \.video.id) { DownloadItem(download: $0) }
+                    ForEach(smart, id: \.video.id) { DownloadItem(download: $0, remove: remove) }
                 } header: {
                     Text("Smart downloads")
                 } footer: {
@@ -73,9 +75,27 @@ struct DownloadsScreen: View {
     }
 
     private func reload() async {
-        if let fresh = try? await downloads.downloads() { items = fresh }
+        // A list read before a delete finished still has that row: leave it out.
+        let before = removing
+        if let fresh = try? await downloads.downloads() {
+            items = fresh.filter { !before.contains($0.video.id) && !removing.contains($0.video.id) }
+        }
         storage = await downloads.storage()
         loaded = true
+    }
+
+    /// The row has to leave `items` right away: a destructive swipe deletes it from the
+    /// list at once, and an update that finds it still there crashes ("invalid number of
+    /// items in section").
+    private func remove(_ video: Video) {
+        removing.insert(video.id)
+        items.removeAll { $0.video.id == video.id }
+        Task {
+            await downloads.remove(video).value
+            removing.remove(video.id)
+            // Also brings the row back if it couldn't be deleted.
+            await reload()
+        }
     }
 }
 
@@ -84,6 +104,7 @@ private struct DownloadItem: View {
     @Environment(AppModel.self) private var model
     @State private var downloads = DownloadManager.shared
     let download: Download
+    let remove: (Video) -> Void
 
     private var video: Video { download.video }
 
@@ -117,7 +138,7 @@ private struct DownloadItem: View {
         }
         .swipeActions {
             Button(role: .destructive) {
-                downloads.remove(video)
+                remove(video)
             } label: {
                 Label(download.state == .done ? "Delete" : "Cancel", systemImage: "trash")
             }
@@ -157,7 +178,7 @@ private struct DownloadItem: View {
                 }
             }
             Button(role: .destructive) {
-                downloads.remove(video)
+                remove(video)
             } label: {
                 Label(download.state == .done ? "Delete download" : "Cancel download", systemImage: "trash")
             }

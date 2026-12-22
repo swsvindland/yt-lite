@@ -66,9 +66,9 @@ final class AudioPlayer {
             let playing = player.rate != 0
             Task { @MainActor in self?.isPlaying = playing }
         }
-        #if !os(macOS)
-        try? AVAudioSession.sharedInstance().setActive(true)
-        #endif
+        PlaybackSession.shared.attach(player: player, video: video, audioOnly: true) { [weak self] url, position in
+            self?.play(url: url, video: video, start: position)
+        }
         NowPlaying.shared.attach(player: player, video: video)
         PlaybackProgress.shared.attach(player: player, video: video)
         player.play()
@@ -85,7 +85,13 @@ final class AudioPlayer {
 
     func togglePlay() {
         guard let player else { return }
-        player.rate == 0 ? player.play() : player.pause()
+        if player.rate == 0 {
+            player.play()
+            PlaybackSession.shared.userPlayed()
+        } else {
+            PlaybackSession.shared.userPaused()
+            player.pause()
+        }
     }
 
     func skip(_ seconds: Double) {
@@ -98,7 +104,10 @@ final class AudioPlayer {
     }
 
     func stop() {
-        if let player { PlaybackProgress.shared.detach(player) }
+        if let player {
+            PlaybackProgress.shared.detach(player)
+            PlaybackSession.shared.detach(player)
+        }
         stopClock()
         rateObserver = nil
         tracksObserver = nil

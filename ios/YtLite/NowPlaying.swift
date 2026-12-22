@@ -75,7 +75,7 @@ final class NowPlaying {
     }
 
     // The Apple Watch's buttons (the same as the Lock Screen's).
-    func togglePlay() { _ = run { $0.rate == 0 ? $0.play() : $0.pause() } }
+    func togglePlay() { _ = run { $0.rate == 0 ? Self.play($0) : Self.pause($0) } }
     func skip(by seconds: Double) { _ = run { $0.skip(by: seconds) } }
 
     func publish() {
@@ -112,10 +112,10 @@ final class NowPlaying {
         guard !commandsInstalled else { return }
         commandsInstalled = true
         let center = MPRemoteCommandCenter.shared()
-        center.playCommand.addTarget { [weak self] _ in self?.run { $0.play() } ?? .noActionableNowPlayingItem }
-        center.pauseCommand.addTarget { [weak self] _ in self?.run { $0.pause() } ?? .noActionableNowPlayingItem }
+        center.playCommand.addTarget { [weak self] _ in self?.run(Self.play) ?? .noActionableNowPlayingItem }
+        center.pauseCommand.addTarget { [weak self] _ in self?.run(Self.pause) ?? .noActionableNowPlayingItem }
         center.togglePlayPauseCommand.addTarget { [weak self] _ in
-            self?.run { $0.rate == 0 ? $0.play() : $0.pause() } ?? .noActionableNowPlayingItem
+            self?.run { $0.rate == 0 ? Self.play($0) : Self.pause($0) } ?? .noActionableNowPlayingItem
         }
         center.skipForwardCommand.preferredIntervals = [15]
         center.skipBackwardCommand.preferredIntervals = [15]
@@ -126,6 +126,16 @@ final class NowPlaying {
             return self?.run { $0.seek(to: CMTime(seconds: event.positionTime, preferredTimescale: 600)) }
                 ?? .noActionableNowPlayingItem
         }
+    }
+
+    private static func play(_ player: AVPlayer) {
+        player.play()
+        PlaybackSession.shared.userPlayed()
+    }
+
+    private static func pause(_ player: AVPlayer) {
+        PlaybackSession.shared.userPaused()
+        player.pause()
     }
 
     private func run(_ action: (AVPlayer) -> Void) -> MPRemoteCommandHandlerStatus {

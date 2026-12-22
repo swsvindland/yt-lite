@@ -1,4 +1,3 @@
-import AVFoundation
 import SwiftUI
 
 /// One app for iPhone, iPad, Mac and Apple Vision Pro. iPhone: tabs. iPad, Mac and
@@ -9,10 +8,8 @@ struct YtLiteApp: App {
     @State private var model = AppModel.shared
 
     init() {
-        #if !os(macOS)
         // Keep audio playing in the background and allow Picture in Picture.
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-        #endif
+        PlaybackSession.configureAudio()
         DownloadManager.shared.setUp()
         #if os(iOS)
         WatchBridge.shared.activate()

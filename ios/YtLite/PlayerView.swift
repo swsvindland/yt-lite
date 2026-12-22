@@ -21,25 +21,15 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
 
     override init() {
         super.init()
-        let center = NotificationCenter.default
-        center.addObserver(
-            self, selector: #selector(didEnterBackground),
-            name: UIApplication.didEnterBackgroundNotification, object: nil
-        )
-        center.addObserver(
+        NotificationCenter.default.addObserver(
             self, selector: #selector(willEnterForeground),
             name: UIApplication.willEnterForegroundNotification, object: nil
         )
     }
 
     func present(_ item: PlayItem, backgroundPlayback: Bool) {
-        let playerItem = AVPlayerItem(url: item.url)
-        // Cap the HLS variant; width allows up to 2:1 frames.
-        playerItem.preferredMaximumResolution = CGSize(width: item.maxHeight * 2, height: item.maxHeight)
-
         stop()
-        let player = AVPlayer(playerItem: playerItem)
-        player.audiovisualBackgroundPlaybackPolicy = backgroundPlayback ? .continuesIfPossible : .pauses
+        let player = makePlayer(item, url: item.url, backgroundPlayback: backgroundPlayback)
         if item.start > 0 {
             let at = CMTime(seconds: item.start, preferredTimescale: 600)
             if item.exactStart {
@@ -57,12 +47,46 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
         controller.modalPresentationStyle = .fullScreen
         current = controller
         videoID = item.video.id
-        NowPlaying.shared.attach(player: player, video: item.video)
-        PlaybackProgress.shared.attach(player: player, video: item.video)
+        follow(player, item, backgroundPlayback: backgroundPlayback)
 
         presentOnTop(controller) {
             player.play()
         }
+    }
+
+    private func makePlayer(_ item: PlayItem, url: URL, backgroundPlayback: Bool) -> AVPlayer {
+        let playerItem = AVPlayerItem(url: url)
+        // Cap the HLS variant; width allows up to 2:1 frames.
+        playerItem.preferredMaximumResolution = CGSize(width: item.maxHeight * 2, height: item.maxHeight)
+        let player = AVPlayer(playerItem: playerItem)
+        player.audiovisualBackgroundPlaybackPolicy = backgroundPlayback ? .continuesIfPossible : .pauses
+        return player
+    }
+
+    private func follow(_ player: AVPlayer, _ item: PlayItem, backgroundPlayback: Bool) {
+        NowPlaying.shared.attach(player: player, video: item.video)
+        PlaybackProgress.shared.attach(player: player, video: item.video)
+        PlaybackSession.shared.attach(
+            player: player, video: item.video, audioOnly: false,
+            hidePicture: { [weak self] in self?.hidePicture() },
+            restart: { [weak self] url, position in
+                self?.restart(item, url: url, at: position, backgroundPlayback: backgroundPlayback)
+            }
+        )
+    }
+
+    /// The same video on a new player, in the same place: the screen, Picture in Picture or
+    /// the background.
+    private func restart(_ item: PlayItem, url: URL, at position: Double, backgroundPlayback: Bool) {
+        guard let controller = current else { return }
+        let hidden = backgroundPlayer != nil
+        let player = makePlayer(item, url: url, backgroundPlayback: backgroundPlayback)
+        if position > 0 { player.seek(to: CMTime(seconds: position, preferredTimescale: 600)) }
+        backgroundPlayer = nil
+        controller.player = player
+        if hidden { hidePicture() }
+        follow(player, item, backgroundPlayback: backgroundPlayback)
+        player.play()
     }
 
     /// Presents on the frontmost screen. One on its way out (the Details sheet closes
@@ -88,7 +112,10 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
     }
 
     func stop() {
-        if let player = current?.player ?? backgroundPlayer { PlaybackProgress.shared.detach(player) }
+        if let player = current?.player ?? backgroundPlayer {
+            PlaybackProgress.shared.detach(player)
+            PlaybackSession.shared.detach(player)
+        }
         current?.player?.pause()
         backgroundPlayer?.pause()
         if current != nil { NowPlaying.shared.detach() }
@@ -124,11 +151,9 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
     /// Picture handles itself). Nobody sees the picture meanwhile, so the HLS
     /// stream drops to its smallest variant instead of downloading (and
     /// decoding) 1080p for hours with the screen off, and a download's
-    /// picture is turned off.
-    @objc private func didEnterBackground() {
-        guard let controller = current, !inPictureInPicture,
-              let player = controller.player, player.rate != 0,
-              player.audiovisualBackgroundPlaybackPolicy == .continuesIfPossible else { return }
+    /// picture is turned off. `PlaybackSession` decides when.
+    private func hidePicture() {
+        guard let controller = current, !inPictureInPicture, let player = controller.player else { return }
         backgroundPlayer = player
         controller.player = nil
         player.currentItem?.preferredPeakBitRate = 1
@@ -156,7 +181,10 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
             guard !context.isCancelled else { return }
             Task { @MainActor in
                 if controller.presentingViewController == nil, !self.inPictureInPicture {
-                    if let player = controller.player { PlaybackProgress.shared.detach(player) }
+                    if let player = controller.player {
+                        PlaybackProgress.shared.detach(player)
+                        PlaybackSession.shared.detach(player)
+                    }
                     controller.player?.pause()
                     if self.current === controller {
                         self.current = nil

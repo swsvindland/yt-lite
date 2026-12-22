@@ -131,10 +131,12 @@ final class DownloadManager {
         download(video, audioOnly: true)
     }
 
-    /// Deletes a download or cancels it.
-    func remove(_ video: Video) {
-        guard let core else { return }
-        Task {
+    /// Deletes a download or cancels it. The task ends when it's gone.
+    @discardableResult
+    func remove(_ video: Video) -> Task<Void, Never> {
+        let core = core
+        return Task {
+            guard let core else { return }
             try? await background { try core.removeDownload(id: video.id) }
         }
     }

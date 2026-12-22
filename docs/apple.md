@@ -108,6 +108,19 @@ In Xcode, pick the destination: an iPhone, iPad or simulator; **My Mac**; or an 
   (`preferredPeakBitRate`) until you come back, so it isn't downloading 1080p nobody sees. Lock
   Screen / Control Center show title, channel and artwork, with play/pause, ±15 s and scrubbing
   (`NowPlaying.swift`, updated on play/pause, seeks and stalls rather than on a timer).
+- **Staying on** (`PlaybackSession.swift`, for video and audio only): starts playback again when
+  something other than you stopped it.
+  - *Locking the phone or covering the app:* if the system pauses the player on the way to the
+    background, the sound starts again there (three tries at most). Pausing it yourself, or
+    unplugging headphones, keeps it paused.
+  - *Calls, Siri, other apps' audio:* playback resumes when iOS says it should
+    (`didBecomeInactive` / `resumptionRecommendation` on iOS 27, interruption notifications before).
+  - *A refused stream:* stream URLs expire after about 6 hours and are bound to the network they
+    were given to, and AVPlayer gives up for good on the first 403. The app gets a new URL and
+    carries on from the same position. If YouTube refuses that too (`LOGIN_REQUIRED` on a blocked
+    network), it shows the error, and pressing play tries again.
+  - What happened is in the system log, kept by the phone: `sudo log collect --device --last 1h`,
+    then `log show <archive> --predicate 'subsystem == "yt-lite"'`.
 - **Audio only** (Settings default, or long-press a video → *Listen*): plays the HLS master's
   audio-only rendition (AAC, about 130 kbps instead of several Mbps), with no video decoding. It
   plays in a mini player above the tab bar with the same lock-screen controls. It doesn't use the

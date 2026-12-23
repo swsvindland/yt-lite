@@ -79,11 +79,20 @@ impl Record {
     /// The kind and key back from [`Record::id`].
     pub fn parse_id(id: &str) -> Option<(Kind, String)> {
         let (kind, key) = id.split_once('/')?;
-        if key.is_empty() {
+        if !is_id(key) {
             return None;
         }
         Some((Kind::parse(kind)?, key.to_string()))
     }
+}
+
+/// Looks like a YouTube video or channel id. They end up in URLs and in the
+/// names of downloaded files, so nothing else gets in from another device.
+fn is_id(key: &str) -> bool {
+    (1..=64).contains(&key.len())
+        && key
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
 /// A [`Kind::Subscription`] record's payload.
@@ -257,6 +266,10 @@ impl Db {
         self.with(|c| {
             let tx = c.transaction()?;
             for r in records {
+                if !is_id(&r.key) {
+                    log::warn!("sync: ignored a record with a bad id");
+                    continue;
+                }
                 let local: Option<i64> = tx
                     .prepare_cached(
                         "SELECT modified FROM sync_records WHERE kind = ?1 AND key = ?2",

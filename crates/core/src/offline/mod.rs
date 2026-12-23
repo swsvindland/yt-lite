@@ -626,6 +626,12 @@ impl Offline {
         reserve: &mut dyn FnMut(u64) -> bool,
     ) -> Result<Option<u64>, ItemError> {
         let id = job.video.id.as_str();
+        // It becomes a file name. `request` checked the ones you asked for;
+        // smart downloads come from lists, and those partly from other
+        // devices ([`crate::db::sync`]).
+        if crate::youtube::parse_video_id(id).as_deref() != Some(id) {
+            return Err(ItemError::permanent("Not a YouTube video"));
+        }
         std::fs::create_dir_all(&self.dir)
             .map_err(|e| ItemError::failed(format!("Couldn't create the downloads folder: {e}")))?;
         self.start(id);
@@ -1448,6 +1454,23 @@ mod tests {
         let calls = f.resolver.calls.load(Ordering::SeqCst);
         f.run(Some(&policy));
         assert_eq!(f.resolver.calls.load(Ordering::SeqCst), calls);
+    }
+
+    #[test]
+    fn only_video_ids_become_file_names() {
+        // A list can hold ids from another device's records.
+        let bad = "../../../aa";
+        assert_eq!(bad.len(), A.len());
+        let f = fixture("bad-id", &[(bad, 20)], &[]);
+        let policy = SmartPolicy {
+            budget_bytes: 100 << 20,
+            max_height: 720,
+            audio_only: false,
+        };
+        let report = f.run(Some(&policy));
+        assert_eq!((report.downloaded, report.failed), (0, 1), "{report:?}");
+        assert_eq!(f.resolver.calls.load(Ordering::SeqCst), 0);
+        assert!(f.files().is_empty(), "{:?}", f.files());
     }
 
     #[test]

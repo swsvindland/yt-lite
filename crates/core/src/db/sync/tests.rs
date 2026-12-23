@@ -413,6 +413,43 @@ fn bad_payloads_are_skipped() {
 }
 
 #[test]
+fn ids_that_arent_youtubes_are_skipped() {
+    let db = device(&[]);
+    let state = VideoState {
+        played_at: Some(1_700_000_000),
+        video: Some(VideoMeta {
+            title: "t".into(),
+            channel_id: "UC1".into(),
+            channel_title: "c".into(),
+            published: 1_700_000_000,
+            duration_secs: Some(600),
+            live: false,
+        }),
+        ..VideoState::default()
+    };
+    // Ids become URLs and file names.
+    let long = "a".repeat(65);
+    for bad in [
+        "",
+        "../../../etc/x",
+        "a/b",
+        "a.b",
+        "a b",
+        "a&b=c",
+        "é",
+        &long,
+    ] {
+        let applied = db.sync_apply(&[video_record(bad, 5_000, &state)]).unwrap();
+        assert_eq!(applied, Applied::default(), "{bad:?}");
+        assert_eq!(Record::parse_id(&format!("video/{bad}")), None, "{bad:?}");
+    }
+    assert!(history_ids(&db).is_empty());
+    let good = "dQw4w9WgX-_";
+    db.sync_apply(&[video_record(good, 5_000, &state)]).unwrap();
+    assert_eq!(history_ids(&db), [good]);
+}
+
+#[test]
 fn listener_hears_local_changes() {
     let a = device(&["v1"]);
     let heard = std::sync::Arc::new(AtomicU32::new(0));

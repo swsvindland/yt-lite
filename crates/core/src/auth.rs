@@ -238,7 +238,12 @@ impl Auth {
             .refresh_token
             .as_deref()
             .ok_or_else(|| anyhow!("Google did not return a refresh token"))?;
-        self.entry()?
+        let entry = self.entry()?;
+        // An item saved by an older version keeps its own access rules
+        // ([`KEYCHAIN_ACCESS`]) unless it's saved anew.
+        #[cfg(any(target_os = "ios", target_os = "visionos"))]
+        let _ = entry.delete_credential();
+        entry
             .set_password(refresh)
             .context("saving refresh token to credential store")?;
         *self.refresh.lock().unwrap() = Some(Some(refresh.to_string()));
@@ -341,6 +346,12 @@ fn open_entry(service: &str, user: &str) -> keyring::Result<CredentialEntry> {
 #[cfg(any(target_os = "ios", target_os = "visionos"))]
 type CredentialEntry = keyring_core::Entry;
 
+/// The token never leaves this device (not in a backup or a move to a new
+/// phone: sign in again there), and can be read while it's locked, so CarPlay
+/// is signed in when it launches the app.
+#[cfg(any(target_os = "ios", target_os = "visionos"))]
+const KEYCHAIN_ACCESS: &str = "after-first-unlock-this-device-only";
+
 #[cfg(any(target_os = "ios", target_os = "visionos"))]
 fn open_entry(service: &str, user: &str) -> keyring::Result<CredentialEntry> {
     static INIT: std::sync::OnceLock<keyring::Result<()>> = std::sync::OnceLock::new();
@@ -352,7 +363,8 @@ fn open_entry(service: &str, user: &str) -> keyring::Result<CredentialEntry> {
     if let Err(e) = init {
         return Err(keyring::Error::PlatformFailure(e.to_string().into()));
     }
-    keyring_core::Entry::new(service, user)
+    let access = std::collections::HashMap::from([("access-policy", KEYCHAIN_ACCESS)]);
+    keyring_core::Entry::new_with_modifiers(service, user, &access)
 }
 
 /// An in-progress sign-in (PKCE verifier and CSRF state).
@@ -370,14 +382,21 @@ fn random_token(bytes: usize) -> Result<String> {
 }
 
 mod loopback {
-    use std::io::{BufRead, BufReader, Write};
+    use std::io::{BufRead, BufReader, Read, Write};
     use std::net::{TcpListener, TcpStream};
     use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::mpsc;
     use std::time::{Duration, Instant};
 
     use anyhow::{Result, anyhow, bail};
 
     const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(300);
+    /// Google's redirect is a few hundred bytes.
+    const MAX_REQUEST_LINE: u64 = 16 * 1024;
+
+    // Anything on this device can connect here while a sign-in is pending, and
+    // browsers open spare connections they never use. Only a request with the
+    // sign-in's `state` ends the wait; the rest can't fail it or hold it up.
 
     pub(super) fn wait_for_code(
         listener: &TcpListener,
@@ -387,37 +406,48 @@ mod loopback {
     ) -> Result<String> {
         listener.set_nonblocking(true)?;
         let deadline = Instant::now() + SIGN_IN_TIMEOUT;
+        let (answer, answers) = mpsc::channel();
         loop {
             if cancelled.load(Ordering::Relaxed) {
                 bail!("sign-in cancelled");
             }
+            if let Ok(result) = answers.try_recv() {
+                return result;
+            }
+            if Instant::now() > deadline {
+                bail!("timed out waiting for Google sign-in");
+            }
             match listener.accept() {
                 Ok((stream, _)) => {
-                    stream.set_nonblocking(false)?;
-                    if let Some(result) = handle_redirect(stream, expected_state, return_to)? {
-                        return result;
-                    }
+                    let answer = answer.clone();
+                    let state = expected_state.to_string();
+                    let return_to = return_to.map(str::to_string);
+                    std::thread::spawn(move || {
+                        match handle_redirect(stream, &state, return_to.as_deref()) {
+                            Ok(Some(result)) => drop(answer.send(result)),
+                            Ok(None) => log::debug!("sign-in: ignored an unrelated request"),
+                            Err(e) => log::debug!("sign-in: ignored a connection: {e:#}"),
+                        }
+                    });
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                    if Instant::now() > deadline {
-                        bail!("timed out waiting for Google sign-in");
-                    }
-                    std::thread::sleep(Duration::from_millis(200));
+                    std::thread::sleep(Duration::from_millis(100));
                 }
                 Err(e) => return Err(e.into()),
             }
         }
     }
 
-    /// Returns `None` for unrelated requests (e.g. /favicon.ico).
+    /// Returns `None` for unrelated requests (/favicon.ico, another `state`).
     fn handle_redirect(
         mut stream: TcpStream,
         expected_state: &str,
         return_to: Option<&str>,
     ) -> Result<Option<Result<String>>> {
+        stream.set_nonblocking(false)?;
         stream.set_read_timeout(Some(Duration::from_secs(5)))?;
         let mut line = String::new();
-        BufReader::new(&stream).read_line(&mut line)?;
+        BufReader::new((&stream).take(MAX_REQUEST_LINE)).read_line(&mut line)?;
         let path = line.split_whitespace().nth(1).unwrap_or("/");
         let parsed = url::Url::parse(&format!("http://localhost{path}"))?;
         let param = |k: &str| {
@@ -427,15 +457,13 @@ mod loopback {
                 .map(|(_, v)| v.into_owned())
         };
         let (code, state, error) = (param("code"), param("state"), param("error"));
-        if code.is_none() && error.is_none() {
+        let ours = state.as_deref() == Some(expected_state);
+        if !ours || (code.is_none() && error.is_none()) {
             let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n");
             return Ok(None);
         }
         let result = match (code, error) {
             (_, Some(err)) => Err(anyhow!("Google sign-in failed: {err}")),
-            (Some(_), _) if state.as_deref() != Some(expected_state) => {
-                Err(anyhow!("sign-in state mismatch"))
-            }
             (Some(code), None) => Ok(code),
             (None, None) => unreachable!(),
         };
@@ -482,6 +510,44 @@ mod tests {
         let mut response = String::new();
         browser.read_to_string(&mut response).unwrap();
         (waiter.join().unwrap(), response)
+    }
+
+    #[test]
+    fn loopback_ignores_everything_but_its_own_answer() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let started = std::time::Instant::now();
+        let waiter = std::thread::spawn(move || {
+            loopback::wait_for_code(&listener, "S", &AtomicBool::new(false), None).ok()
+        });
+        let connect = || TcpStream::connect(("127.0.0.1", port)).unwrap();
+        // One that never says anything (browsers open spare connections), and
+        // one that hangs up.
+        let _silent = connect();
+        drop(connect());
+        let ask = |request: &[u8]| {
+            let mut stream = connect();
+            // It may stop reading an endless line and hang up partway.
+            let _ = stream.write_all(request);
+            let mut response = Vec::new();
+            let _ = stream.read_to_end(&mut response);
+            String::from_utf8_lossy(&response).into_owned()
+        };
+        for other in [
+            "code=EVIL&state=X",
+            "code=EVIL",
+            "error=access_denied&state=X",
+            "error=access_denied",
+        ] {
+            let page = ask(format!("GET /?{other} HTTP/1.1\r\n\r\n").as_bytes());
+            assert!(page.starts_with("HTTP/1.1 404"), "{other}: {page}");
+        }
+        ask(b"\xff\xfe\r\n");
+        ask(&vec![b'a'; 1 << 20]);
+        let page = ask(b"GET /?code=C&state=S HTTP/1.1\r\n\r\n");
+        assert!(page.starts_with("HTTP/1.1 200"), "{page}");
+        assert_eq!(waiter.join().unwrap().as_deref(), Some("C"));
+        assert!(started.elapsed().as_secs() < 4, "the silent one held it up");
     }
 
     #[test]

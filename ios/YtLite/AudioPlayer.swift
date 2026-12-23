@@ -1,6 +1,5 @@
 import AVFoundation
 import Observation
-import SwiftUI
 
 /// Audio-only playback (podcast mode): the HLS audio-only rendition, or a
 /// download with its picture turned off, so no video is decoded. Keeps
@@ -15,6 +14,8 @@ final class AudioPlayer {
     private(set) var isPlaying = false
     private(set) var elapsed: Double = 0
     private(set) var duration: Double = 0
+    /// The full player (`AudioPlayerSheet`) is open.
+    var showsPlayer = false
 
     @ObservationIgnored private var player: AVPlayer?
     @ObservationIgnored private var timeObserver: Any?
@@ -41,7 +42,9 @@ final class AudioPlayer {
 
     /// `start`: resume point (seconds).
     func play(url: URL, video: Video, start: Double = 0) {
+        let showsPlayer = showsPlayer
         stop()
+        self.showsPlayer = showsPlayer
         let item = AVPlayerItem(url: url)
         // Only matters if the core had to return the master playlist (no
         // audio-only rendition): take its smallest variant.
@@ -98,9 +101,10 @@ final class AudioPlayer {
         player?.skip(by: seconds)
     }
 
-    func seek(to fraction: Double) {
+    func seek(to secs: Double) {
         guard duration > 0 else { return }
-        player?.seek(to: CMTime(seconds: duration * fraction, preferredTimescale: 600))
+        elapsed = min(max(secs, 0), duration)
+        player?.seek(to: CMTime(seconds: elapsed, preferredTimescale: 600))
     }
 
     func stop() {
@@ -117,6 +121,7 @@ final class AudioPlayer {
         current = nil
         isPlaying = false
         elapsed = 0
+        showsPlayer = false
     }
 
     /// Keeps `elapsed` and `duration` current for the mini player, once a
@@ -140,58 +145,5 @@ final class AudioPlayer {
         if let d = player?.currentItem?.duration.seconds, d.isFinite, d > 0 {
             duration = d
         }
-    }
-}
-
-/// Mini player above the tab bar while audio-only playback is active.
-struct MiniPlayer: View {
-    @State private var audio = AudioPlayer.shared
-
-    var body: some View {
-        if let video = audio.current {
-            VStack(spacing: 0) {
-                HStack(spacing: 12) {
-                    Thumbnail(url: video.thumbnailURL)
-                        .frame(width: 64, height: 36)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(video.title).font(.footnote.weight(.semibold)).lineLimit(1)
-                        Text(video.live ? "LIVE · \(video.channel)" : "\(clock(audio.elapsed)) / \(clock(audio.duration)) · \(video.channel)")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .monospacedDigit()
-                    }
-                    Spacer(minLength: 4)
-                    Button { audio.skip(-15) } label: { Image(systemName: "gobackward.15") }
-                    Button { audio.togglePlay() } label: {
-                        Image(systemName: audio.isPlaying ? "pause.fill" : "play.fill").font(.title3)
-                    }
-                    .frame(width: 32)
-                    Button { audio.skip(30) } label: { Image(systemName: "goforward.30") }
-                    Button { audio.stop() } label: { Image(systemName: "xmark").font(.footnote) }
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-
-                ProgressView(value: !video.live && audio.duration > 0 ? min(audio.elapsed / audio.duration, 1) : 0)
-                    .progressViewStyle(.linear)
-                    .tint(.red)
-            }
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-            .padding(.horizontal, 12)
-            .padding(.bottom, 4)
-        }
-    }
-
-    private func clock(_ secs: Double) -> String {
-        guard secs.isFinite, secs > 0 else { return "0:00" }
-        let s = Int(secs)
-        return s >= 3600
-            ? String(format: "%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
-            : String(format: "%d:%02d", s / 60, s % 60)
     }
 }

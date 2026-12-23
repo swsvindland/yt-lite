@@ -154,12 +154,14 @@ enum ThisDevice {
         #endif
     }
 
-    /// How you get a video's menu: "Long-press" or "Right-click".
-    static var menuGesture: String {
+    /// How you get a video's menu, to start a sentence or (`lowercased()`) inside one.
+    static var openMenu: String {
         #if os(macOS)
-        "Right-click"
+        "Right-click a video"
+        #elseif os(visionOS)
+        "Long-press a video"
         #else
-        "Long-press"
+        "Tap ⋯ on a video"
         #endif
     }
 }
@@ -173,15 +175,6 @@ extension Color {
         nil
         #else
         .primary
-        #endif
-    }
-
-    /// Unselected Explore topics: the original grey, except on Vision Pro (see `neutralChip`).
-    static var unselectedChip: Color? {
-        #if os(visionOS)
-        nil
-        #else
-        .secondary
         #endif
     }
 }

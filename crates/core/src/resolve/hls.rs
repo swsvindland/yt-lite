@@ -11,6 +11,10 @@ use anyhow::Result;
 
 use crate::net::Http;
 
+/// Where YouTube's master playlists are. Worth a connection
+/// ([`Http::preconnect`]) while the player request that names one is running.
+pub const ORIGIN: &str = "https://manifest.googlevideo.com";
+
 /// Downloads a master playlist and returns its audio-only rendition (see
 /// [`audio_rendition`]). Blocking.
 pub fn fetch_audio_rendition(http: &Http, master_url: &str) -> Result<Option<String>> {

@@ -52,7 +52,8 @@ libraries=()
 for platform in $PLATFORMS; do
   echo "==> Building Rust core for $platform"
   for target in $(targets_for "$platform"); do
-    cargo build -p yt-lite-ffi --profile "$PROFILE" --target "$target"
+    # --lib: uniffi-bindgen only runs here (below), not on the devices.
+    cargo build -p yt-lite-ffi --lib --profile "$PROFILE" --target "$target"
   done
   case "$platform" in
     macos)

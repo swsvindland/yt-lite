@@ -88,10 +88,17 @@ final class PlaybackSession {
     }
 
     /// Sound that plays with the ring switch off, the screen locked and in Picture in Picture.
-    nonisolated static func configureAudio() {
+    /// Slow the first time, so the app asks for it off the main thread as it launches
+    /// (`prepareAudio`), and `activate` waits for that if it hasn't finished.
+    nonisolated private static func configureAudio() {
         #if !os(macOS)
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         #endif
+    }
+    nonisolated private static let configuredAudio: Void = configureAudio()
+
+    nonisolated static func prepareAudio() {
+        Task.detached(priority: .userInitiated) { configuredAudio }
     }
 
     /// `hidePicture`: the app is in the background and the sound goes on.
@@ -184,9 +191,16 @@ final class PlaybackSession {
 
     private func failed(_ error: Error?) {
         guard !broken else { return }
-        log.error("stream failed: \(error.map { "\($0)" } ?? "no error", privacy: .public)")
+        log.error("stream failed: \(error.map(Self.summary) ?? "no error", privacy: .public)")
         broken = true
         if wantsPlay { recover() }
+    }
+
+    /// An error's codes, without its details: those can hold the stream's URL, which has
+    /// your IP address in it.
+    private static func summary(_ error: Error) -> String {
+        let codes = sequence(first: error as NSError) { $0.userInfo[NSUnderlyingErrorKey] as? NSError }
+        return codes.prefix(4).map { "\($0.domain) \($0.code)" }.joined(separator: " < ")
     }
 
     /// Gets a new stream URL and carries on from the same position.
@@ -245,6 +259,7 @@ final class PlaybackSession {
 
     private func activate() {
         #if !os(macOS)
+        Self.configuredAudio
         do {
             try AVAudioSession.sharedInstance().setActive(true)
             sessionLost = false

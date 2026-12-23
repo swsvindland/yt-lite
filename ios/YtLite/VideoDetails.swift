@@ -16,7 +16,7 @@ struct VideoDetails: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             if !inPlayer {
-                Thumbnail(url: video.thumbnailURL)
+                Thumbnail(url: video.coverURL, fallback: video.thumbnailURL)
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .overlay(alignment: .bottom) {
                         if let fraction = video.progress ?? (video.watched ? 1 : nil) {

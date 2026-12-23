@@ -209,7 +209,7 @@ private struct UpNextRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            Thumbnail(url: video.thumbnailURL)
+            Thumbnail(url: video.thumbnailURL, fallback: video.coverURL)
                 .frame(width: 168, height: 94)
                 .overlay(alignment: .bottomTrailing) {
                     if let duration = video.durationText {

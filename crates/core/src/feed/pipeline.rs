@@ -1,7 +1,7 @@
 //! Refresh pipeline shared by every [`FeedSource`]:
-//! fetch → cache → vet the channels of feeds YouTube picks
-//! ([`channels::vet`]) → enrich durations (`videos.list`, 50 ids per call) →
-//! classify Shorts (duration first, `/shorts/<id>` probe for borderline cases).
+//! fetch → cache → enrich durations (`videos.list`, 50 ids per call) →
+//! classify Shorts (duration first, `/shorts/<id>` probe for borderline cases),
+//! and meanwhile vet the channels of feeds YouTube picks ([`channels::vet`]).
 //!
 //! All of it is blocking and runs off the UI thread.
 
@@ -56,7 +56,17 @@ impl std::fmt::Display for RefreshStats {
 
 pub fn refresh(source: &dyn FeedSource, s: &Services, progress: Progress) -> Result<RefreshStats> {
     let fetched = source.fetch(s, progress)?;
-    process(source.kind(), fetched, s, progress)
+    process(source.kind(), fetched, Vetting::Now, s, progress)
+}
+
+/// When a feed's channels are vetted ([`channels::vet`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Vetting {
+    /// Before `process` returns.
+    Now,
+    /// By the caller, once it has shown the videos: it's a request per new
+    /// channel, and few of them are flagged.
+    Later,
 }
 
 /// Everything after the fetch, for what a `kind` feed just fetched (a
@@ -64,6 +74,7 @@ pub fn refresh(source: &dyn FeedSource, s: &Services, progress: Progress) -> Res
 pub fn process(
     kind: FeedKind,
     fetched: Fetched,
+    vetting: Vetting,
     s: &Services,
     progress: Progress,
 ) -> Result<RefreshStats> {
@@ -77,32 +88,36 @@ pub fn process(
         .filter(|i| i.link_hint == LinkHint::ShortsLink)
         .count();
     stats.new = s.db.upsert_items(kind, &fetched.items, &fetched.retain)?;
-    if kind.vets_channels() {
-        let shown: Vec<(String, String)> = fetched
-            .items
-            .iter()
-            .map(|i| (i.channel_id.clone(), i.channel_title.clone()))
-            .collect();
-        if let Err(e) = channels::vet(s, &shown, progress) {
-            log::warn!("vetting channels: {e:#}");
-        }
-    }
+    let shown: Vec<(String, String)> = if kind.vets_channels() && vetting == Vetting::Now {
+        let channel = |i: &super::FeedItem| (i.channel_id.clone(), i.channel_title.clone());
+        fetched.items.iter().map(channel).collect()
+    } else {
+        Vec::new()
+    };
     drop(fetched);
 
-    let signed_in = match enrich(s, progress) {
-        Ok(n) => {
-            stats.enriched = n;
-            true
-        }
-        Err(e) if e.downcast_ref::<NotSignedIn>().is_some() => false,
-        Err(e) => {
-            // Quota or network trouble: classification still works for videos
-            // that already have durations; the rest stay hidden until next time.
-            log::warn!("duration enrichment failed: {e:#}");
-            true
-        }
-    };
-    classify(s, signed_in, &mut stats, progress)?;
+    std::thread::scope(|scope| {
+        // Neither needs the other, so the refresh takes as long as the slower one.
+        scope.spawn(|| {
+            if let Err(e) = channels::vet(s, &shown, progress) {
+                log::warn!("vetting channels: {e:#}");
+            }
+        });
+        let signed_in = match enrich(s, progress) {
+            Ok(n) => {
+                stats.enriched = n;
+                true
+            }
+            Err(e) if e.downcast_ref::<NotSignedIn>().is_some() => false,
+            Err(e) => {
+                // Quota or network trouble: classification still works for videos
+                // that already have durations; the rest stay hidden until next time.
+                log::warn!("duration enrichment failed: {e:#}");
+                true
+            }
+        };
+        classify(s, signed_in, &mut stats, progress)
+    })?;
     // `/shorts/` links are marked at insert time; count them too.
     stats.shorts += linked_shorts;
     s.db.meta_set(

@@ -6,8 +6,6 @@ import SwiftUI
 /// `channelId`: the grid is that channel's page. `onReachEnd`: the last card
 /// came on screen (load more).
 struct VideoGrid: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.openChannel) private var openChannel
     @Environment(SplitNavigation.self) private var split: SplitNavigation?
     let videos: [Video]
     var inHistory = false
@@ -15,68 +13,32 @@ struct VideoGrid: View {
     var onReachEnd: (() -> Void)?
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.minimumWidth), spacing: 16)], spacing: 20) {
+        LazyVGrid(columns: Self.columns, spacing: Self.rowSpacing) {
             ForEach(videos) { video in
+                let menu = VideoMenu(video: video, list: videos, inHistory: inHistory, channelId: channelId)
                 VideoCard(
                     video: video, inHistory: inHistory,
                     selected: split?.selectsOnClick == true && split?.selected?.id == video.id
                 )
                     .modifier(PlayOnTap(video: video, list: videos))
-                    .onAppear { if video.id == videos.last?.id { onReachEnd?() } }
-                    .contextMenu {
-                        Button {
-                            model.play(video, audioOnly: false, from: videos)
-                        } label: {
-                            Label("Watch", systemImage: "play.rectangle")
-                        }
-                        Button {
-                            model.play(video, audioOnly: true, from: videos)
-                        } label: {
-                            Label("Listen (audio only)", systemImage: "headphones")
-                        }
-                        if video.progress != nil {
-                            Button {
-                                model.play(video, fromStart: true)
-                            } label: {
-                                Label("Start over", systemImage: "arrow.counterclockwise")
-                            }
-                        }
-                        Button {
-                            model.setWatched(video, !video.watched)
-                        } label: {
-                            Label(
-                                video.watched ? "Mark as unwatched" : "Mark as watched",
-                                systemImage: video.watched ? "eye.slash" : "eye"
-                            )
-                        }
-                        DownloadActions(video: video)
-                        if !video.channelId.isEmpty && video.channelId != channelId {
-                            Button {
-                                openChannel(ChannelRoute(id: video.channelId, title: video.channel))
-                            } label: {
-                                Label("Go to \(video.channel)", systemImage: "person.crop.square")
-                            }
-                        }
-                        #if os(iOS)
-                        Button {
-                            model.detailsVideo = video
-                        } label: {
-                            Label("Details", systemImage: "info.circle")
-                        }
-                        #endif
-                        ShareLink(item: video.watchURL)
-                        if inHistory {
-                            Button(role: .destructive) {
-                                model.removeFromHistory(video)
-                            } label: {
-                                Label("Remove from history", systemImage: "minus.circle")
-                            }
+                    #if os(iOS)
+                    .overlay(alignment: .top) {
+                        // Beside the title, below the picture.
+                        VStack(alignment: .trailing, spacing: 0) {
+                            Color.clear.aspectRatio(16 / 9, contentMode: .fit).allowsHitTesting(false)
+                            MoreButton(menu: menu, title: video.title)
                         }
                     }
+                    #endif
+                    .onAppear { if video.id == videos.last?.id { onReachEnd?() } }
+                    .contextMenu { menu }
             }
         }
         .padding(.horizontal)
     }
+
+    static let columns = [GridItem(.adaptive(minimum: minimumWidth), spacing: 16)]
+    static let rowSpacing: CGFloat = 20
 
     /// The design's desktop grid packs cards from 230 pt.
     private static var minimumWidth: CGFloat {
@@ -87,6 +49,98 @@ struct VideoGrid: View {
         #endif
     }
 }
+
+/// What a video's menu offers (long-press or right-click, and ⋯ on iPhone and iPad). A view
+/// of its own, so a card scrolling by doesn't build it.
+struct VideoMenu: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openChannel) private var openChannel
+    let video: Video
+    let list: [Video]
+    var inHistory = false
+    /// The channel whose page this is on.
+    var channelId: String?
+
+    var body: some View {
+        Button {
+            model.play(video, audioOnly: false, from: list)
+        } label: {
+            Label("Watch", systemImage: "play.rectangle")
+        }
+        Button {
+            model.play(video, audioOnly: true, from: list)
+        } label: {
+            Label("Listen (audio only)", systemImage: "headphones")
+        }
+        if video.progress != nil {
+            Button {
+                model.play(video, fromStart: true)
+            } label: {
+                Label("Start over", systemImage: "arrow.counterclockwise")
+            }
+        }
+        Button {
+            model.setWatched(video, !video.watched)
+        } label: {
+            Label(
+                video.watched ? "Mark as unwatched" : "Mark as watched",
+                systemImage: video.watched ? "eye.slash" : "eye"
+            )
+        }
+        DownloadActions(video: video)
+        if !video.channelId.isEmpty && video.channelId != channelId {
+            Button {
+                openChannel(ChannelRoute(id: video.channelId, title: video.channel))
+            } label: {
+                Label("Go to \(video.channel)", systemImage: "person.crop.square")
+            }
+        }
+        #if os(iOS)
+        Button {
+            model.detailsVideo = video
+        } label: {
+            Label("Details", systemImage: "info.circle")
+        }
+        #endif
+        ShareLink(item: video.watchURL)
+        if inHistory {
+            Button(role: .destructive) {
+                model.removeFromHistory(video)
+            } label: {
+                Label("Remove from history", systemImage: "minus.circle")
+            }
+        }
+    }
+}
+
+#if os(iOS)
+/// ⋯ beside a card's title: the menu, for those who don't think to long-press.
+private struct MoreButton: View {
+    let menu: VideoMenu
+    let title: String
+
+    var body: some View {
+        Menu { menu } label: {
+            Image(systemName: "ellipsis")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.secondary)
+                .frame(width: VideoCard.moreWidth, height: 40)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("More for \(title)")
+    }
+}
+
+/// A card gives a little under the finger.
+private struct CardButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+#endif
 
 /// Tap plays, from this list (Vision Pro's watch window shows what comes after it). On
 /// the Mac a click selects (at once) and a double click plays.
@@ -101,8 +155,20 @@ private struct PlayOnTap: ViewModifier {
             content
                 .onTapGesture(count: 2) { model.play(video, from: list) }
                 .simultaneousGesture(TapGesture().onEnded { split.selected = video })
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { model.play(video, from: list) }
         } else {
-            content.onTapGesture { model.play(video, from: list) }
+            #if os(iOS)
+            Button { model.play(video, from: list) } label: { content }
+                .buttonStyle(CardButtonStyle())
+                .accessibilityValue(video.watched ? "Watched" : video.progress.map { "\(Int($0 * 100)) percent watched" } ?? "")
+            #else
+            content
+                .onTapGesture { model.play(video, from: list) }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+            #endif
         }
     }
 }
@@ -113,10 +179,13 @@ struct VideoCard: View {
     /// The Mac's selection: a ring around the thumbnail.
     var selected = false
 
+    /// Room for ⋯ beside the title.
+    static let moreWidth: CGFloat = 36
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .bottomTrailing) {
-                Thumbnail(url: video.thumbnailURL)
+                Thumbnail(url: video.coverURL, fallback: video.thumbnailURL)
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .overlay {
@@ -160,6 +229,10 @@ struct VideoCard: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
+            .multilineTextAlignment(.leading)
+            #if os(iOS)
+            .padding(.trailing, Self.moreWidth)
+            #endif
         }
         .opacity(video.watched ? 0.55 : 1)
         .contentShape(Rectangle())
@@ -171,18 +244,21 @@ struct VideoCard: View {
 /// its image, so a long list doesn't keep hundreds of them in memory.
 struct Thumbnail: View {
     let url: URL?
+    /// Instead, if `url` has no picture or can't be reached (offline, one of the two is
+    /// usually cached).
+    var fallback: URL?
     @State private var loaded: PlatformImage?
 
     var body: some View {
         Rectangle()
             .fill(.quaternary)
             .overlay {
-                if let image = loaded ?? ThumbnailCache.shared.cached(url) {
+                if let image = loaded ?? ThumbnailCache.shared.cached(url) ?? ThumbnailCache.shared.cached(fallback) {
                     Image(platformImage: image).resizable().aspectRatio(contentMode: .fill)
                 }
             }
             .clipped()
-            .task(id: url) { loaded = await ThumbnailCache.shared.image(for: url) }
+            .task(id: url) { loaded = await ThumbnailCache.shared.image(for: url, or: fallback) }
             .onDisappear { loaded = nil }
     }
 }
@@ -198,12 +274,12 @@ final class ThumbnailCache: @unchecked Sendable {
     private let session: URLSession
 
     private init() {
-        // mqdefault decodes to 320×180 (230 KB): about 100 of them.
-        images.totalCostLimit = 24 << 20
+        // A card's picture decodes to 640×480 (1.2 MB): about 40 of them.
+        images.totalCostLimit = 48 << 20
         let config = URLSessionConfiguration.default
         let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("thumbnails", isDirectory: true)
-        // ~10 KB each. Decoded images are the memory cache.
+        // ~30 KB each. Decoded images are the memory cache.
         config.urlCache = URLCache(memoryCapacity: 0, diskCapacity: 100 << 20, directory: directory)
         session = URLSession(configuration: config)
         #if canImport(UIKit)
@@ -219,20 +295,36 @@ final class ThumbnailCache: @unchecked Sendable {
         url.flatMap { images.object(forKey: $0 as NSURL) }
     }
 
-    /// Decoded off the main thread, ready to draw.
-    func image(for url: URL?) async -> PlatformImage? {
-        guard let url else { return nil }
-        if let hit = cached(url) { return hit }
-        var data = try? await session.data(from: url).0
+    /// Decoded off the main thread, ready to draw. `fallback`: if there's nothing at `url`.
+    func image(for url: URL?, or fallback: URL? = nil) async -> PlatformImage? {
+        for url in [url, fallback].compactMap({ $0 }) {
+            if let hit = cached(url) { return hit }
+            guard !Task.isCancelled else { return nil }
+            if let image = await load(url) { return image }
+        }
+        return nil
+    }
+
+    private func load(_ url: URL) async -> PlatformImage? {
+        var request = URLRequest(url: url)
+        // In Low Data Mode, cards make do with the small ones.
+        request.allowsConstrainedNetworkAccess = url.pathExtension != "webp"
+        var data = await data(for: request)
         if data == nil {
             // Offline, a thumbnail seen before still shows (Downloads).
-            let offline = URLRequest(url: url, cachePolicy: .returnCacheDataDontLoad)
-            data = try? await session.data(for: offline).0
+            data = await self.data(for: URLRequest(url: url, cachePolicy: .returnCacheDataDontLoad))
         }
         guard let data, let image = await PlatformImage.decoded(data) else { return nil }
         let cost = image.decodedCost ?? data.count
         images.setObject(image, forKey: url as NSURL, cost: cost)
         return image
+    }
+
+    /// `nil` for an error page too: YouTube answers 404 with a grey picture.
+    private func data(for request: URLRequest) async -> Data? {
+        guard let (data, response) = try? await session.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return data
     }
 }
 
@@ -251,22 +343,6 @@ struct ProgressBar: View {
         }
         .frame(height: 4)
         .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: cornerRadius, bottomTrailingRadius: cornerRadius))
-    }
-}
-
-/// Centered icon + text for empty and error states.
-struct EmptyState: View {
-    let icon: String
-    let title: String
-    let message: String
-
-    var body: some View {
-        ContentUnavailableView {
-            Label(title, systemImage: icon)
-        } description: {
-            Text(message)
-        }
-        .padding(.top, 80)
     }
 }
 

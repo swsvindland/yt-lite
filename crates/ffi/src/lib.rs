@@ -2,8 +2,8 @@
 //! blocking (network or SQLite); the apps call them from background threads.
 
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use yt_lite_core::auth::{Auth, DEFAULT_KEYRING_SERVICE, LoopbackSignIn, NotSignedIn};
@@ -11,11 +11,11 @@ use yt_lite_core::config::{Config, Paths};
 use yt_lite_core::db::{self, ChannelRow, Db, DownloadRow, FeedQuery, VideoRow};
 use yt_lite_core::feed::channels::{self as vetting, ChannelStats};
 use yt_lite_core::feed::foryou::ForYouSource;
-use yt_lite_core::feed::pipeline::{self, Services};
+use yt_lite_core::feed::pipeline::{self, Services, Vetting};
 use yt_lite_core::feed::query::{EXPLORE_TOPICS, QuerySource};
 use yt_lite_core::feed::subscriptions::SubscriptionsSource;
 use yt_lite_core::feed::{FeedKind, FeedSource, Fetched, Retain};
-use yt_lite_core::net::Http;
+use yt_lite_core::net::{self, Http};
 use yt_lite_core::offline::{self, LocalFile, SmartPolicy};
 use yt_lite_core::resolve::innertube::InnertubeResolver;
 use yt_lite_core::resolve::{Prefs, StreamResolver, hls};
@@ -61,6 +61,12 @@ impl From<anyhow::Error> for FfiError {
     fn from(e: anyhow::Error) -> Self {
         if e.downcast_ref::<NotSignedIn>().is_some() {
             FfiError::NotSignedIn
+        } else if net::is_unreachable(&e) {
+            // The details ("nodename nor servname provided") only help here.
+            log::warn!("no connection: {e:#}");
+            FfiError::Failed {
+                reason: "Couldn't reach YouTube. Check your internet connection.".into(),
+            }
         } else {
             FfiError::Failed {
                 reason: format!("{e:#}"),
@@ -333,6 +339,8 @@ pub struct YtLite {
     for_you: ForYouSource,
     explore: QuerySource,
     search: QuerySource,
+    /// Held while a search's results go into the database and come back out.
+    query_turn: Mutex<()>,
     /// See `set_hide_low_effort`.
     hide_low_effort: AtomicBool,
     /// `video_info`, recently fetched.
@@ -390,6 +398,7 @@ impl YtLite {
             for_you: ForYouSource,
             explore: QuerySource::explore(),
             search: QuerySource::search(),
+            query_turn: Mutex::new(()),
             hide_low_effort: AtomicBool::new(true),
             details: details::Cache::new(details::CACHE_CAP, details::CACHE_TTL),
         }))
@@ -577,8 +586,15 @@ impl YtLite {
 
     pub fn search(&self, query: String) -> Result<Vec<Video>> {
         self.search.set_query(&query);
-        self.refresh(Feed::Search)?;
-        self.videos(Feed::Search, false)
+        self.query(QuerySource::search(), &query, Vetting::Now)
+    }
+
+    /// `search` without waiting for its channels to be vetted (a request per
+    /// channel not seen before): show these, then take out what
+    /// `mass_produced` names.
+    pub fn search_unvetted(&self, query: String) -> Result<Vec<Video>> {
+        self.search.set_query(&query);
+        self.query(QuerySource::search(), &query, Vetting::Later)
     }
 
     pub fn explore_topics(&self) -> Vec<String> {
@@ -589,13 +605,39 @@ impl YtLite {
     }
 
     pub fn explore(&self, topic: u32) -> Result<Vec<Video>> {
-        let (_, query) = EXPLORE_TOPICS
-            .get(topic as usize)
-            .copied()
-            .unwrap_or(EXPLORE_TOPICS[0]);
+        let query = explore_query(topic);
         self.explore.set_query(query);
-        self.refresh(Feed::Explore)?;
-        self.videos(Feed::Explore, false)
+        self.query(QuerySource::explore(), query, Vetting::Now)
+    }
+
+    /// `explore`, as `search_unvetted` is to `search`.
+    pub fn explore_unvetted(&self, topic: u32) -> Result<Vec<Video>> {
+        let query = explore_query(topic);
+        self.explore.set_query(query);
+        self.query(QuerySource::explore(), query, Vetting::Later)
+    }
+
+    /// Vets the channels of these videos, and returns the videos to leave out
+    /// of For you, Explore and Search (none if `set_hide_low_effort` is off).
+    /// Never those of channels you subscribe to.
+    pub fn mass_produced(&self, ids: Vec<String>) -> Result<Vec<String>> {
+        let db = &self.services.db;
+        let channels: Vec<(String, String)> = db
+            .videos_by_ids(&ids)?
+            .into_iter()
+            .map(|r| (r.channel_id, r.channel_title))
+            .collect();
+        vetting::vet(&self.services, &channels, &|_| {})?;
+        if !self.hide_low_effort.load(Ordering::Relaxed) {
+            return Ok(Vec::new());
+        }
+        Ok(db.low_effort_videos(&ids)?)
+    }
+
+    /// The device moved to another network (Wi-Fi to cellular): kept
+    /// connections are no use any more.
+    pub fn network_changed(&self) {
+        self.services.http.network_changed();
     }
 
     /// Videos played or marked watched, most recent first.
@@ -802,6 +844,21 @@ impl YtLite {
 }
 
 impl YtLite {
+    /// One search, from request to list. Several can run at once (tapping
+    /// through Explore's topics): each gets its own results, though they
+    /// share the feed's place in the database.
+    fn query(&self, source: QuerySource, query: &str, vetting: Vetting) -> Result<Vec<Video>> {
+        source.set_query(query);
+        let fetched = source.fetch(&self.services, &|_| {})?;
+        let _turn = self.query_turn.lock().unwrap_or_else(|e| e.into_inner());
+        pipeline::process(source.kind(), fetched, vetting, &self.services, &|_| {})?;
+        let feed = match source.kind() {
+            FeedKind::Explore => Feed::Explore,
+            _ => Feed::Search,
+        };
+        self.videos(feed, false)
+    }
+
     /// Caches a page of a channel's videos (Shorts filter included) and
     /// returns them as listed.
     fn channel_page_videos(&self, items: Vec<yt_lite_core::feed::FeedItem>) -> Result<Vec<Video>> {
@@ -810,7 +867,8 @@ impl YtLite {
             items,
             retain: Retain::OnlyFetched,
         };
-        pipeline::process(FeedKind::Channel, fetched, &self.services, &|_| {})?;
+        let vetting = Vetting::Later;
+        pipeline::process(FeedKind::Channel, fetched, vetting, &self.services, &|_| {})?;
         let rows = self.services.db.videos_by_ids(&ids)?;
         Ok(rows.into_iter().map(Video::from).collect())
     }
@@ -820,14 +878,21 @@ impl YtLite {
             max_tier: max_height,
             ..Prefs::default()
         };
-        let r = self.resolver.resolve(id, &prefs)?;
+        let http = &self.services.http;
+        let r = std::thread::scope(|scope| {
+            if audio_only {
+                // The master playlist is fetched next: connect meanwhile.
+                scope.spawn(|| http.preconnect(hls::ORIGIN));
+            }
+            self.resolver.resolve(id, &prefs)
+        })?;
         let Some(master) = r.hls else {
             return Err(FfiError::Failed {
                 reason: "YouTube returned no playable stream for this video".into(),
             });
         };
         let url = if audio_only {
-            match hls::fetch_audio_rendition(&self.services.http, &master) {
+            match hls::fetch_audio_rendition(http, &master) {
                 Ok(Some(audio)) => audio,
                 Ok(None) => master,
                 Err(e) => {
@@ -867,6 +932,13 @@ impl YtLite {
             start_secs: 0.0,
         })
     }
+}
+
+fn explore_query(topic: u32) -> &'static str {
+    EXPLORE_TOPICS
+        .get(topic as usize)
+        .unwrap_or(&EXPLORE_TOPICS[0])
+        .1
 }
 
 fn now() -> i64 {

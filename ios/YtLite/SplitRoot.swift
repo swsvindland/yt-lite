@@ -175,11 +175,11 @@ struct HistoryScreen: View {
             .refreshable { await reload() }
         }
         .task { await reload() }
-        .onChange(of: model.listsVersion) { Task { await reload() } }
+        .reloadsWithLists { await reload() }
     }
 
     private func reload() async {
-        if let fresh = try? await model.history() { videos = fresh }
+        if let fresh = try? await model.history(), fresh != videos { videos = fresh }
         loaded = true
     }
 }

@@ -371,7 +371,9 @@ Logged-out InnerTube again (`youtube/channel.rs`):
   already loaded (its page) into Subscriptions at once; the next refresh fetches the rest by RSS.
 
 **Vetting.** For you, Explore and Search show channels YouTube picked, so yt-lite reads each new
-channel's About panel (once a month per channel, at most 120 a refresh, 8 at a time):
+channel's About panel (once a month per channel, at most 120 a refresh, 8 at a time). The Apple
+app shows Search and Explore results before that and takes the flagged ones out a moment later
+(`search_unvetted`, `mass_produced`); the other apps wait for it:
 
 - **Mass-produced** (`low_effort`): younger than two years, 40 or more uploads, averaging two or
   more a week since it joined (over at least four weeks). That's what AI-generated channels look

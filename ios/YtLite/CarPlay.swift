@@ -97,7 +97,11 @@ final class CarPlayController: NSObject, CPTabBarTemplateDelegate {
         let model = model
         let list = VideoList(
             title: name, empty: ("No videos", "Nothing popular here this week."),
-            load: { try await model.explore(topic: index) }
+            load: {
+                let videos = try await model.explore(topic: index)
+                let hidden = await model.massProduced(in: videos)
+                return videos.filter { !hidden.contains($0.id) }
+            }
         )
         topic = list
         render(list)
@@ -219,7 +223,7 @@ final class CarPlayController: NSObject, CPTabBarTemplateDelegate {
     // MARK: Thumbnails
 
     private func thumbnail(for video: Video) async -> UIImage? {
-        guard let image = await ThumbnailCache.shared.image(for: video.thumbnailURL) else { return nil }
+        guard let image = await ThumbnailCache.shared.image(for: video.thumbnailURL, or: video.coverURL) else { return nil }
         let art = square(image)
         thumbnails.setObject(art, forKey: video.id as NSString)
         return art

@@ -86,8 +86,10 @@ In Xcode, pick the destination: an iPhone, iPad or simulator; **My Mac**; or an 
   (everything played or marked watched, most recent first, with progress; remove videos or clear
   it) and, behind the gear, **Settings** (account, max quality, hide watched, hide mass-produced
   channels).
-- Pull to refresh; long-press a video to mark it watched/unwatched, start it over, go to its
-  channel, share it, or (in History) remove it.
+- Pull to refresh; ⋯ on a video (or a long-press) to listen, download, mark it watched/unwatched,
+  start it over, go to its channel, share it, or (in History) remove it.
+- Search keeps your last 10 searches, on this device only. Explore keeps each topic's videos for
+  15 minutes, so going back to one is instant.
 - **Details** (long-press → *Details*, also on Downloads): a sheet with the video's actions,
   views, likes, estimated dislikes with the liked share, YouTube's date and the description.
   Its links open in the browser; a timestamp plays the video from there. The system player has
@@ -102,6 +104,8 @@ In Xcode, pick the destination: an iPhone, iPad or simulator; **My Mac**; or an 
   30 s; the rules live in `yt-lite-core` (`progress.rs`), shared with the other apps.
 - Playback: `AVPlayerViewController` presented modally with the resolver's HLS stream. You get
   native controls, Picture in Picture and AirPlay, capped with `preferredMaximumResolution`.
+  Playback starts as the player slides up, and the system player is loaded shortly after launch
+  (`PlayerPresenter.warmUp`), which the first video would otherwise wait for.
 - **Keep playing in background** (Settings, on by default): when you lock the phone or switch
   apps, video keeps playing as audio. It uses `audiovisualBackgroundPlaybackPolicy` and detaches
   the player from its view in the background, and drops the stream to its smallest variant
@@ -123,7 +127,9 @@ In Xcode, pick the destination: an iPhone, iPad or simulator; **My Mac**; or an 
     then `log show <archive> --predicate 'subsystem == "yt-lite"'`.
 - **Audio only** (Settings default, or long-press a video → *Listen*): plays the HLS master's
   audio-only rendition (AAC, about 130 kbps instead of several Mbps), with no video decoding. It
-  plays in a mini player above the tab bar with the same lock-screen controls. It doesn't use the
+  plays in a mini player above the tab bar (iOS 26.1's tab bar accessory where there is one) with
+  the same lock-screen controls; tap it for the full player, with a scrubber and *Watch the
+  video* (`AudioPlayerViews.swift`). It doesn't use the
   single AAC file from `adaptiveFormats`. googlevideo throttles requests for more than about
   10 MB to ~32 KB/s, and AVPlayer fetches a progressive file in one request, so anything longer
   than ~10 minutes never started (verified 2026-10-09). HLS segments are a few seconds each. If a
@@ -132,17 +138,21 @@ In Xcode, pick the destination: an iPhone, iPad or simulator; **My Mac**; or an 
   History (pick up where you left off).
   Choosing a video plays it audio only and opens the system Now Playing screen (the same
   `NowPlaying` metadata and ±15 s controls). See [CarPlay](#carplay) for the entitlement.
-- Thumbnails load straight from `i.ytimg.com` through `ThumbnailCache` (`VideoViews.swift`):
-  about 100 decoded images in memory, emptied when the app goes to the background, over a 100 MB
-  disk cache of the JPEGs. Cards that scroll away let go of theirs.
+- Thumbnails load straight from `i.ytimg.com` through `ThumbnailCache` (`VideoViews.swift`): 640
+  pixels wide on cards (about 30 KB), 320 in small rows and for old videos that have nothing
+  larger. At most 48 MB of decoded images in memory (about 40), emptied when the app goes to the
+  background, over a 100 MB disk cache. Cards that scroll away let go of theirs.
+- The core keeps its connections to YouTube open for a minute, so a tap after some scrolling skips
+  the handshake; the app tells it when the network changes (`AppModel.watchNetwork`).
 - **Battery:** nothing ticks in the background. The mini player's clock stops, the lists reload
-  only while the app is on screen (once on return if anything changed, rather than on every pause
+  only while they're on screen (once on return if anything changed, rather than on every pause
   and progress save), and the lock screen extrapolates the time itself.
 - **Downloads**: long-press a video → *Download* or *Download audio only*; a badge marks
   downloaded videos, and You → Downloads lists them with progress and the space they use. See
   [Downloads](#downloads).
 - Data lives in the app container (`Application Support/yt-lite`), and the refresh token in the
-  iOS Keychain.
+  iOS Keychain, for this device only: it isn't in backups and doesn't move to a new phone. It can
+  be read once the phone has been unlocked after a restart.
 
 ## iPad
 
@@ -407,9 +417,10 @@ TestFlight builds are no exception: a build without it never shows up on the car
   5. Check before uploading: `codesign -d --entitlements :- <archive>/Products/Applications/YtLite.app`
      must list `com.apple.developer.carplay-audio`.
 
-With the phone locked, the Keychain can't be read, so Subscriptions refreshes from the cached
-channel list (RSS needs no sign-in) and the subscription list itself updates the next time the
-phone is unlocked.
+Until the phone has been unlocked once after a restart, the Keychain can't be read, so
+Subscriptions refreshes from the cached channel list (RSS needs no sign-in) and the subscription
+list itself updates once it has been. (A sign-in saved by build 7 or earlier can't be read whenever
+the phone is locked; signing out and in again saves it the new way.)
 
 ## Design notes
 

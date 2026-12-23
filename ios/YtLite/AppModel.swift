@@ -1,5 +1,7 @@
 import Foundation
+import Network
 import Observation
+import os
 
 /// A video ready for the player.
 struct PlayItem: Identifiable {
@@ -88,6 +90,7 @@ final class AppModel {
             core.setHideLowEffort(hide: hideLowEffort)
             self.core = core
             CloudSync.shared.attach(core)
+            watchNetwork(core)
             Task { await checkSignIn() }
             #if DEBUG
             playFirstForScreenshot()
@@ -106,6 +109,23 @@ final class AppModel {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         return root
     }
+
+    /// The core keeps its connections to YouTube open for the next tap. They're gone once
+    /// the device leaves the network they were made on, or slept.
+    private func watchNetwork(_ core: YtLite) {
+        // "": not known yet. nil: no network.
+        let last = OSAllocatedUnfairLock<String?>(initialState: "")
+        network.pathUpdateHandler = { path in
+            let now = path.status == .satisfied ? path.availableInterfaces.first?.name : nil
+            let before = last.withLock { last in
+                defer { last = now }
+                return last
+            }
+            if now != nil, before != "", now != before { core.networkChanged() }
+        }
+        network.start(queue: DispatchQueue(label: "yt-lite.network", qos: .utility))
+    }
+    @ObservationIgnored private let network = NWPathMonitor()
 
     /// Also run when the app becomes active: if CarPlay launched it while the
     /// phone was locked, the Keychain couldn't be read then.
@@ -154,14 +174,12 @@ final class AppModel {
         }
     }
 
-    /// `videos` with their watched state and progress re-read from the
-    /// cache, in the same order (Explore and Search keep their own lists).
-    func refreshed(_ videos: [Video], from feed: Feed) async -> [Video] {
-        guard let core, !videos.isEmpty,
-              let fresh = try? await background({ try core.videos(feed: feed, hideWatched: false) })
-        else { return videos }
-        let byId = Dictionary(fresh.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return videos.map { byId[$0.id] ?? $0 }
+    /// `videos` as the cache has them now (watched state, progress), by id. Explore, Search
+    /// and channel pages keep their own lists: put these in with `updated(with:)`, which
+    /// leaves alone what the list has gained or lost since.
+    func latest(_ videos: [Video]) async -> [String: Video] {
+        let fresh = await self.videos(ids: videos.map(\.id)) ?? []
+        return Dictionary(fresh.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
     func refresh(_ feed: Feed) async throws {
@@ -169,14 +187,24 @@ final class AppModel {
         _ = try await background { try core.refresh(feed: feed) }
     }
 
+    /// Show these at once, then take out `massProduced(in:)`: checking the channels takes a
+    /// request for each new one, and few turn out to be mass-produced.
     func search(_ query: String) async throws -> [Video] {
         guard let core else { return [] }
-        return try await background { try core.search(query: query) }
+        return try await background { try core.searchUnvetted(query: query) }
     }
 
+    /// As `search`.
     func explore(topic: Int) async throws -> [Video] {
         guard let core else { return [] }
-        return try await background { try core.explore(topic: UInt32(topic)) }
+        return try await background { try core.exploreUnvetted(topic: UInt32(topic)) }
+    }
+
+    /// The ids of those to leave out of Explore and Search (none if that's off in Settings).
+    func massProduced(in videos: [Video]) async -> Set<String> {
+        guard let core, !videos.isEmpty else { return [] }
+        let ids = videos.map(\.id)
+        return Set((try? await background { try core.massProduced(ids: ids) }) ?? [])
     }
 
     var exploreTopics: [String] { core?.exploreTopics() ?? [] }
@@ -266,9 +294,10 @@ final class AppModel {
         from list: [Video]? = nil
     ) {
         if let list { playedFrom = list }
-        // The player isn't presented under the Details sheet.
-        detailsVideo = nil
         let wantAudio = audioOnly ?? self.audioOnly
+        // The player isn't presented under a sheet.
+        detailsVideo = nil
+        if !wantAudio { AudioPlayer.shared.showsPlayer = false }
         Task {
             do {
                 try await start(video, audioOnly: wantAudio, fromStart: fromStart, startAt: startAt)
@@ -418,7 +447,12 @@ func describe(_ error: Error) -> String {
 extension Video: Identifiable {}
 
 extension Video {
+    /// 320×180, about 12 KB: small pictures. Every video has one.
     var thumbnailURL: URL? { URL(string: "https://i.ytimg.com/vi/\(id)/mqdefault.jpg") }
+
+    /// 640×360 (in a 4:3 frame), about 30 KB: cards, which are some 1,100 pixels wide on a
+    /// phone. Old low-resolution videos don't have one.
+    var coverURL: URL? { URL(string: "https://i.ytimg.com/vi_webp/\(id)/sddefault.webp") }
 
     var durationText: String? {
         if live { return "LIVE" }
@@ -451,5 +485,11 @@ extension Video {
 
     private static func relative(_ unix: Int64) -> String {
         relativeFormatter.localizedString(for: Date(timeIntervalSince1970: TimeInterval(unix)), relativeTo: .now)
+    }
+}
+
+extension [Video] {
+    func updated(with latest: [String: Video]) -> [Video] {
+        map { latest[$0.id] ?? $0 }
     }
 }

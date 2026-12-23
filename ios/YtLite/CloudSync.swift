@@ -458,7 +458,7 @@ final class CloudEngine: CKSyncEngineDelegate, @unchecked Sendable {
                  .requestRateLimited, .notAuthenticated, .operationCancelled, .accountTemporarilyUnavailable:
                 break // The engine tries these again itself.
             default:
-                Self.log.error("\(id.recordName, privacy: .public) refused: \(failure.error.localizedDescription, privacy: .public)")
+                Self.log.error("\(id.recordName, privacy: .private(mask: .hash)) refused: \(failure.error.localizedDescription, privacy: .public)")
                 _ = lock.withLock { refused.insert(id.recordName) }
                 problem(failure.error)
             }

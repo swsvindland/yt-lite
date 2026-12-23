@@ -64,10 +64,12 @@ struct ChannelScreen: View {
                 }
             }
             if videos.isEmpty {
-                if loading {
-                    ProgressView().padding(.top, 80)
-                } else if let failure {
-                    EmptyState(icon: "exclamationmark.triangle", title: "Couldn't load", message: failure)
+                if let failure, !loading {
+                    EmptyState(icon: "exclamationmark.triangle", title: "Couldn't load", message: failure) {
+                        Task { await load() }
+                    }
+                } else if loading {
+                    VideoGridPlaceholder().padding(.top, 8)
                 } else if channel != nil {
                     EmptyState(icon: "tray", title: "No videos", message: "This channel has no videos yet, or only Shorts.")
                 }
@@ -80,8 +82,10 @@ struct ChannelScreen: View {
         .inlineNavigationTitle()
         .refreshable { await load() }
         .task { if channel == nil { await load() } }
-        .onChange(of: model.listsVersion) {
-            Task { if let fresh = await model.videos(ids: videos.map(\.id)) { videos = fresh } }
+        .reloadsWithLists {
+            let latest = await model.latest(videos)
+            let fresh = videos.updated(with: latest)
+            if fresh != videos { videos = fresh }
         }
     }
 
@@ -157,6 +161,8 @@ private struct ChannelHeader: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                     .onTapGesture { expanded.toggle() }
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint(expanded ? "Shows less" : "Shows all of it")
             }
         }
         .padding()
@@ -243,7 +249,7 @@ struct SubscriptionsListScreen: View {
                 EmptyState(
                     icon: "person.2",
                     title: "No subscriptions",
-                    message: "Find channels in Search, or long-press a video and go to its channel, then subscribe."
+                    message: "Find channels in Search, or \(ThisDevice.openMenu.lowercased()) and go to its channel, then subscribe."
                 )
             }
         }

@@ -102,7 +102,7 @@ final class NowPlaying {
             image = PlatformImage(data: data)
         }
         // Offline (playing a download): the list's thumbnail is likely cached.
-        if image == nil { image = await ThumbnailCache.shared.image(for: video.thumbnailURL) }
+        if image == nil { image = await ThumbnailCache.shared.image(for: video.thumbnailURL, or: video.coverURL) }
         guard let image else { return }
         info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
         publish()

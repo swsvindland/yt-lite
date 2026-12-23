@@ -18,6 +18,7 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
     private var inPictureInPicture = false
     /// The video the current controller (or background player) plays.
     private var videoID: String?
+    private var warm = false
 
     override init() {
         super.init()
@@ -49,8 +50,23 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
         videoID = item.video.id
         follow(player, item, backgroundPlayback: backgroundPlayback)
 
-        presentOnTop(controller) {
-            player.play()
+        // Playing as the screen slides up, not once it has: the first picture is there
+        // sooner than the animation ends.
+        presentOnTop(controller) { player.play() }
+    }
+
+    /// Loads the system player before it's first needed, which otherwise holds up the first
+    /// video after launch. Waits for a moment when nothing is being scrolled.
+    func warmUp() {
+        guard current == nil, !warm else { return }
+        RunLoop.main.perform(inModes: [.default]) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.current == nil, !self.warm else { return }
+                self.warm = true
+                let controller = AVPlayerViewController()
+                controller.player = AVPlayer()
+                controller.loadViewIfNeeded()
+            }
         }
     }
 
@@ -91,14 +107,15 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
 
     /// Presents on the frontmost screen. One on its way out (the Details sheet closes
     /// as its Play or a timestamp starts the video) can't present: wait until it's gone.
-    private func presentOnTop(_ controller: UIViewController, completion: @escaping () -> Void) {
+    /// `starting` runs as it does.
+    private func presentOnTop(_ controller: UIViewController, starting: @escaping () -> Void) {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         guard var top = scenes.flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController else { return }
         while let presented = top.presentedViewController {
             if presented.isBeingDismissed {
                 let retry: () -> Void = { [weak self] in
                     guard self?.current === controller else { return }
-                    self?.presentOnTop(controller, completion: completion)
+                    self?.presentOnTop(controller, starting: starting)
                 }
                 // `animate` returns false (and never calls back) when it can't follow the transition.
                 if presented.transitionCoordinator?.animate(alongsideTransition: nil, completion: { _ in retry() }) != true {
@@ -108,7 +125,8 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
             }
             top = presented
         }
-        top.present(controller, animated: true, completion: completion)
+        top.present(controller, animated: true)
+        starting()
     }
 
     func stop() {

@@ -9,7 +9,7 @@ struct YtLiteApp: App {
 
     init() {
         // Keep audio playing in the background and allow Picture in Picture.
-        PlaybackSession.configureAudio()
+        PlaybackSession.prepareAudio()
         DownloadManager.shared.setUp()
         #if os(iOS)
         WatchBridge.shared.activate()
@@ -66,6 +66,7 @@ struct YtLiteApp: App {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @State private var audio = AudioPlayer.shared
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #else
@@ -88,12 +89,18 @@ struct RootView: View {
             }
             #endif
             .overlay {
-                if model.resolving {
-                    ProgressView("Opening…")
-                        .padding(20)
-                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
-                }
+                if model.resolving { OpeningNotice() }
             }
+            .sheet(isPresented: Binding(get: { audio.showsPlayer }, set: { audio.showsPlayer = $0 })) {
+                AudioPlayerSheet()
+            }
+            #if os(iOS)
+            .task {
+                // Once the first list has settled.
+                try? await Task.sleep(for: .seconds(1))
+                PlayerPresenter.shared.warmUp()
+            }
+            #endif
             .onChange(of: scenePhase, initial: true) { _, phase in
                 model.onScreen = phase != .background
                 switch phase {
@@ -130,9 +137,45 @@ struct RootView: View {
     }
 }
 
+/// Shown only if a video takes a while to open: most start in a fraction of a second, and a
+/// notice that flashes by is worse than none.
+private struct OpeningNotice: View {
+    @State private var visible = false
+
+    var body: some View {
+        ProgressView("Opening…")
+            .padding(20)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+            .opacity(visible ? 1 : 0)
+            .accessibilityHidden(!visible)
+            .task {
+                try? await Task.sleep(for: .milliseconds(400))
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeOut(duration: 0.15)) { visible = true }
+            }
+    }
+}
+
 /// iPhone: a tab per section, the mini player above the tab bar.
 struct PhoneTabs: View {
+    #if os(iOS)
+    @State private var audio = AudioPlayer.shared
+
     var body: some View {
+        if #available(iOS 26.1, *) {
+            // The system's place for one: it follows the tab bar.
+            tabs.tabViewBottomAccessory(isEnabled: audio.current != nil) { MiniPlayer(inTabBar: true) }
+        } else {
+            tabs.safeAreaInset(edge: .bottom) {
+                MiniPlayer().padding(.bottom, 52)
+            }
+        }
+    }
+    #else
+    var body: some View { tabs }
+    #endif
+
+    private var tabs: some View {
         TabView {
             FeedScreen(feed: .subscriptions, title: "Subscriptions")
                 .tabItem { Label("Subs", systemImage: "rectangle.stack") }
@@ -144,10 +187,6 @@ struct PhoneTabs: View {
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }
             YouScreen()
                 .tabItem { Label("You", systemImage: "person.crop.circle") }
-        }
-        .safeAreaInset(edge: .bottom) {
-            MiniPlayer()
-                .padding(.bottom, 52)
         }
     }
 }

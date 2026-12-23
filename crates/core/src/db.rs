@@ -914,6 +914,19 @@ impl Db {
         Ok(rows)
     }
 
+    /// Those of `ids` that [`FeedQuery::hide_low_effort`] leaves out of a feed.
+    pub fn low_effort_videos(&self, ids: &[String]) -> Result<Vec<String>> {
+        let json = serde_json::to_string(ids)?;
+        self.with(|c| {
+            let mut stmt = c.prepare_cached(&format!(
+                "SELECT id FROM videos
+                 WHERE id IN (SELECT value FROM json_each(?1))
+                   AND channel_id IN ({LOW_EFFORT_CHANNELS})"
+            ))?;
+            stmt.query_map([json], |r| r.get(0))?.collect()
+        })
+    }
+
     /// Videos played or marked watched, most recent first.
     pub fn history(&self, limit: u32) -> Result<Vec<VideoRow>> {
         self.with(|c| {
@@ -2079,8 +2092,11 @@ mod tests {
         let ids = |rows: Vec<VideoRow>| rows.into_iter().map(|r| r.id).collect::<Vec<_>>();
         assert_eq!(ids(db.feed(q(false)).unwrap()), ["ok", "slop"]);
         assert_eq!(ids(db.feed(q(true)).unwrap()), ["ok"]);
+        let listed = ["ok".to_string(), "slop".to_string(), "unknown".to_string()];
+        assert_eq!(db.low_effort_videos(&listed).unwrap(), ["slop"]);
         db.subscribe("UCslop", "", None).unwrap();
         assert_eq!(ids(db.feed(q(true)).unwrap()), ["ok", "slop"]);
+        assert!(db.low_effort_videos(&listed).unwrap().is_empty());
         // Subscribing keeps the title the vetting stored.
         assert_eq!(db.channel("UCslop").unwrap().unwrap().title, "Slop");
     }

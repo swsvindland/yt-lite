@@ -21,6 +21,7 @@ use crate::net::parallel_map;
 use crate::youtube::related;
 
 /// How many played videos seed the feed.
+/// They're fetched all at once: a round trip for the lot, not one per four.
 const SEEDS: usize = 10;
 /// Fallback seeds from subscriptions when little has been played yet.
 const MIN_SEEDS: usize = 4;
@@ -66,7 +67,7 @@ impl FeedSource for ForYouSource {
             "Finding videos related to {} you watched…",
             seeds.len()
         ));
-        let lists: Vec<Related> = parallel_map(&seeds, 4, |(id, weight)| Related {
+        let lists: Vec<Related> = parallel_map(&seeds, SEEDS, |(id, weight)| Related {
             weight: *weight,
             items: related::fetch(&s.http, id).unwrap_or_else(|e| {
                 log::warn!("related videos for {id}: {e:#}");

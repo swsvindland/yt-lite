@@ -19,7 +19,7 @@ struct DownloadsScreen: View {
                 EmptyState(
                     icon: "arrow.down.circle",
                     title: "No downloads",
-                    message: "\(ThisDevice.menuGesture) a video and choose Download to watch it offline. "
+                    message: "\(ThisDevice.openMenu) and choose Download to watch it offline. "
                         + "Smart downloads (in Settings) save new videos for you while your \(ThisDevice.name) charges."
                 )
                 .listRowBackground(Color.clear)
@@ -109,8 +109,25 @@ private struct DownloadItem: View {
     private var video: Video { download.video }
 
     var body: some View {
+        Button {
+            if download.state == .done { model.play(video) }
+        } label: {
+            row
+        }
+        .buttonStyle(.plain)
+        .swipeActions {
+            Button(role: .destructive) {
+                remove(video)
+            } label: {
+                Label(download.state == .done ? "Delete" : "Cancel", systemImage: "trash")
+            }
+        }
+        .contextMenu { menu }
+    }
+
+    private var row: some View {
         HStack(spacing: 12) {
-            Thumbnail(url: video.thumbnailURL)
+            Thumbnail(url: video.thumbnailURL, fallback: video.coverURL)
                 .frame(width: 112, height: 63)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(alignment: .bottom) {
@@ -133,55 +150,46 @@ private struct DownloadItem: View {
         }
         .opacity(video.watched && download.state == .done ? 0.55 : 1)
         .contentShape(Rectangle())
-        .onTapGesture {
-            if download.state == .done { model.play(video) }
+    }
+
+    @ViewBuilder private var menu: some View {
+        #if os(iOS)
+        Button {
+            model.detailsVideo = video
+        } label: {
+            Label("Details", systemImage: "info.circle")
         }
-        .swipeActions {
-            Button(role: .destructive) {
-                remove(video)
-            } label: {
-                Label(download.state == .done ? "Delete" : "Cancel", systemImage: "trash")
-            }
-        }
-        .contextMenu {
-            #if os(iOS)
+        #endif
+        if download.state == .done {
             Button {
-                model.detailsVideo = video
+                model.play(video, audioOnly: false)
             } label: {
-                Label("Details", systemImage: "info.circle")
+                Label("Watch", systemImage: "play.rectangle")
             }
-            #endif
-            if download.state == .done {
-                Button {
-                    model.play(video, audioOnly: false)
-                } label: {
-                    Label("Watch", systemImage: "play.rectangle")
-                }
-                Button {
-                    model.play(video, audioOnly: true)
-                } label: {
-                    Label("Listen (audio only)", systemImage: "headphones")
-                }
-            }
-            if download.smart {
-                Button {
-                    downloads.keep(video)
-                } label: {
-                    Label("Keep downloaded", systemImage: "pin")
-                }
-            }
-            if download.state == .failed {
-                Button {
-                    downloads.download(video, audioOnly: download.audioOnly)
-                } label: {
-                    Label("Try again", systemImage: "arrow.clockwise")
-                }
-            }
-            Button(role: .destructive) {
-                remove(video)
+            Button {
+                model.play(video, audioOnly: true)
             } label: {
-                Label(download.state == .done ? "Delete download" : "Cancel download", systemImage: "trash")
+                Label("Listen (audio only)", systemImage: "headphones")
             }
+        }
+        if download.smart {
+            Button {
+                downloads.keep(video)
+            } label: {
+                Label("Keep downloaded", systemImage: "pin")
+            }
+        }
+        if download.state == .failed {
+            Button {
+                downloads.download(video, audioOnly: download.audioOnly)
+            } label: {
+                Label("Try again", systemImage: "arrow.clockwise")
+            }
+        }
+        Button(role: .destructive) {
+            remove(video)
+        } label: {
+            Label(download.state == .done ? "Delete download" : "Cancel download", systemImage: "trash")
         }
     }
 

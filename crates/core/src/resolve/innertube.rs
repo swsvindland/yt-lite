@@ -139,6 +139,14 @@ impl StreamResolver for InnertubeResolver {
         }
         interpret(video_id, resp, prefs)
     }
+
+    /// `LOGIN_REQUIRED` isn't the only sign that a session is no good: YouTube
+    /// can go on answering it with streams that get a 403 (all but a clip
+    /// under a minute, on 2026-12-29). The next `resolve` replaces the saved
+    /// one.
+    fn new_session(&self) {
+        *self.visitor.lock().unwrap() = None;
+    }
 }
 
 /// Runs `player` (one request with the given visitor data), starting a new

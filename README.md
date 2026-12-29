@@ -86,7 +86,7 @@ runs it off its UI thread.
   [Video details](#video-details-cratescoresrcyoutubedetailsrs).
 
 The phone apps also **download videos for offline playback**: any video on request (or just its
-sound), and **smart downloads**, which keep the newest subscription uploads and then For you
+sound), and **smart downloads**, which keep the newest subscription uploads and some of For you
 ready to watch, up to a storage budget (5 GB by default), fetched while the phone charges on
 Wi-Fi and replaced once watched. See [Downloads](#downloads-cratescoresrcoffline).
 
@@ -238,8 +238,9 @@ A video is shown only after it has a cached **not-a-Short** verdict:
    wall) is inconclusive: the video stays hidden and is retried on the next refresh. The probe
    sends the `SOCS=CAI` consent cookie so EU users don't get the consent redirect.
 
-Videos with no duration yet stay hidden until enrichment fills one in. Without sign-in, the
-probe alone decides. At most 400 probes run per refresh.
+Videos with no duration yet stay hidden until enrichment fills one in. Without sign-in, or when
+the Data API refuses (a rejected sign-in, quota), the probe alone decides, and the duration is
+filled in once the API answers again. At most 400 probes run per refresh.
 
 ### Playback
 
@@ -343,7 +344,7 @@ Recommendations without signing in to YouTube. Logged out, YouTube's own home fe
 4. Listings include the duration, so the shared pipeline's Shorts filter rarely needs the Data
    API. Shorts shelves are skipped outright.
 
-Smart downloads fetch For you in this order, after your subscriptions. To see how the ranking
+Smart downloads fetch For you in this order, mixed with your subscriptions. To see how the ranking
 does on your own history (it learns from all but your last few days and shows where the channels
 and videos you then watched land, next to the old round-robin order):
 
@@ -430,15 +431,18 @@ Shared by the phone apps; the apps only decide *when* downloads run (see
   video is 78 MB and remuxes in about 60 ms. AVFoundation and ExoPlayer open, seek and decode
   every frame of the result; audio-only downloads are `.m4a` files made the same way.
 - **Smart downloads** (`plan.rs`, `Db::smart_candidates`): before each run, Subscriptions and For
-  you are refreshed. Candidates, most wanted first: videos you barely started, unwatched
-  subscription uploads (newest first, within `feed.max_age_days`), then For you in its order.
+  you are refreshed. Candidates, most wanted first: videos you barely started in the last two
+  days, then unwatched subscription uploads (newest first, within `feed.max_age_days`) with a For
+  you video, in its order, after every two.
   Live streams, Shorts and anything played and abandoned are left out. Candidates are downloaded
   in order while they fit the budget; one bigger than a quarter of the budget is skipped. Each
   run starts by deleting the ones you finished or got at least 10% into, before it touches the
   network, and those aren't fetched again. To make room, smart downloads delete what's no longer a
   candidate (oldest first), then the least wanted, never anything more wanted than the video
-  they're making room for. A smart download that fails is given up on (the next candidate takes
-  its place). With the Audio only setting on, smart downloads save just the sound.
+  they're making room for. A smart download that fails is left for 12 hours (the next candidate
+  takes its place). If YouTube refuses the streams it just handed out (HTTP 403), the download
+  starts over with a new visitor session; after three videos in a row refused even so, the run
+  stops. With the Audio only setting on, smart downloads save just the sound.
 - **Yours vs smart:** downloads you ask for don't count toward the budget and are never deleted
   for you (you get three tries before one is marked failed). Keeping a smart download makes it
   yours. Deleting any download stops smart downloads from fetching that video again.

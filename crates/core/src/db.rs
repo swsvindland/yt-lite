@@ -128,6 +128,8 @@ pub struct Candidate {
 #[derive(Clone, Copy, Debug)]
 pub struct CandidateLimits {
     pub in_progress: u32,
+    /// Only ones played in the last so many days.
+    pub in_progress_days: u32,
     pub subscriptions: u32,
     pub for_you: u32,
     /// Subscription uploads older than this are left out.
@@ -407,6 +409,19 @@ fn migrate(conn: &Connection) -> rusqlite::Result<()> {
             ON videos(max(coalesce(played_at, 0), coalesce(watched_at, 0)) DESC)
             WHERE played_at IS NOT NULL OR watched_at IS NOT NULL",
     )?;
+    // Builds up to 9 kept a session YouTube had stopped serving, and gave up
+    // on every smart download it refused: for weeks, all of them.
+    let first_time = conn.execute(
+        "INSERT OR IGNORE INTO meta(key, value) VALUES ('refused_downloads_retried', '1')",
+        [],
+    )? > 0;
+    if first_time {
+        conn.execute(
+            "DELETE FROM downloads
+             WHERE smart = 1 AND state = 2 AND error LIKE 'YouTube refused the download%'",
+            [],
+        )?;
+    }
     Ok(())
 }
 
@@ -788,14 +803,14 @@ impl Db {
         })
     }
 
-    /// Ids needing `videos.list`: not yet classified and no duration, plus
+    /// Ids needing `videos.list`: no duration (Shorts can do without), plus
     /// recent live/upcoming videos whose duration will change.
     pub fn ids_needing_details(&self, limit: u32) -> Result<Vec<String>> {
         let recent = Utc::now().timestamp() - 7 * 86_400;
         self.with(|c| {
             let mut stmt = c.prepare(
                 "SELECT id FROM videos
-                 WHERE (short IS NULL AND duration_secs IS NULL AND link_hint != 1 AND enrich_attempts < ?1)
+                 WHERE (short IS NOT 1 AND duration_secs IS NULL AND link_hint != 1 AND enrich_attempts < ?1)
                     OR (live = 1 AND published > ?2)
                  ORDER BY published DESC LIMIT ?3",
             )?;
@@ -1285,6 +1300,18 @@ impl Db {
         })
     }
 
+    /// Forgets smart downloads that failed and were asked for before `before`
+    /// (Unix seconds), so they can be tried again.
+    pub fn forget_failed_smart(&self, before: i64) -> Result<()> {
+        self.with(|c| {
+            c.execute(
+                "DELETE FROM downloads WHERE smart = 1 AND state = 2 AND requested_at < ?1",
+                [before],
+            )
+            .map(drop)
+        })
+    }
+
     /// The user removed it: forgets the file (returned, to delete) and keeps
     /// a note so smart downloads don't fetch it again.
     pub fn remove_download(&self, id: &str) -> Result<Option<String>> {
@@ -1314,13 +1341,15 @@ impl Db {
     }
 
     /// What smart downloads should hold, most wanted first: videos you
-    /// barely started, then unwatched subscription uploads (newest first),
-    /// then For you in its order. Live streams, Shorts, videos without a
+    /// barely started in the last few days, then unwatched subscription
+    /// uploads (newest first) with a For you video, in its order, after every
+    /// two: there are always more uploads than fit. Live streams, Shorts, videos without a
     /// duration, ones you're [`WATCHED_ENOUGH`] into, ones whose download
     /// was removed or failed, and For you's mass-produced channels are left
     /// out.
     pub fn smart_candidates(&self, limits: CandidateLimits) -> Result<Vec<Candidate>> {
-        let cutoff = Utc::now().timestamp() - i64::from(limits.max_age_days) * 86_400;
+        let days_ago = |days: u32| Utc::now().timestamp() - i64::from(days) * 86_400;
+        let cutoff = days_ago(limits.max_age_days);
         let usable = format!(
             "v.short = 0 AND v.live = 0 AND v.duration_secs > 0
             AND v.watched_at IS NULL
@@ -1337,10 +1366,13 @@ impl Db {
             let mut out: Vec<Candidate> = c
                 .prepare_cached(&format!(
                     "SELECT v.id, v.duration_secs FROM videos v
-                     WHERE v.resume_secs IS NOT NULL AND {usable}
+                     WHERE v.resume_secs IS NOT NULL AND v.played_at >= ?2 AND {usable}
                      ORDER BY v.played_at DESC LIMIT ?1"
                 ))?
-                .query_map([limits.in_progress], candidate)?
+                .query_map(
+                    params![limits.in_progress, days_ago(limits.in_progress_days)],
+                    candidate,
+                )?
                 .collect::<rusqlite::Result<_>>()?;
             // Played for a few seconds and left: not interested.
             let subscriptions = c
@@ -1363,13 +1395,38 @@ impl Db {
                 ))?
                 .query_map(params![FeedKind::Home.as_str(), limits.for_you], candidate)?
                 .collect::<rusqlite::Result<Vec<_>>>()?;
-            for c in subscriptions.into_iter().chain(for_you) {
+            let (mut subscriptions, mut for_you) = (subscriptions.into_iter(), for_you.into_iter());
+            let mixed = std::iter::from_fn(|| {
+                let next: Vec<Candidate> =
+                    subscriptions.by_ref().take(2).chain(for_you.next()).collect();
+                (!next.is_empty()).then_some(next)
+            });
+            for c in mixed.flatten() {
                 if !out.iter().any(|o| o.id == c.id) {
                     out.push(c);
                 }
             }
             Ok(out)
         })
+    }
+
+    /// As if everything played had been played `secs` earlier.
+    #[cfg(test)]
+    pub fn age_history(&self, secs: i64) {
+        self.with(|c| c.execute("UPDATE videos SET played_at = played_at - ?1", [secs]))
+            .unwrap();
+    }
+
+    /// As if every download had been asked for `secs` earlier.
+    #[cfg(test)]
+    pub fn age_downloads(&self, secs: i64) {
+        self.with(|c| {
+            c.execute(
+                "UPDATE downloads SET requested_at = requested_at - ?1",
+                [secs],
+            )
+        })
+        .unwrap();
     }
 
     /// Ids of every video known to be a Short (for diagnostics/tests).
@@ -1492,6 +1549,69 @@ mod tests {
         assert_eq!(a.duration.unwrap().secs, 600);
         let gone = pending.iter().find(|u| u.id == "gone").unwrap();
         assert_eq!(gone.enrich_attempts, MAX_ENRICH_ATTEMPTS);
+    }
+
+    #[test]
+    fn videos_probed_without_a_duration_still_get_one() {
+        let db = Db::open_in_memory().unwrap();
+        db.upsert_items(
+            FeedKind::Subscriptions,
+            &[
+                item("long", "UC1", LinkHint::WatchLink, 1),
+                item("short", "UC1", LinkHint::WatchLink, 2),
+            ],
+            &Retain::Channels(vec!["UC1".to_string()]),
+        )
+        .unwrap();
+        // Signed out, the probe told them apart. Smart downloads need the
+        // duration, so it's fetched once the API can be asked again.
+        db.set_verdicts(&[
+            ("long".into(), Verdict::NotShort),
+            ("short".into(), Verdict::Short),
+        ])
+        .unwrap();
+        assert_eq!(db.ids_needing_details(50).unwrap(), ["long"]);
+    }
+
+    #[test]
+    fn upgrading_retries_smart_downloads_youtube_refused_once() {
+        let dir = std::env::temp_dir().join(format!("yt-lite-refused-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        let path = dir.join("cache.sqlite3");
+        let fail = |db: &Db, id: &str, smart, error: &str| {
+            db.request_download(id, smart, false, 720).unwrap();
+            db.fail_download(id, error, true).unwrap();
+        };
+        let left = |db: &Db| {
+            let ids = db.with(|c| {
+                c.prepare("SELECT video_id FROM downloads ORDER BY video_id")?
+                    .query_map([], |r| r.get(0))?
+                    .collect::<rusqlite::Result<Vec<String>>>()
+            });
+            ids.unwrap()
+        };
+        let refused = "YouTube refused the download (HTTP 403)";
+        {
+            let db = Db::open(&path).unwrap();
+            fail(&db, "mine", false, refused);
+            fail(&db, "refused", true, refused);
+            fail(
+                &db,
+                "members",
+                true,
+                "YouTube says UNPLAYABLE: members only",
+            );
+            // As an older build left it.
+            db.with(|c| c.execute("DELETE FROM meta", [])).unwrap();
+        }
+        let db = Db::open(&path).unwrap();
+        assert_eq!(left(&db), ["members", "mine"]);
+        fail(&db, "refused", true, refused);
+        drop(db);
+        let db = Db::open(&path).unwrap();
+        assert_eq!(left(&db), ["members", "mine", "refused"], "only once");
+        drop(db);
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

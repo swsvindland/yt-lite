@@ -16,7 +16,7 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
 use crate::config::GoogleConfig;
-use crate::net::Http;
+use crate::net::{ApiError, Http};
 
 const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
@@ -165,11 +165,8 @@ impl Auth {
                 ],
             )
             .map_err(|e| {
-                // invalid_grant: revoked, or expired (7-day limit while the
-                // OAuth app is in "Testing" status). Force a new sign-in.
-                if e.to_string().contains("expired or revoked")
-                    || e.to_string().contains("invalid_grant")
-                {
+                // Force a new sign-in.
+                if token_rejected(&e) {
                     let _ = self.sign_out();
                     anyhow!(NotSignedIn).context(format!("refresh token rejected: {e}"))
                 } else {
@@ -367,6 +364,20 @@ fn open_entry(service: &str, user: &str) -> keyring::Result<CredentialEntry> {
     keyring_core::Entry::new_with_modifiers(service, user, &access)
 }
 
+/// Whether Google's answer means the refresh token will never work again:
+/// revoked, expired (after 7 days while the OAuth app is in "Testing"), or
+/// issued to another OAuth client than this build's. Goes by the error code;
+/// the description that comes with it (all an [`ApiError`] displays) varies.
+fn token_rejected(e: &anyhow::Error) -> bool {
+    #[derive(Deserialize)]
+    struct Answer {
+        error: String,
+    }
+    e.downcast_ref::<ApiError>()
+        .and_then(|e| serde_json::from_str::<Answer>(&e.body).ok())
+        .is_some_and(|a| matches!(a.error.as_str(), "invalid_grant" | "unauthorized_client"))
+}
+
 /// An in-progress sign-in (PKCE verifier and CSRF state).
 pub struct AuthRequest {
     pub url: String,
@@ -495,7 +506,38 @@ mod tests {
     use std::net::{TcpListener, TcpStream};
     use std::sync::atomic::AtomicBool;
 
-    use super::loopback;
+    use super::{loopback, token_rejected};
+    use crate::net::ApiError;
+
+    #[test]
+    fn a_token_google_rejects_ends_the_sign_in() {
+        let answer = |status, body: &str| {
+            anyhow::Error::from(ApiError {
+                status,
+                body: body.into(),
+            })
+        };
+        for body in [
+            r#"{"error":"invalid_grant","error_description":"Token has been expired or revoked."}"#,
+            // What Google said on 2026-12-29 to a token it didn't know.
+            r#"{"error":"invalid_grant","error_description":"Bad Request"}"#,
+            // The app was rebuilt with another OAuth client.
+            r#"{"error":"unauthorized_client","error_description":"Unauthorized"}"#,
+        ] {
+            assert!(token_rejected(&answer(400, body)), "{body}");
+        }
+        // The build's client is wrong, or Google has trouble: keep the token.
+        for (status, body) in [
+            (
+                401,
+                r#"{"error":"invalid_client","error_description":"Unauthorized"}"#,
+            ),
+            (503, "Service Unavailable"),
+        ] {
+            assert!(!token_rejected(&answer(status, body)), "{body}");
+        }
+        assert!(!token_rejected(&ureq::Error::HostNotFound.into()));
+    }
 
     /// Sends Google's redirect to a loopback listener; returns the code it
     /// got and the HTTP response the browser saw.

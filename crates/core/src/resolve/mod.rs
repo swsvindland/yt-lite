@@ -101,4 +101,7 @@ impl std::error::Error for Unplayable {}
 pub trait StreamResolver: Send + Sync {
     fn name(&self) -> &'static str;
     fn resolve(&self, video_id: &str, prefs: &Prefs) -> Result<Resolved>;
+    /// Forget what identifies this install to YouTube: it refuses the streams
+    /// it hands out. The next `resolve` starts over.
+    fn new_session(&self) {}
 }

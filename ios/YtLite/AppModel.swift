@@ -184,7 +184,16 @@ final class AppModel {
 
     func refresh(_ feed: Feed) async throws {
         guard let core else { return }
+        // The core signs out when Google rejects the saved sign-in. Say so: the list still
+        // loads, but nothing new comes from your YouTube account any more.
+        defer { if signedIn && onScreen { Task { await noticeSignOut() } } }
         _ = try await background { try core.refresh(feed: feed) }
+    }
+
+    private func noticeSignOut() async {
+        guard let core, let still = try? await background({ core.isSignedIn() }), !still, signedIn else { return }
+        signedIn = false
+        errorMessage = "Google ended your YouTube sign-in. Sign in again in Settings to keep your subscriptions up to date."
     }
 
     /// Show these at once, then take out `massProduced(in:)`: checking the channels takes a

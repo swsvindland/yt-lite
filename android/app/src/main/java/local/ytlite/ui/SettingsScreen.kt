@@ -159,7 +159,7 @@ fun SettingsScreen(model: AppModel, onBack: () -> Unit) {
             item {
                 SwitchItem(
                     "Smart downloads",
-                    "Keeps your newest subscription videos, then For you, ready to watch offline. They " +
+                    "Keeps your newest subscription videos, with some from For you, ready to watch offline. They " +
                         "download while your phone charges on Wi-Fi and are replaced once you've watched " +
                         "them. With Audio only on, they save just the sound.",
                     settings.smartDownloads,

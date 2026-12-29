@@ -568,7 +568,7 @@ struct SettingsScreen: View {
             } header: {
                 Text("Downloads")
             } footer: {
-                Text("Smart downloads keep your newest subscription videos, then For you, ready to watch offline. They download while your \(ThisDevice.name) charges on Wi-Fi (usually overnight) and replace videos once you've watched them. With Audio only on, they save just the sound.")
+                Text("Smart downloads keep your newest subscription videos, with some from For you, ready to watch offline. They download while your \(ThisDevice.name) charges on Wi-Fi (usually overnight) and replace videos you've watched, or left for newer ones. With Audio only on, they save just the sound.")
             }
             Section {
                 LabeledContent("Shorts", value: "Never shown")

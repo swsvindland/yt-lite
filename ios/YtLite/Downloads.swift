@@ -18,8 +18,8 @@ import IOKit.ps
 ///   you leave the app, as a continued-processing task with the system's
 ///   progress UI. Before that, iOS gives the app a few seconds; the rest
 ///   continues when you're back, or in the background task below.
-/// - Smart downloads keep what you're likely to watch next (subscriptions,
-///   then For you) up to a storage budget. They run in a `BGProcessingTask`
+/// - Smart downloads keep what you're likely to watch next (subscriptions
+///   and For you) up to a storage budget. They run in a `BGProcessingTask`
 ///   that iOS starts while the phone is charging and online, fetch only on
 ///   Wi-Fi (not a hotspot, not Low Data Mode), and stop when the charger or
 ///   Wi-Fi goes away. "Update now" in Settings runs them on Wi-Fi at once.

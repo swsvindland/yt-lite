@@ -13,7 +13,7 @@ use super::{FeedKind, FeedSource, Fetched, Progress, channels};
 use crate::auth::{Auth, NotSignedIn};
 use crate::config::Config;
 use crate::db::{Db, MAX_ENRICH_ATTEMPTS};
-use crate::net::{Http, parallel_map};
+use crate::net::{Http, is_unreachable, parallel_map};
 use crate::shorts::{self, Decision, LinkHint, Verdict};
 use crate::youtube::api::Api;
 
@@ -103,20 +103,13 @@ pub fn process(
                 log::warn!("vetting channels: {e:#}");
             }
         });
-        let signed_in = match enrich(s, progress) {
-            Ok(n) => {
-                stats.enriched = n;
-                true
-            }
-            Err(e) if e.downcast_ref::<NotSignedIn>().is_some() => false,
-            Err(e) => {
-                // Quota or network trouble: classification still works for videos
-                // that already have durations; the rest stay hidden until next time.
-                log::warn!("duration enrichment failed: {e:#}");
-                true
-            }
-        };
-        classify(s, signed_in, &mut stats, progress)
+        let durations = enrich(s, progress);
+        match &durations {
+            Ok(n) => stats.enriched = *n,
+            Err(e) if e.downcast_ref::<NotSignedIn>().is_some() => {}
+            Err(e) => log::warn!("duration enrichment failed: {e:#}"),
+        }
+        classify(s, wait_for_durations(&durations), &mut stats, progress)
     })?;
     // `/shorts/` links are marked at insert time; count them too.
     stats.shorts += linked_shorts;
@@ -153,6 +146,17 @@ fn prune_daily(db: &Db) -> Result<()> {
     Ok(())
 }
 
+/// Whether videos without a duration stay hidden until the next refresh,
+/// rather than being probed now. Only while the API answers, or nothing does:
+/// if it's the API that fails (signed out, out of quota), it can go on for
+/// days, and new uploads would be missing all that time.
+fn wait_for_durations(enriched: &Result<usize>) -> bool {
+    match enriched {
+        Ok(_) => true,
+        Err(e) => is_unreachable(e),
+    }
+}
+
 fn enrich(s: &Services, progress: Progress) -> Result<usize> {
     let ids = s.db.ids_needing_details(MAX_DETAILS_PER_REFRESH)?;
     if ids.is_empty() {
@@ -175,7 +179,7 @@ fn enrich(s: &Services, progress: Progress) -> Result<usize> {
 
 fn classify(
     s: &Services,
-    signed_in: bool,
+    wait_for_durations: bool,
     stats: &mut RefreshStats,
     progress: Progress,
 ) -> Result<()> {
@@ -186,9 +190,11 @@ fn classify(
         match shorts::classify(v.link_hint, v.duration) {
             Decision::Final(verdict) => verdicts.push((v.id.clone(), verdict)),
             Decision::NeedsProbe => to_probe.push(v.id.clone()),
-            // Without API access, or once the API has given up on the id,
+            // While the API can't be asked, or once it has given up on the id,
             // the probe is the only signal left.
-            Decision::NeedsDuration if !signed_in || v.enrich_attempts >= MAX_ENRICH_ATTEMPTS => {
+            Decision::NeedsDuration
+                if !wait_for_durations || v.enrich_attempts >= MAX_ENRICH_ATTEMPTS =>
+            {
                 to_probe.push(v.id.clone())
             }
             Decision::NeedsDuration => {}
@@ -224,4 +230,32 @@ fn classify(
         .count();
     s.db.set_verdicts(&verdicts)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use anyhow::anyhow;
+
+    use super::*;
+    use crate::net::ApiError;
+
+    #[test]
+    fn a_failing_api_does_not_hide_new_videos() {
+        assert!(wait_for_durations(&Ok(3)), "the rest come next time");
+        // The API won't say, so the probe decides.
+        let quota = ApiError {
+            status: 403,
+            body: r#"{"error":{"code":403,"message":"quotaExceeded"}}"#.into(),
+        };
+        for e in [
+            NotSignedIn.into(),
+            anyhow!(quota),
+            anyhow!("reading credential store"),
+        ] {
+            assert!(!wait_for_durations(&Err(e)));
+        }
+        // No connection: a probe wouldn't get through either.
+        let offline = anyhow!(ureq::Error::HostNotFound).context("refreshing access token");
+        assert!(wait_for_durations(&Err(offline)));
+    }
 }

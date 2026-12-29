@@ -2,7 +2,7 @@
 //!
 //! Two kinds: videos the user asks for ("saved"), kept until they remove
 //! them, and smart downloads, which keep the videos you're most likely to
-//! watch next (ones you barely started, then subscription uploads, then
+//! watch next (ones you just started, then subscription uploads mixed with
 //! For you) within a size budget, replacing ones you've watched. The apps
 //! decide when downloads may run (smart downloads only on Wi-Fi while
 //! charging) and call [`Offline::run`] then; everything here is blocking.
@@ -32,8 +32,14 @@ use fetch::FetchError;
 use plan::Kept;
 
 /// Failed tries (other than the network's) before a download the user
-/// asked for is given up. Smart downloads give up after one.
+/// asked for is given up. Smart downloads give up after one, for
+/// [`RETRY_SMART_AFTER`].
 const MAX_ATTEMPTS: u32 = 3;
+/// Less than a day, so what failed one night is tried again the next.
+const RETRY_SMART_AFTER: Duration = Duration::from_secs(12 * 3600);
+/// Smart downloads stop once YouTube refuses this many in a row, each with a
+/// new session: it would refuse the rest too.
+const MAX_REFUSED: usize = 3;
 /// Smart downloads leave at least this much space on the device.
 const SMART_MIN_FREE: u64 = 2 << 30;
 /// Downloads the user asks for leave at least this much.
@@ -45,6 +51,14 @@ const MAX_SHARE: u64 = 4;
 /// don't fit.
 const MAX_MISSES: usize = 8;
 const NOTIFY_EVERY: Duration = Duration::from_millis(500);
+const CANDIDATES: CandidateLimits = CandidateLimits {
+    in_progress: 20,
+    // They come first, so any longer and they'd crowd out what's new.
+    in_progress_days: 2,
+    subscriptions: 300,
+    for_you: 150,
+    max_age_days: 60,
+};
 
 /// What smart downloads may use.
 #[derive(Clone, Copy, Debug)]
@@ -147,6 +161,8 @@ enum ItemError {
     /// The user removed it while it downloaded.
     Removed,
     Network(String),
+    /// YouTube hands out streams and then refuses them (the HTTP status).
+    Refused(u16),
     Failed {
         error: String,
         permanent: bool,
@@ -459,11 +475,11 @@ impl Offline {
         stopped: &dyn Fn() -> bool,
         report: &mut Report,
     ) -> Result<Outcome> {
+        let retry = chrono::Utc::now().timestamp() - RETRY_SMART_AFTER.as_secs() as i64;
+        self.db.forget_failed_smart(retry)?;
         let candidates = self.db.smart_candidates(CandidateLimits {
-            in_progress: 20,
-            subscriptions: 300,
-            for_you: 150,
             max_age_days: self.max_age_days,
+            ..CANDIDATES
         })?;
         let ranks: HashMap<&str, usize> = candidates
             .iter()
@@ -503,6 +519,7 @@ impl Offline {
         }
 
         let mut misses = 0;
+        let mut refused = 0;
         for (rank, candidate) in candidates.iter().enumerate() {
             if stopped() {
                 return Ok(Outcome::Stopped);
@@ -550,6 +567,7 @@ impl Offline {
                 Ok(Some(bytes)) => {
                     report.downloaded += 1;
                     misses = 0;
+                    refused = 0;
                     used += bytes;
                     kept.push(Kept {
                         id: candidate.id.clone(),
@@ -563,8 +581,16 @@ impl Offline {
                     self.db.forget_download(&candidate.id)?;
                 }
                 Err(e) => {
+                    refused = match e {
+                        ItemError::Refused(_) => refused + 1,
+                        _ => 0,
+                    };
                     if let Some(outcome) = self.failed(&job, e, report)? {
                         return Ok(outcome);
+                    }
+                    if refused >= MAX_REFUSED {
+                        log::warn!("smart downloads: YouTube refuses everything, stopping");
+                        break;
                     }
                 }
             }
@@ -589,6 +615,10 @@ impl Offline {
     ) -> Result<Option<Outcome>> {
         let id = &job.video.id;
         match e {
+            ItemError::Refused(status) => {
+                let error = format!("YouTube refused the download (HTTP {status})");
+                self.failed(job, ItemError::failed(error), report)
+            }
             ItemError::Removed => Ok(None),
             ItemError::Stopped => Ok(Some(Outcome::Stopped)),
             ItemError::Network(error) => {
@@ -597,7 +627,8 @@ impl Offline {
                 Ok(Some(Outcome::Offline))
             }
             ItemError::Failed { error, permanent } => {
-                // A smart download is optional: the next video takes its place.
+                // A smart download is optional: the next video takes its place
+                // (it's tried again after `RETRY_SMART_AFTER`).
                 let give_up = permanent || job.smart || job.attempts + 1 >= MAX_ATTEMPTS;
                 log::warn!(
                     "download of {id} failed{}: {error}",
@@ -711,16 +742,14 @@ impl Offline {
                 );
                 match result {
                     Ok(()) => before += len,
-                    // Stream URLs expire after about 6 hours.
+                    // Stream URLs expire after about 6 hours. New ones refused
+                    // too: YouTube has stopped serving this session.
                     Err(FetchError::Refused(status)) if resolves < 3 => {
                         log::info!("download of {id}: HTTP {status}, resolving again");
+                        resolver.new_session();
                         continue 'resolve;
                     }
-                    Err(FetchError::Refused(status)) => {
-                        return Err(ItemError::failed(format!(
-                            "YouTube refused the download (HTTP {status})"
-                        )));
-                    }
+                    Err(FetchError::Refused(status)) => return Err(ItemError::Refused(status)),
                     Err(FetchError::Stopped) if self.active_removed.load(Ordering::SeqCst) => {
                         return Err(ItemError::Removed);
                     }
@@ -960,12 +989,15 @@ mod tests {
     }
 
     /// Resolves to the test server: `<id>.v` and `<id>.a`. With
-    /// `expire_first`, the first answer's URLs are refused.
+    /// `expire_first`, the first answer's URLs are refused; with
+    /// `refused_sessions`, every answer's until that many new sessions.
     struct FakeResolver {
         base: String,
         lens: HashMap<String, (u64, u64)>,
         calls: AtomicUsize,
         expire_first: bool,
+        refused_sessions: usize,
+        sessions: AtomicUsize,
     }
 
     impl StreamResolver for FakeResolver {
@@ -976,7 +1008,8 @@ mod tests {
         fn resolve(&self, id: &str, prefs: &Prefs) -> Result<Resolved> {
             assert!(prefs.only_codecs && prefs.codecs == ["avc1"]);
             let n = self.calls.fetch_add(1, Ordering::SeqCst);
-            let prefix = if self.expire_first && n == 0 {
+            let refused = self.sessions.load(Ordering::SeqCst) < self.refused_sessions;
+            let prefix = if refused || (self.expire_first && n == 0) {
                 "expired-"
             } else {
                 ""
@@ -1003,6 +1036,10 @@ mod tests {
                 hls: None,
                 expires_in: None,
             })
+        }
+
+        fn new_session(&self) {
+            self.sessions.fetch_add(1, Ordering::SeqCst);
         }
     }
 
@@ -1087,6 +1124,8 @@ mod tests {
                 lens,
                 calls: AtomicUsize::new(0),
                 expire_first: false,
+                refused_sessions: 0,
+                sessions: AtomicUsize::new(0),
             },
             db,
             dir,
@@ -1115,6 +1154,11 @@ mod tests {
                 .chain(feed(FeedKind::Home))
                 .find(|v| v.id == id)
                 .unwrap()
+        }
+
+        /// As if every download had been asked for `by` earlier.
+        fn age_downloads(&self, by: Duration) {
+            self.db.age_downloads(by.as_secs() as i64);
         }
 
         /// Smart downloads that finished, by id.
@@ -1311,13 +1355,7 @@ mod tests {
 
         // Barely started comes first, even from For you. What's been freed
         // doesn't come back.
-        let candidates = f.db.smart_candidates(CandidateLimits {
-            in_progress: 20,
-            subscriptions: 300,
-            for_you: 150,
-            max_age_days: 7,
-        });
-        let ids: Vec<String> = candidates.unwrap().into_iter().map(|c| c.id).collect();
+        let ids = wanted(&f);
         assert!(ids[..2].contains(&C.to_string()) && ids[..2].contains(&D.to_string()));
         assert!(!ids.contains(&A.to_string()) && !ids.contains(&B.to_string()));
         f.run(Some(&policy));
@@ -1454,6 +1492,64 @@ mod tests {
         let calls = f.resolver.calls.load(Ordering::SeqCst);
         f.run(Some(&policy));
         assert_eq!(f.resolver.calls.load(Ordering::SeqCst), calls);
+    }
+
+    /// Big enough for every test video.
+    const ROOMY: SmartPolicy = SmartPolicy {
+        budget_bytes: 100 << 20,
+        max_height: 720,
+        audio_only: false,
+    };
+
+    /// The next smart run's candidates, best first.
+    fn wanted(f: &Fixture) -> Vec<String> {
+        let candidates = f.db.smart_candidates(CANDIDATES).unwrap();
+        candidates.into_iter().map(|c| c.id).collect()
+    }
+
+    #[test]
+    fn for_you_gets_a_share_whatever_subscriptions_hold() {
+        let f = fixture("mix", &[(A, 20), (B, 20), (C, 20)], &[(D, 20), (E, 20)]);
+        assert_eq!(wanted(&f), [A, B, D, C, E]);
+    }
+
+    #[test]
+    fn what_you_opened_and_left_makes_way_for_new_uploads() {
+        let f = fixture_of_length("left", 600, &[(A, 20), (B, 20), (C, 20)], &[]);
+        f.db.mark_played(C).unwrap();
+        f.db.save_progress(C, 30.0, None).unwrap();
+        assert_eq!(wanted(&f), [C, A, B], "you may be about to go on with it");
+        f.db.age_history(3 * 86_400);
+        assert_eq!(wanted(&f), [A, B], "you didn't");
+    }
+
+    #[test]
+    fn a_session_youtube_refuses_is_replaced() {
+        let mut f = fixture("session", &[(A, 20), (B, 20)], &[]);
+        f.resolver.refused_sessions = 1;
+        let report = f.run(Some(&ROOMY));
+        assert_eq!((report.downloaded, report.failed), (2, 0), "{report:?}");
+        assert_eq!(f.smart(), [A, B]);
+        // One new session did for both.
+        assert_eq!(f.resolver.sessions.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn smart_downloads_stop_while_youtube_refuses_everything() {
+        let ids = [A, B, C, D, E];
+        let mut f = fixture("refused", &ids.map(|id| (id, 20)), &[]);
+        f.resolver.refused_sessions = usize::MAX;
+        let report = f.run(Some(&ROOMY));
+        assert_eq!((report.downloaded, report.failed), (0, 3), "{report:?}");
+        assert!(report.error.unwrap().contains("HTTP 403"));
+
+        // It serves them again: what's left comes first, then those three.
+        f.resolver.refused_sessions = 0;
+        f.run(Some(&ROOMY));
+        assert_eq!(f.smart(), [D, E]);
+        f.age_downloads(Duration::from_secs(13 * 3600));
+        f.run(Some(&ROOMY));
+        assert_eq!(f.smart(), ids);
     }
 
     #[test]
